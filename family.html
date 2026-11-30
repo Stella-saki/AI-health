@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FFF6E7">
+<title>小暖 · 家属端看板</title>
+<style>
+/* ========== 全局：家属端温暖风格 ========== */
+:root{
+  --bg:#FFF6E7;
+  --card:#FFFFFF;
+  --ink:#43301E;
+  --sub:#9A7B5C;
+  --brand:#E88A2E;
+  --brand-deep:#C96F1A;
+  --brand-soft:#FFE9C8;
+  --danger:#E23A2E;
+  --danger-deep:#C22A20;
+  --danger-soft:#FFD9D3;
+  --ok:#3A9E52;
+  --ok-soft:#DDF2E2;
+  --warn:#D48806;
+  --warn-soft:#FFF7E6;
+  --line:#F0DFC8;
+  --radius:24px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#EDE1CB;color:var(--ink);font-size:18px;line-height:1.55;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+button,[role="button"]{user-select:none;-webkit-user-select:none}
+svg{display:block;flex-shrink:0}
+
+#phone{
+  max-width:430px;margin:0 auto;min-height:100dvh;
+  background:var(--bg);position:relative;display:flex;flex-direction:column;
+  box-shadow:0 0 46px rgba(90,55,10,.28);
+}
+@media (min-width:600px){
+  body{padding:26px 0}
+  #phone{min-height:calc(100dvh - 52px);border-radius:40px;overflow:hidden}
+}
+
+/* ========== 顶部导航 ========== */
+.topbar{
+  display:flex;align-items:center;gap:12px;
+  padding:18px 22px 12px;
+  background:linear-gradient(180deg,#FFE9C8 0%,var(--bg) 100%);
+}
+.ava{
+  width:48px;height:48px;border-radius:50%;
+  background:linear-gradient(135deg,#F0A24B,var(--brand-deep));
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:900;
+}
+.who{flex:1;min-width:0}
+.who h2{font-size:20px;font-weight:800}
+.who small{color:var(--sub);font-size:14px}
+.topbar .btns{display:flex;gap:6px}
+.gear-btn,.logout-btn{
+  width:40px;height:40px;border-radius:50%;
+  background:var(--brand-soft);color:var(--brand-deep);
+  display:flex;align-items:center;justify-content:center;
+}
+.gear-btn:active,.logout-btn:active{transform:scale(.95)}
+.gear-btn svg,.logout-btn svg{width:20px;height:20px}
+
+.cloud-chip{
+  font-size:12px;font-weight:600;color:var(--sub);
+  background:rgba(154,123,92,.15);border-radius:999px;
+  padding:5px 12px;display:flex;align-items:center;gap:6px;margin-left:8px;
+}
+.cloud-chip.on{background:var(--ok-soft);color:var(--ok)}
+.cloud-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--sub);
+}
+.cloud-chip.on .cloud-dot{background:var(--ok);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ========== 滚动内容 ========== */
+.scroll{flex:1;overflow-y:auto;padding:0 22px 30px}
+
+/* ========== 核心体征卡 ========== */
+.hero{
+  background:linear-gradient(135deg,#FFF1DA,#FFE4BF);
+  border-radius:var(--radius);padding:22px;margin-bottom:18px;
+  border:1px solid rgba(232,138,46,.15);
+}
+.hero h3{font-size:15px;color:var(--sub);margin-bottom:4px;font-weight:600}
+.hero .name-big{font-size:26px;font-weight:900;margin-bottom:16px}
+.vitals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.v-box{
+  background:#fff;border-radius:18px;padding:14px 10px;text-align:center;
+  border:1px solid var(--line);
+}
+.v-box .k{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:4px}
+.v-box .v{font-size:22px;font-weight:900}
+.v-box .v small{font-size:12px;color:var(--sub);margin-left:2px;font-weight:600}
+.v-box.bad .v{color:var(--danger)}
+.v-box.warn .v{color:var(--warn)}
+.v-box.ok .v{color:var(--ok)}
+
+.mood-row{
+  margin-top:14px;background:#fff;border-radius:18px;padding:14px 18px;
+  display:flex;align-items:center;gap:12px;border:1px solid var(--line);
+}
+.mood-emoji{font-size:32px}
+.mood-row .m-text{flex:1}
+.mood-row .m-text .m-title{font-weight:800;font-size:17px}
+.mood-row .m-text .m-desc{font-size:13px;color:var(--sub);margin-top:2px}
+
+/* ========== 卡片通用 ========== */
+.card{
+  background:#fff;border-radius:var(--radius);padding:20px;margin-bottom:16px;
+  border:1px solid var(--line);
+}
+.card h3{
+  font-size:17px;font-weight:800;margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.card h3 svg{width:22px;height:22px;color:var(--brand)}
+
+/* ========== AI 洞察 ========== */
+.insight{
+  background:linear-gradient(135deg,#FFE9C8,#FFF6E7);
+  border-left:4px solid var(--brand);border-radius:14px;
+  padding:14px 16px;font-size:15px;line-height:1.7;color:var(--ink);
+  margin-bottom:12px;
+}
+.insight .ai-label{
+  display:inline-block;background:var(--brand);color:#fff;
+  font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;margin-bottom:6px;
+}
+.insight .ai-text{white-space:pre-wrap}
+.insight.typing::after{content:'▍';animation:blink1 1s infinite}
+@keyframes blink1{0%,50%{opacity:1}51%,100%{opacity:0}}
+.insight.local .ai-label{background:var(--sub)}
+.insight.local .ai-label::after{content:' [本地安全模式]';font-size:10px}
+
+.ai-btn{
+  width:100%;background:var(--brand);color:#fff;font-weight:700;
+  padding:12px;border-radius:14px;font-size:15px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.ai-btn:active{background:var(--brand-deep)}
+.ai-btn svg{width:18px;height:18px}
+
+/* ========== 健康时间线 ========== */
+.timeline{display:flex;flex-direction:column;gap:10px}
+.t-item{
+  display:flex;gap:12px;padding:10px 0;
+}
+.t-time{
+  width:48px;flex-shrink:0;font-size:13px;color:var(--sub);font-weight:700;
+  text-align:right;padding-top:2px;
+}
+.t-dot{
+  width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:7px;
+  background:var(--brand);position:relative;
+}
+.t-dot::after{
+  content:'';position:absolute;top:12px;left:4px;width:2px;
+  height:calc(100% + 10px);background:var(--line);
+}
+.t-item:last-child .t-dot::after{display:none}
+.t-body{flex:1;min-width:0}
+.t-body .t-title{font-weight:700;font-size:15px}
+.t-body .t-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.tag{
+  font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
+}
+.tag.food{background:var(--brand-soft);color:var(--brand-deep)}
+.tag.symptom{background:var(--danger-soft);color:var(--danger-deep)}
+.tag.level-注意{background:#FFF4E6;color:#AD4E00}
+.tag.level-警惕{background:var(--danger-soft);color:var(--danger-deep)}
+
+.empty-tip{text-align:center;color:var(--sub);font-size:14px;padding:12px}
+
+/* ========== 关怀通知 ========== */
+.care-item{
+  background:var(--ok-soft);border-radius:14px;padding:14px;margin-bottom:10px;
+  border-left:4px solid var(--ok);
+}
+.care-item .care-from{font-size:12px;color:var(--ok);font-weight:700;margin-bottom:4px}
+.care-item .care-text{font-size:15px;font-weight:600}
+
+/* ========== SOS 全屏警报 ========== */
+.fam-emg-overlay{
+  position:fixed;inset:0;background:var(--danger);z-index:999;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;text-align:center;padding:24px;animation:flash-bg .6s infinite alternate;
+}
+.fam-emg-overlay.show{display:flex}
+@keyframes flash-bg{0%{background:var(--danger)}100%{background:#FF5A4F}}
+.fam-emg-overlay .big-icon{
+  width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;margin-bottom:24px;
+  animation:pulse .8s infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.1);opacity:.8}}
+.fam-emg-overlay .big-icon svg{width:68px;height:68px;color:#fff}
+.fam-emg-overlay h1{font-size:36px;font-weight:900;margin-bottom:12px}
+.fam-emg-overlay .ev-source{font-size:18px;opacity:.9;margin-bottom:6px}
+.fam-emg-overlay .ev-text{font-size:20px;margin-bottom:4px;font-weight:600}
+.fam-emg-overlay .ev-meta{font-size:14px;opacity:.8;margin-bottom:24px}
+.fam-emg-overlay .sos-btns{display:flex;gap:14px}
+.fam-emg-overlay .sos-btn{
+  padding:16px 32px;border-radius:14px;font-size:17px;font-weight:800;
+  display:flex;align-items:center;gap:8px;
+}
+.fam-emg-overlay .sos-btn.primary{background:#fff;color:var(--danger-deep)}
+.fam-emg-overlay .sos-btn.plain{background:rgba(255,255,255,.2);color:#fff}
+.fam-emg-overlay .sos-btn svg{width:20px;height:20px}
+
+/* ========== 设置弹窗 ========== */
+.modal-mask{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.modal-mask.show{display:flex}
+.modal{
+  background:var(--bg);border-radius:24px 24px 0 0;
+  width:100%;max-width:430px;padding:24px;max-height:80dvh;overflow-y:auto;
+}
+.modal h3{font-size:18px;font-weight:800;margin-bottom:18px;text-align:center}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:14px;color:var(--sub);font-weight:700;margin-bottom:6px}
+.form-row input,.form-row textarea{
+  width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;font-size:15px;font-family:inherit;color:var(--ink);
+}
+.modal-btns{display:flex;gap:12px;margin-top:18px}
+.modal-btns button{
+  flex:1;padding:14px;border-radius:14px;font-size:15px;font-weight:800;
+}
+.modal-btns .cancel{background:var(--brand-soft);color:var(--brand-deep)}
+.modal-btns .save{background:var(--brand);color:#fff}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);
+  background:rgba(67,48,30,.94);color:#fff;font-size:15px;font-weight:700;
+  padding:12px 22px;border-radius:999px;opacity:0;pointer-events:none;transition:.3s;z-index:90;
+  max-width:86vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="phone">
+
+  <!-- ============ 顶部导航 ============ -->
+  <div class="topbar">
+    <div class="ava" id="whoAva">家</div>
+    <div class="who">
+      <h2 id="whoName">家属王小某</h2>
+      <small id="whoSub">正在陪护 · 王爷爷（父亲）</small>
+    </div>
+    <div class="cloud-chip" id="cloudChip">
+      <span class="cloud-dot"></span><span id="cloudText">云端推送：未连接</span>
+    </div>
+    <div class="btns">
+      <button class="gear-btn" id="openSettings" aria-label="推送服务器设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34 1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87 1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></svg>
+      </button>
+      <button class="logout-btn" id="logoutBtn" aria-label="退出登录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="scroll">
+
+    <!-- ============ 核心体征 ============ -->
+    <div class="hero">
+      <h3>今日实时健康</h3>
+      <div class="name-big" id="elderName">王爷爷 · 301 室</div>
+      <div class="vitals">
+        <div class="v-box" id="vHR">
+          <div class="k">心率</div><div class="v"><span id="hrVal">72</span><small>bpm</small></div>
+        </div>
+        <div class="v-box" id="vBP">
+          <div class="k">血压</div><div class="v" id="bpVal">128/82<small>mmHg</small></div>
+        </div>
+        <div class="v-box">
+          <div class="k">体温</div><div class="v">36.5<small>°C</small></div>
+        </div>
+      </div>
+      <div class="mood-row">
+        <div class="mood-emoji" id="moodEmoji">😊</div>
+        <div class="m-text">
+          <div class="m-title" id="moodText">心情不错</div>
+          <div class="m-desc" id="moodDesc">最近半小时心率平稳，情绪状态良好</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== AI 洞察 ========== -->
+    <div class="card">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 2v10l7 3"/></svg>
+        AI 健康洞察
+      </h3>
+      <div class="insight typing local" id="aiInsight">
+        <span class="ai-label">小暖</span>
+        <div class="ai-text">正在为您分析今天的健康数据…</div>
+      </div>
+      <button class="ai-btn" id="refreshInsight">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        让小暖重新分析
+      </button>
+    </div>
+
+    <!-- ========== 机构关怀通知 ========== -->
+    <div class="card" id="careCard" style="display:none">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        机构关怀
+      </h3>
+      <div id="careList"></div>
+    </div>
+
+    <!-- ========== 健康时间线 ========== -->
+    <div class="card">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        今日健康记录
+      </h3>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <!-- ========== 紧急事件记录 ========== -->
+    <div class="card">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        紧急事件
+      </h3>
+      <div id="emgList"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== SOS 全屏红色警报 ========== -->
+<div class="fam-emg-overlay" id="famEmgOverlay">
+  <div class="big-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  </div>
+  <h1>🚨 紧急警报</h1>
+  <div class="ev-source" id="famEmgSource">手表 SOS 触发</div>
+  <div class="ev-text" id="famEmgText">爷爷可能有危险！</div>
+  <div class="ev-meta" id="famEmgMeta">事件码 · 时间</div>
+  <div class="sos-btns">
+    <button class="sos-btn primary" id="famEmgCall">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13 1 .36 1.97.7 2.9a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.45c.93.34 1.9.57 2.9.7a2 2 0 0 1 1.7 2Z"/></svg>
+      立即拨打
+    </button>
+    <button class="sos-btn plain" id="famEmgAck">我已知晓</button>
+  </div>
+</div>
+
+<!-- ========== 设置弹窗 ========== -->
+<div class="modal-mask" id="settingsModal">
+  <div class="modal">
+    <h3>推送服务器设置</h3>
+    <div class="form-row">
+      <label>跨设备推送服务器地址</label>
+      <input id="fPush" type="text" placeholder="http://localhost:3000">
+    </div>
+    <p style="font-size:13px;color:var(--sub);line-height:1.6;margin-bottom:4px">
+      老人端触发 SOS 后，家属端需要连到同一推送服务器才能实时收到警报。<br>
+      <b>同机演示</b>：http://localhost:3000<br>
+      <b>手机演示</b>：http://电脑局域网IP:3000（如 http://192.168.1.5:3000）
+    </p>
+    <div class="modal-btns">
+      <button class="cancel" id="pushCancel">取消</button>
+      <button class="save" id="pushSave">保存并重连</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Socket.IO CDN（加载失败自动降级） -->
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+<script>
+/* =====================================================
+ * 会话守卫：家属端仅 family 角色可进入
+ * ===================================================== */
+const _session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
+if(!_session || _session.role !== 'family'){ location.replace('index.html'); }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROOM_ID = 'wangyeye_001';
+const SOURCE_LABEL = {button:'一键呼救', watch:'手表 SOS', voice:'语音求助'};
+
+const DEFAULT_SETTINGS = {
+  pushUrl: 'http://localhost:3000',
+};
+const load = (k, seed) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v || seed; }catch(e){ return seed; } };
+
+let settings = Object.assign({}, DEFAULT_SETTINGS, load('ylh_settings_v1', {}));
+
+/* =====================================================
+ * Toast / 语音播报 / 转时间
+ * ===================================================== */
+let toastTimer = null;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+function speak(text){ try{ if('speechSynthesis' in window){ const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } }catch(e){} }
+function nowHM(){ const d = new Date(); const p = n => String(n).padStart(2,'0'); return p(d.getHours()) + ':' + p(d.getMinutes()); }
+function agoText(ts){ if(!ts) return ''; const m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m === 0 ? '刚刚' : m + ' 分钟前'; }
+
+/* =====================================================
+ * 本地数据
+ * ===================================================== */
+let emgList = load('ylh_emergency_v1', []);
+let careMsgs = load('ylh_care_family_v1', []);
+let lastEmgId = emgList[0] ? emgList[0].id : null;
+
+/* =====================================================
+ * 体征渲染（模拟刷新）
+ * ===================================================== */
+function getVitals(){
+  // 根据最新警报状态动态显示
+  const hrBad = emgList[0] && emgList[0].ts > Date.now() - 600000; // 10分钟内有警报
+  const base = hrBad ? 108 : 72;
+  return {
+    hr: Math.round(base + Math.random() * 6 - 3),
+    bp: hrBad ? '142/90' : '128/82',
+    mood: hrBad ? {emoji:'😰', text:'情绪不稳', desc:'检测到心率持续偏高，可能正在经历不适'}
+                : {emoji:'😊', text:'心情不错', desc:'最近半小时心率平稳，情绪状态良好'},
+  };
+}
+function updateVitals(){
+  const v = getVitals();
+  $('hrVal').textContent = v.hr;
+  $('bpVal').innerHTML = v.bp + '<small>mmHg</small>';
+  const hrBox = $('vHR');
+  hrBox.classList.toggle('bad', v.hr > 95);
+  hrBox.classList.toggle('warn', v.hr > 80 && v.hr <= 95);
+  hrBox.classList.toggle('ok', v.hr <= 80);
+  const bpBox = $('vBP');
+  bpBox.classList.toggle('warn', v.bp.startsWith('14'));
+  bpBox.classList.toggle('ok', !v.bp.startsWith('14'));
+  $('moodEmoji').textContent = v.mood.emoji;
+  $('moodText').textContent = v.mood.text;
+  $('moodDesc').textContent = v.mood.desc;
+}
+
+/* =====================================================
+ * 健康时间线
+ * ===================================================== */
+function renderTimeline(){
+  const records = load('ylh_records_v1', []);
+  const tl = $('timeline');
+  if(!records.length){ tl.innerHTML = '<div class="empty-tip">今日暂无记录 · 老人端说话时会自动记录饮食和症状</div>'; return; }
+  const today = new Date().toDateString();
+  const todayRecs = records.filter(r => new Date(r.ts || 0).toDateString() === today);
+  if(!todayRecs.length){ tl.innerHTML = '<div class="empty-tip">今日暂无记录</div>'; return; }
+  tl.innerHTML = todayRecs.map(r => {
+    const items = (r.items || []).map(i => {
+      const cls = i.type === 'symptom' ? 'symptom' : 'food';
+      const lvl = i.level ? ('level-' + i.level) : '';
+      const tags = (i.tags || []).map(t => `<span class="tag ${cls}">${esc(t)}</span>`).join(' ')
+        + (i.level ? `<span class="tag ${lvl}">${esc(i.level)}</span>` : '');
+      return `<div class="t-body">
+        <div class="t-title">${esc(i.name)}</div>
+        <div class="t-tags">${tags}</div>
+      </div>`;
+    }).join('');
+    const time = r.time || nowHM();
+    return `<div class="t-item">
+      <div class="t-time">${time}</div>
+      <div class="t-dot"></div>
+      <div class="t-body"><div class="t-title">今日记录</div><div class="t-tags"></div></div>
+      ${items.replace(/^<div class="t-body">/g,'<div class="t-body" style="margin-top:8px">').replace(/<\/div>$/,'</div>')}
+    </div>`;
+  }).join('');
+  // 简化：重写为扁平结构
+  const allItems = [];
+  todayRecs.forEach(r => {
+    (r.items || []).forEach(i => allItems.push({...i, time: r.time, ts: r.ts}));
+  });
+  if(!allItems.length){ tl.innerHTML = '<div class="empty-tip">今日暂无记录</div>'; return; }
+  tl.innerHTML = allItems.map(i => {
+    const cls = i.type === 'symptom' ? 'symptom' : 'food';
+    const lvl = i.level ? ('level-' + i.level) : '';
+    const time = i.time || nowHM();
+    return `<div class="t-item">
+      <div class="t-time">${time}</div>
+      <div class="t-dot"></div>
+      <div class="t-body">
+        <div class="t-title">${esc(i.name)}</div>
+        <div class="t-tags">
+          ${(i.tags || []).map(t => `<span class="tag ${cls}">${esc(t)}</span>`).join('')}
+          ${i.level ? `<span class="tag ${lvl}">${esc(i.level)}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* =====================================================
+ * AI 洞察
+ * ===================================================== */
+const LLM_SYSTEM_PROMPT =
+  '你是养老院家属端的AI助手"小暖"，帮助家属了解老人的健康状态。' +
+  '请根据今日的饮食记录、症状记录和体征数据，生成一段100字以内的关怀建议。' +
+  '要温暖、接地气，像贴心小辈说话，不要用医学术语。';
+
+async function refreshInsight(){
+  const box = $('aiInsight');
+  box.className = 'insight typing local';
+  box.innerHTML = '<span class="ai-label">小暖</span><div class="ai-text">正在分析今天的健康数据…</div>';
+
+  // 组装上下文
+  const records = load('ylh_records_v1', []);
+  const emg = emgList[0];
+  const v = getVitals();
+  const ctx = `今日心率: ${v.hr}bpm, 血压: ${v.bp}\n今日记录: ${records.slice(-10).map(r => (r.items||[]).map(i => i.name + (i.level?'('+i.level+')':'')).join(', ')).filter(Boolean).join('; ')}\n${emg ? '最近警报: ' + (emg.text || SOURCE_LABEL[emg.source] || '未知') : '今日暂无紧急事件'}`;
+
+  const apiKey = settings.apiKey || '';
+  const baseUrl = settings.baseUrl || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+  const model = settings.model || 'qwen-turbo';
+
+  if(!apiKey){
+    typeInsight('今天爷爷的饮食记录看起来不错，记得提醒他多喝水，下午可以陪他到院子里晒晒太阳 ☀️');
+    return;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  try{
+    const resp = await fetch(baseUrl + '/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer ' + apiKey},
+      body: JSON.stringify({
+        model,
+        messages:[
+          {role:'system', content:LLM_SYSTEM_PROMPT},
+          {role:'user', content:ctx},
+        ],
+        max_tokens: 200, temperature: .7,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    if(!resp.ok) throw new Error('HTTP ' + resp.status);
+    const j = await resp.json();
+    const text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '爷爷今天看起来状态还不错，记得按时提醒他吃药，有什么情况随时联系护士站哦。';
+    box.classList.remove('local');
+    typeInsight(text);
+  }catch(err){
+    clearTimeout(timeoutId);
+    // 本地安全模式
+    const hasSymptom = records.some(r => (r.items||[]).some(i => i.type === 'symptom'));
+    const hint = hasSymptom
+      ? '今天爷爷提到了一些不适，记得多观察，要是持续不舒服就联系护士站看看。'
+      : emg
+        ? '刚才的警报吓了一跳吧？现在爷爷心率在回落，先别太紧张，机构那边已经在处理了。'
+        : '今天爷爷的状态看起来还不错，晚饭记得清淡些，睡前别让他喝太多水。';
+    typeInsight(hint);
+  }
+}
+
+function typeInsight(text){
+  const box = $('aiInsight');
+  box.className = box.classList.contains('local') ? 'insight local' : 'insight';
+  const label = box.classList.contains('local') ? '<span class="ai-label">小暖 [本地安全模式]</span>' : '<span class="ai-label">小暖</span>';
+  box.innerHTML = label + '<div class="ai-text"></div>';
+  const txtEl = box.querySelector('.ai-text');
+  let i = 0;
+  const id = setInterval(() => {
+    txtEl.textContent += text[i++];
+    if(i >= text.length){ clearInterval(id); box.classList.remove('typing'); box.innerHTML = label + '<div class="ai-text">' + esc(text) + '</div>'; }
+  }, 55);
+}
+
+/* =====================================================
+ * 紧急事件展示 + 全屏警报
+ * ===================================================== */
+function renderEmgList(){
+  const list = emgList.slice(0, 5);
+  const el = $('emgList');
+  if(!list.length){ el.innerHTML = '<div class="empty-tip">暂无紧急事件</div>'; return; }
+  el.innerHTML = list.map(ev => `
+    <div class="insight local" style="border-left-color:var(--danger);background:var(--danger-soft);margin-bottom:8px">
+      <span class="ai-label" style="background:var(--danger)">🚨 ${esc(SOURCE_LABEL[ev.source] || ev.source || '警报')}</span>
+      <div class="ai-text" style="font-size:14px;color:var(--danger-deep)">
+        ${esc(ev.text || '触发紧急求助')}<br>
+        <small style="color:#8A2A20;font-weight:600">事件码 ${esc(ev.code)} · ${esc(ev.time)} · ${agoText(ev.ts)}</small>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showFamEmgOverlay(ev){
+  $('famEmgSource').textContent = SOURCE_LABEL[ev.source] || ev.source || '紧急警报';
+  $('famEmgText').textContent = ev.text || '爷爷可能有危险！';
+  $('famEmgMeta').textContent = '事件码 ' + (ev.code || '') + ' · ' + (ev.time || nowHM());
+  $('famEmgOverlay').classList.add('show');
+  speak('紧急警报！' + (SOURCE_LABEL[ev.source] || '老人触发了紧急求助') + '，' + (ev.text || '请立即联系老人'));
+}
+
+/* =====================================================
+ * 机构关怀展示
+ * ===================================================== */
+function renderCare(){
+  // 从 storage 取最新关怀消息
+  const care = load('ylh_care_v1', null);
+  if(care && care.text){
+    careMsgs.unshift({...care, ts: Date.now()});
+    localStorage.setItem('ylh_care_family_v1', JSON.stringify(careMsgs.slice(0, 10)));
+    careMsgs = careMsgs.slice(0, 10);
+  }
+  const el = $('careList');
+  if(!careMsgs.length){ $('careCard').style.display = 'none'; return; }
+  $('careCard').style.display = '';
+  el.innerHTML = careMsgs.slice(0, 5).map(c => `
+    <div class="care-item">
+      <div class="care-from">机构关怀 · ${agoText(c.ts)}</div>
+      <div class="care-text">${esc(c.text || '')}</div>
+    </div>
+  `).join('');
+}
+
+/* =====================================================
+ * Socket.IO：仅监听 emergency（家属端不发 care）
+ * ===================================================== */
+let socket = null, cloudConnected = false;
+
+function updateCloud(){
+  const chip = $('cloudChip');
+  chip.classList.toggle('on', cloudConnected);
+  $('cloudText').textContent = cloudConnected
+    ? '已连接（房间 ' + ROOM_ID + '）'
+    : '未连接 · 本地模式';
+}
+
+function initCloud(retry){
+  if(typeof io === 'undefined'){
+    if(retry !== true){
+      const s = document.createElement('script');
+      s.src = (settings.pushUrl || DEFAULT_SETTINGS.pushUrl).replace(/\/+$/, '') + '/socket.io/socket.io.min.js';
+      s.onload = () => initCloud(true);
+      s.onerror = () => updateCloud();
+      document.head.appendChild(s);
+      return;
+    }
+    updateCloud(); return;
+  }
+  try{
+    socket = io(settings.pushUrl || DEFAULT_SETTINGS.pushUrl, {
+      transports: ['websocket', 'polling'],
+      reconnectionAttempts: 12, timeout: 8000,
+      reconnectionDelay: 3000, reconnectionDelayMax: 10000,
+    });
+  }catch(e){ updateCloud(); return; }
+  socket.on('connect', () => {
+    cloudConnected = true;
+    socket.emit('join', ROOM_ID);
+    updateCloud();
+    toast('云端推送已连接，实时接收 SOS 警报');
+  });
+  socket.on('disconnect', () => { cloudConnected = false; updateCloud(); toast('云端推送断开，已降级为本地模式'); });
+  socket.on('connect_error', () => { if(cloudConnected){ cloudConnected = false; updateCloud(); } });
+  socket.on('reconnect_failed', () => { cloudConnected = false; updateCloud(); toast('推送服务不可达，停止自动重试'); });
+
+  // 家属端仅监听紧急警报
+  socket.on('emergency', ev => onEmergency(ev, true));
+}
+
+function onEmergency(ev, fromCloud){
+  if(!ev || !ev.id) return;
+  if(ev.id === lastEmgId) return; // 去重
+  lastEmgId = ev.id;
+  ev.ts = ev.ts || Date.now();
+  ev.time = ev.time || nowHM();
+  emgList.unshift(ev);
+  localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgList.slice(0, 20)));
+  toast('🚨 收到紧急警报！');
+  showFamEmgOverlay(ev);
+  renderEmgList();
+  updateVitals();
+}
+
+/* =====================================================
+ * 本地降级通道：storage 事件
+ * ===================================================== */
+window.addEventListener('storage', e => {
+  if(e.key === 'ylh_emergency_v1'){
+    const list = JSON.parse(e.newValue || '[]') || [];
+    const ev = list[0];
+    if(ev) onEmergency(ev, false);
+  } else if(e.key === 'ylh_care_v1'){
+    const care = JSON.parse(e.newValue || 'null');
+    if(care && care.text){
+      renderCare();
+      toast('机构给爷爷下发了语音关怀');
+    }
+  } else if(e.key === 'ylh_records_v1'){
+    renderTimeline();
+  } else if(e.key === 'ylh_settings_v1'){
+    settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(e.newValue || '{}'));
+  }
+});
+
+/* =====================================================
+ * 设置弹窗
+ * ===================================================== */
+$('openSettings').addEventListener('click', () => {
+  $('fPush').value = settings.pushUrl || 'http://localhost:3000';
+  $('settingsModal').classList.add('show');
+});
+$('pushCancel').addEventListener('click', () => $('settingsModal').classList.remove('show'));
+$('pushSave').addEventListener('click', () => {
+  settings.pushUrl = $('fPush').value.trim() || 'http://localhost:3000';
+  localStorage.setItem('ylh_settings_v1', JSON.stringify(settings));
+  $('settingsModal').classList.remove('show');
+  toast('推送设置已保存');
+  if(socket){ try{ socket.disconnect(); }catch(e){} socket = null; cloudConnected = false; }
+  initCloud();
+});
+
+/* =====================================================
+ * SOS 弹窗按钮
+ * ===================================================== */
+$('famEmgAck').addEventListener('click', () => { $('famEmgOverlay').classList.remove('show'); });
+$('famEmgCall').addEventListener('click', () => { toast('正在呼叫…'); $('famEmgOverlay').classList.remove('show'); });
+
+/* =====================================================
+ * 退出
+ * ===================================================== */
+$('logoutBtn').addEventListener('click', () => { localStorage.removeItem('ylh_session_v1'); location.href = 'index.html'; });
+
+/* =====================================================
+ * AI 刷新
+ * ===================================================== */
+$('refreshInsight').addEventListener('click', refreshInsight);
+
+/* =====================================================
+ * 初始化
+ * ===================================================== */
+(function init(){
+  const s = _session;
+  $('whoName').textContent = s.name || '家属王小某';
+  $('whoAva').textContent = (s.name || '家')[0];
+  updateVitals();
+  renderTimeline();
+  renderEmgList();
+  renderCare();
+  initCloud();
+  updateCloud();
+  refreshInsight();
+
+  // 体征定时刷新
+  setInterval(updateVitals, 3000);
+})();
+</script>
+</body>
+</html>

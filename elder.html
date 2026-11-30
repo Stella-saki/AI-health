@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FFF6E7">
+<title>小暖 · 老人端（语音陪伴）</title>
+<style>
+/* ========== 全局：适老化设计 ========== */
+:root{
+  --bg:#FFF6E7;            /* 米黄主背景 */
+  --card:#FFFFFF;
+  --ink:#43301E;           /* 深棕主文字，高对比 */
+  --sub:#9A7B5C;
+  --brand:#E88A2E;         /* 暖橙主色 */
+  --brand-deep:#C96F1A;
+  --brand-soft:#FFE9C8;
+  --danger:#E23A2E;
+  --danger-deep:#C22A20;
+  --danger-soft:#FFD9D3;
+  --ok:#3A9E52;
+  --ok-soft:#DDF2E2;
+  --line:#F0DFC8;
+  --radius:24px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#EDE1CB;color:var(--ink);
+  font-size:21px;line-height:1.55; /* 所有文字至少 20px */
+}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+button, [role="button"]{user-select:none;-webkit-user-select:none}
+svg{display:block;flex-shrink:0}
+
+/* 手机壳：桌面演示时居中呈现手机比例 */
+#phone{
+  max-width:430px;margin:0 auto;min-height:100dvh;
+  background:var(--bg);position:relative;display:flex;flex-direction:column;
+  box-shadow:0 0 46px rgba(90,55,10,.28);
+}
+@media (min-width:600px){
+  body{padding:26px 0}
+  #phone{min-height:calc(100dvh - 52px);border-radius:40px;overflow:hidden}
+}
+
+/* ========== 视图切换 ========== */
+.view{display:none;flex:1;flex-direction:column;min-height:0}
+.view.active{display:flex}
+.scroll{flex:1;overflow-y:auto;min-height:0}
+
+/* ========== 顶部栏 ========== */
+.topbar{
+  padding:18px 18px 6px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.back-btn{
+  display:flex;align-items:center;gap:6px;font-size:21px;font-weight:600;color:var(--brand-deep);
+  padding:10px 14px 10px 8px;border-radius:16px;min-height:52px;
+}
+.back-btn:active{background:var(--brand-soft)}
+.topbar .title{font-size:24px;font-weight:800}
+.pill-link{
+  display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;color:var(--brand-deep);
+  background:var(--brand-soft);padding:10px 16px;border-radius:999px;min-height:50px;
+}
+.pill-link:active{filter:brightness(.95)}
+.pill-link.dark{background:#43301E;color:#FFD9A0}
+.entry-row{display:flex;gap:10px;padding:10px 0 0;flex-wrap:wrap}
+.entry-row .pill-link svg{width:22px;height:22px}
+
+/* ========== 首页 ========== */
+.greet{padding:22px 22px 6px}
+.greet-row{display:flex;align-items:center;gap:14px}
+.avatar{
+  width:64px;height:64px;border-radius:50%;background:var(--brand-soft);
+  display:flex;align-items:center;justify-content:center;color:var(--brand-deep);
+}
+.avatar svg{width:34px;height:34px}
+.greet h1{font-size:42px;font-weight:900;letter-spacing:1px;line-height:1.25}
+.greet .date-line{font-size:21px;color:var(--sub);margin-top:4px;font-weight:600}
+.speak-btn{
+  width:52px;height:52px;border-radius:50%;background:var(--brand-soft);
+  display:flex;align-items:center;justify-content:center;color:var(--brand-deep);
+  box-shadow:0 4px 12px rgba(201,111,26,.18);
+}
+.speak-btn:active{transform:scale(.94)}
+.speak-btn svg{width:26px;height:26px}
+.greet-side{display:flex;flex-direction:column;gap:10px;margin-left:auto}
+.watch-btn,.gear-btn{
+  width:52px;height:52px;border-radius:16px;background:#43301E;color:#FFC77A;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(60,40,15,.3);
+}
+.watch-btn:active,.gear-btn:active{transform:scale(.94)}
+.watch-btn svg,.gear-btn svg{width:28px;height:28px}
+.demo-pill{
+  margin:12px 0 0;display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+  font-size:16px;font-weight:700;color:var(--brand-deep);
+  background:#FFF1DA;border:1.5px dashed var(--brand);border-radius:999px;padding:6px 14px;
+}
+.demo-pill i{width:10px;height:10px;border-radius:50%;background:var(--brand);display:inline-block}
+.demo-pill.ok{border-style:solid;border-color:var(--ok);color:var(--ok);background:#EAF7EE}
+.demo-pill.ok i{background:var(--ok)}
+
+/* 对话区 */
+.chat{padding:14px 20px 6px;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:86%;border-radius:22px;padding:14px 18px;font-size:22px;animation:pop .25s ease}
+.bubble.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);box-shadow:0 3px 10px rgba(160,110,40,.08)}
+.bubble.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:6px}
+.bubble.echo{align-self:flex-end;background:var(--brand-soft);color:var(--brand-deep);font-weight:700;border-bottom-right-radius:6px}
+.bubble .tag{display:block;font-size:16px;color:var(--sub);margin-bottom:2px;font-weight:700}
+.bubble.user .tag{color:#FFE3C2}
+.safe-tag{
+  display:inline-block;font-size:14px;font-weight:800;color:var(--brand-deep);
+  background:var(--brand-soft);border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:middle;
+}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* 听写中的动态声波 */
+.wave{display:inline-flex;align-items:flex-end;gap:3px;height:20px;margin-left:8px;vertical-align:middle}
+.wave i{width:4px;border-radius:2px;background:var(--brand);animation:wave 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}
+.wave i:nth-child(4){animation-delay:.45s}.wave i:nth-child(5){animation-delay:.6s}
+@keyframes wave{0%,100%{height:6px}50%{height:20px}}
+.holding .wave i{background:#fff}
+
+/* 麦克风主按钮 */
+.mic-zone{display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 0 8px}
+.mic-btn{
+  width:186px;height:186px;border-radius:50%;border:none;touch-action:none;
+  background:radial-gradient(circle at 30% 26%, #FFB968, var(--brand) 62%);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:0 16px 36px rgba(201,111,26,.42);
+  animation:breathe 3.4s ease-in-out infinite;
+  transition:background .2s;
+}
+.mic-btn svg{width:80px;height:80px}
+.mic-btn:active{transform:scale(.97)}
+.mic-btn.holding{
+  transform:scale(1.06);
+  background:radial-gradient(circle at 30% 26%, #FF7E5C, var(--danger) 64%);
+  animation:listenPulse 1.3s ease-in-out infinite;
+}
+@keyframes listenPulse{
+  0%,100%{box-shadow:0 16px 36px rgba(194,42,32,.45),0 0 0 0 rgba(255,113,82,.5)}
+  50%{box-shadow:0 16px 36px rgba(194,42,32,.45),0 0 0 36px rgba(255,113,82,0)}
+}
+@keyframes breathe{
+  0%,100%{transform:scale(1);box-shadow:0 16px 36px rgba(201,111,26,.4),0 0 0 0 rgba(232,138,46,.36)}
+  50%{transform:scale(1.05);box-shadow:0 16px 36px rgba(201,111,26,.4),0 0 0 30px rgba(232,138,46,0)}
+}
+.mic-hint{font-size:23px;font-weight:800;color:var(--ink)}
+.mic-hint.listening{color:var(--danger)}
+.mic-sub{font-size:18px;color:var(--sub);font-weight:600;margin-top:-8px}
+
+/* 打字模式 */
+.type-bar{display:none;padding:4px 20px 0}
+.type-bar.show{display:flex;gap:10px}
+.type-bar input{
+  flex:1;min-height:64px;border:2px solid var(--line);border-radius:20px;background:var(--card);
+  font-size:22px;padding:8px 18px;color:var(--ink);outline:none;font-family:inherit;
+}
+.type-bar input:focus{border-color:var(--brand)}
+.type-send{
+  min-width:88px;border-radius:20px;background:var(--brand);color:#fff;font-size:22px;font-weight:800;
+}
+.switch-row{display:flex;justify-content:center;padding:6px 0 2px}
+.switch-btn{
+  display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;color:var(--sub);
+  padding:10px 18px;border-radius:999px;min-height:48px;
+}
+.switch-btn:active{background:var(--brand-soft);color:var(--brand-deep)}
+.switch-btn svg{width:24px;height:24px}
+
+/* 底部特大按钮 */
+.actions{
+  padding:10px 18px calc(20px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:14px;
+}
+.big-btn{
+  min-height:80px;border-radius:24px;font-size:27px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  box-shadow:0 8px 20px rgba(160,110,40,.14);
+  transition:transform .1s;
+}
+.big-btn:active{transform:scale(.97)}
+.big-btn svg{width:34px;height:34px}
+.big-btn.primary{background:linear-gradient(135deg,#F5A44B,var(--brand));color:#fff}
+.big-btn.plain{background:var(--card);color:var(--brand-deep);border:2px solid var(--line)}
+.big-btn.sos{background:linear-gradient(135deg,#F05A4C,var(--danger));color:#fff;box-shadow:0 10px 24px rgba(226,58,46,.35)}
+.big-btn.sos svg{animation:sosflash 1.2s ease-in-out infinite}
+@keyframes sosflash{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* ========== 语音记健康页 ========== */
+.hero-tip{
+  margin:10px 22px 4px;background:var(--card);border:1px solid var(--line);border-radius:22px;
+  padding:20px;text-align:center;box-shadow:0 3px 10px rgba(160,110,40,.08);
+}
+.hero-tip .main{font-size:26px;font-weight:900}
+.hero-tip .sub{font-size:19px;color:var(--sub);font-weight:600;margin-top:6px}
+.seg{display:flex;background:#F7E8CF;border-radius:18px;padding:6px;margin:16px 22px 0;gap:6px}
+.seg button{
+  flex:1;min-height:58px;border-radius:14px;font-size:22px;font-weight:800;color:var(--sub);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.seg button svg{width:26px;height:26px}
+.seg button.on{background:#fff;color:var(--brand-deep);box-shadow:0 3px 8px rgba(160,110,40,.15)}
+.record-cards{padding:18px 22px 6px;display:flex;flex-direction:column;gap:14px}
+.h-card{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;
+  display:flex;align-items:center;gap:16px;animation:pop .3s ease;
+  box-shadow:0 3px 12px rgba(160,110,40,.08);
+}
+.h-card .ic{
+  width:60px;height:60px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+}
+.h-card .ic svg{width:32px;height:32px}
+.h-card .ic.diet{background:var(--brand-soft);color:var(--brand-deep)}
+.h-card .ic.sym{background:var(--danger-soft);color:var(--danger)}
+.h-card .body{flex:1;min-width:0}
+.h-card .cat{font-size:17px;font-weight:800;color:var(--sub);letter-spacing:2px}
+.h-card .name{font-size:26px;font-weight:900;margin-top:2px}
+.h-card .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{
+  font-size:17px;font-weight:700;padding:4px 12px;border-radius:999px;
+  background:var(--brand-soft);color:var(--brand-deep);
+}
+.chip.warn{background:var(--danger-soft);color:var(--danger)}
+.chip.calm{background:var(--ok-soft);color:var(--ok)}
+.sync-badge{
+  display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px;font-weight:800;
+  color:var(--ok);background:var(--ok-soft);padding:10px 12px;border-radius:16px;white-space:nowrap;
+}
+.sync-badge svg{width:26px;height:26px}
+.empty-tip{
+  margin:0 22px;background:#FFF7EA;border:1.5px dashed var(--line);border-radius:20px;
+  padding:16px;font-size:19px;color:var(--sub);font-weight:600;
+}
+.empty-tip button{color:var(--brand-deep);font-weight:800;font-size:19px;text-decoration:underline;padding:4px}
+.confirm-row{display:flex;gap:12px;padding:16px 22px 4px}
+.confirm-row .big-btn{flex:1;min-height:74px;font-size:25px}
+.today-list{padding:18px 22px 24px}
+.today-list h3{font-size:21px;font-weight:800;color:var(--sub);margin-bottom:10px}
+.t-item{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;
+}
+.t-item .time{font-size:16px;font-weight:800;color:var(--brand-deep)}
+.t-item .txt{font-size:20px;font-weight:600;margin-top:2px}
+
+/* ========== 家属端 ========== */
+.fam-note{
+  margin:8px 22px 0;font-size:17px;color:var(--sub);font-weight:700;
+  display:flex;align-items:center;gap:8px;
+}
+.fam-note svg{width:20px;height:20px}
+.stat-hero{
+  margin:14px 22px 0;background:var(--card);border:1px solid var(--line);border-radius:26px;
+  padding:20px;box-shadow:0 3px 12px rgba(160,110,40,.08);
+}
+.stat-hero .head{display:flex;align-items:center;justify-content:space-between}
+.stat-hero .label{font-size:20px;font-weight:800;color:var(--sub);display:flex;align-items:center;gap:8px}
+.stat-hero .label svg{width:24px;height:24px}
+.hr-val{font-size:56px;font-weight:900;color:var(--brand-deep);line-height:1.1}
+.hr-val small{font-size:22px;font-weight:800;color:var(--sub)}
+.hr-status{font-size:19px;font-weight:800;color:var(--ok)}
+.hr-status.warn{color:var(--danger)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 22px 0}
+.stat-card{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;
+}
+.stat-card .label{font-size:18px;font-weight:800;color:var(--sub);display:flex;align-items:center;gap:6px}
+.stat-card .label svg{width:22px;height:22px}
+.stat-card .val{font-size:30px;font-weight:900;margin-top:6px}
+.stat-card .val small{font-size:18px;font-weight:700;color:var(--sub)}
+.mood-tag{display:inline-flex;align-items:center;gap:6px;font-size:20px;font-weight:800;
+  padding:4px 12px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}
+.mood-tag.miss{background:var(--brand-soft);color:var(--brand-deep)}
+.mood-tag.warn{background:var(--danger-soft);color:var(--danger)}
+.ai-suggest{
+  margin:12px 22px 0;border-radius:26px;padding:20px;color:#fff;
+  background:linear-gradient(135deg,#F09A3E,var(--brand-deep));
+  box-shadow:0 10px 24px rgba(201,111,26,.3);
+}
+.ai-suggest .head{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:900}
+.ai-suggest .head .dot{width:12px;height:12px;border-radius:50%;background:#FFF3D6;box-shadow:0 0 0 5px rgba(255,243,214,.3);animation:sosflash 1.6s infinite}
+.ai-suggest p{font-size:22px;font-weight:600;margin-top:10px;line-height:1.6}
+.ai-suggest .mini{font-size:16px;opacity:.85;margin-top:10px;font-weight:600}
+.ai-insight{
+  margin:12px 22px 0;background:var(--card);border:1.5px solid var(--line);border-radius:26px;
+  padding:20px;box-shadow:0 3px 12px rgba(160,110,40,.08);
+}
+.ai-insight .head{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:900;color:var(--brand-deep)}
+.ai-insight .head svg{width:24px;height:24px}
+.ai-insight .head .wk{margin-left:auto;font-size:16px;font-weight:800;color:var(--brand-deep);background:var(--brand-soft);padding:4px 12px;border-radius:999px}
+.ai-insight p{font-size:21px;font-weight:600;margin-top:10px;line-height:1.65}
+.device-bar{
+  margin:12px 22px 0;background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;
+}
+.device-bar svg{width:24px;height:24px;color:var(--ok)}
+.device-bar .bat{margin-left:auto;color:var(--sub);font-weight:800}
+.fam-foot{padding:20px 22px 26px;font-size:16px;color:var(--sub);font-weight:600;text-align:center}
+
+/* ========== 机构管理端（护士站大屏） ========== */
+.dash-grid{display:flex;flex-direction:column;gap:14px;padding:14px 22px 6px}
+.elder-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 3px 12px rgba(160,110,40,.08)}
+.elder-card.alert{border:2px solid var(--danger);background:#FFF6F1;box-shadow:0 8px 24px rgba(226,58,46,.16)}
+.elder-head{display:flex;align-items:center;gap:12px}
+.e-ava{width:54px;height:54px;border-radius:50%;background:var(--brand-soft);color:var(--brand-deep);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
+.e-name{font-size:24px;font-weight:900}
+.e-room{font-size:17px;color:var(--sub);font-weight:700}
+.e-vitals{display:flex;gap:10px;margin-top:14px}
+.e-vital{flex:1;background:var(--bg);border-radius:16px;padding:10px 12px;min-width:0}
+.e-vital .k{font-size:15px;color:var(--sub);font-weight:800}
+.e-vital .v{font-size:24px;font-weight:900;margin-top:2px;white-space:nowrap}
+.e-vital .v small{font-size:15px;color:var(--sub);font-weight:800}
+.e-vital.bad{background:var(--danger-soft)}
+.e-vital.bad .v{color:var(--danger)}
+.alert-banner{
+  display:flex;align-items:center;gap:8px;margin-top:14px;background:var(--danger);color:#fff;
+  border-radius:16px;padding:10px 14px;font-size:18px;font-weight:900;animation:sosflash 1.2s ease-in-out infinite;
+}
+.alert-banner svg{width:22px;height:22px}
+.alert-banner.calm{background:var(--ok);animation:none}
+.care-btn{
+  margin-top:14px;width:100%;min-height:62px;border-radius:18px;
+  background:linear-gradient(135deg,#F5A44B,var(--brand));color:#fff;font-size:22px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 18px rgba(201,111,26,.3);
+}
+.care-btn:active{transform:scale(.97)}
+.care-btn svg{width:26px;height:26px}
+.sent-chip{
+  display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:800;
+  color:var(--ok);background:var(--ok-soft);padding:6px 12px;border-radius:999px;white-space:nowrap;
+}
+.sent-chip svg{width:18px;height:18px}
+.sent-chip.muted{background:#F1E4CE;color:#8A6A4F}
+
+/* ========== 弹窗与遮罩 ========== */
+.modal{
+  position:fixed;inset:0;z-index:60;display:none;
+  background:rgba(72,46,20,.5);
+  align-items:center;justify-content:center;padding:24px;
+}
+.modal.show{display:flex}
+.sheet{
+  width:100%;max-width:400px;background:#FFF9EF;border-radius:30px;padding:26px 22px;
+  animation:pop .25s ease;box-shadow:0 24px 60px rgba(60,30,0,.35);
+}
+.sheet h2{font-size:30px;font-weight:900;text-align:center}
+.sheet .sub{font-size:20px;color:var(--sub);font-weight:600;text-align:center;margin-top:8px}
+.sheet .row-btns{display:flex;gap:12px;margin-top:22px}
+.sheet .row-btns button{
+  flex:1;min-height:74px;border-radius:20px;font-size:24px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.sheet .row-btns button svg{width:28px;height:28px}
+.btn-cancel{background:#F1E4CE;color:var(--ink)}
+.btn-sure{background:var(--danger);color:#fff;box-shadow:0 8px 18px rgba(226,58,46,.35)}
+.btn-brand{background:var(--brand);color:#fff}
+.push-quote{
+  margin-top:18px;background:var(--brand-soft);border-radius:18px;padding:14px 16px;
+  font-size:21px;font-weight:800;color:var(--brand-deep);display:flex;gap:10px;align-items:flex-start;line-height:1.5;
+}
+.push-quote svg{width:26px;height:26px;margin-top:2px}
+.push-sync{margin-top:12px;font-size:18px;font-weight:800;color:var(--ok);display:flex;align-items:center;gap:6px;justify-content:center}
+.push-sync svg{width:22px;height:22px}
+
+/* ========== AI 设置弹窗 ========== */
+.f-label{display:block;font-size:17px;font-weight:800;color:var(--sub);margin:16px 2px 8px;text-align:left}
+.f-input{
+  width:100%;min-height:56px;border:2px solid var(--line);border-radius:16px;background:#fff;
+  font-size:20px;padding:8px 14px;color:var(--ink);outline:none;font-family:inherit;
+}
+.f-input:focus{border-color:var(--brand)}
+.settings-status{margin-top:14px;font-size:17px;font-weight:800;text-align:center;color:var(--sub)}
+.settings-status.ok{color:var(--ok)}
+
+/* ========== 云端推送状态 + 家属端全屏警报 ========== */
+.cloud-note{cursor:default}
+.cloud-note .cloud-dot{width:10px;height:10px;border-radius:50%;background:var(--sub);display:inline-block}
+.cloud-note.on{color:var(--ok)}
+.cloud-note.on .cloud-dot{background:var(--ok);box-shadow:0 0 0 4px rgba(58,158,82,.15)}
+.fam-emg-box{
+  margin-top:6px;font-size:20px;font-weight:800;color:#fff;
+  background:rgba(255,255,255,.18);padding:10px 22px;border-radius:16px;text-align:center;
+}
+.fam-emg-box span{font-family:Consolas,'Courier New',monospace;font-size:24px;letter-spacing:1px}
+.fam-emg-text{
+  margin-top:10px;font-size:21px;font-weight:700;color:#fff;
+  background:rgba(255,255,255,.14);padding:12px 18px;border-radius:16px;
+  max-width:360px;text-align:center;
+}
+.fam-emg-btn{flex:1;min-height:72px;border-radius:18px;font-size:23px;font-weight:900}
+.fam-emg-btn.ghost{background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.75)}
+.fam-emg-btn.solid{background:#fff;color:var(--danger-deep)}
+.emg-banner{
+  align-self:stretch;background:var(--danger-soft);border:1.5px solid var(--danger);color:var(--danger-deep);
+  border-radius:18px;padding:12px 16px;font-size:19px;font-weight:800;
+  display:flex;align-items:center;gap:10px;animation:pop .3s ease;
+}
+.emg-banner svg{width:24px;height:24px}
+.emg-banner b{font-family:Consolas,'Courier New',monospace;letter-spacing:1px}
+.sos-overlay .sos-code{
+  margin-top:4px;font-size:18px;font-weight:800;background:rgba(255,255,255,.18);
+  padding:8px 18px;border-radius:999px;letter-spacing:1px;
+}
+.sos-overlay .sos-code span{font-family:Consolas,'Courier New',monospace;font-size:20px}
+.t-item.warn-item{border-left:4px solid var(--danger);background:#FFF6F1}
+.code-chip{
+  font-family:Consolas,'Courier New',monospace;font-weight:900;color:var(--danger);letter-spacing:1px;
+}
+.contact{
+  display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);
+  border-radius:20px;padding:14px 16px;margin-top:14px;min-height:76px;width:100%;text-align:left;
+}
+.contact:active{background:var(--brand-soft)}
+.contact .c-ava{
+  width:52px;height:52px;border-radius:50%;background:var(--brand-soft);color:var(--brand-deep);
+  display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;
+}
+.contact .c-info{flex:1}
+.contact .c-name{font-size:23px;font-weight:800}
+.contact .c-rel{font-size:17px;color:var(--sub);font-weight:700}
+
+/* 全屏呼救 */
+.sos-overlay{
+  position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 30%, #F05A4C, var(--danger-deep) 78%);color:#fff;
+  padding:30px;text-align:center;gap:10px;
+}
+.sos-overlay.show{display:flex}
+.sos-ring{
+  width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.16);
+  display:flex;align-items:center;justify-content:center;margin-bottom:14px;
+  animation:sospulse 1.2s ease-in-out infinite;
+}
+.sos-ring svg{width:78px;height:78px;color:#fff}
+@keyframes sospulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.4)}50%{transform:scale(1.07);box-shadow:0 0 0 34px rgba(255,255,255,0)}}
+.sos-overlay h1{font-size:42px;font-weight:900}
+.sos-overlay .step{
+  font-size:23px;font-weight:700;display:flex;align-items:center;gap:10px;
+  opacity:0;transform:translateY(6px);transition:.4s;
+}
+.sos-overlay .step.show{opacity:1;transform:none}
+.sos-overlay .step svg{width:26px;height:26px}
+.sos-cancel{
+  margin-top:34px;background:rgba(255,255,255,.95);color:var(--danger-deep);
+  min-height:74px;border-radius:20px;font-size:24px;font-weight:900;padding:0 34px;
+}
+
+/* 通话遮罩 */
+.call-overlay{
+  position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:#FFF3DF;padding:30px;text-align:center;gap:12px;
+}
+.call-overlay.show{display:flex}
+.call-ava{
+  width:130px;height:130px;border-radius:50%;background:var(--brand);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:900;
+  animation:sospulse 1.4s ease-in-out infinite;
+}
+.call-overlay h2{font-size:32px;font-weight:900}
+.call-overlay .status{font-size:22px;color:var(--sub);font-weight:800}
+.call-hangup{
+  margin-top:36px;background:var(--danger);color:#fff;min-height:76px;border-radius:999px;
+  font-size:25px;font-weight:900;padding:0 40px;display:flex;align-items:center;gap:12px;
+}
+.call-hangup svg{width:30px;height:30px}
+
+/* ========== 手表屏幕模拟 ========== */
+.watch-overlay{
+  position:fixed;inset:0;z-index:65;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:22px;background:rgba(72,46,20,.72);padding:24px;
+}
+.watch-overlay.show{display:flex}
+.watch-frame{
+  width:min(320px,88vw);border-radius:56px;text-align:center;
+  background:linear-gradient(160deg,#3A2A18,#241A0F);padding:26px 24px;color:#FFE9C8;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.watch-frame .w-time{display:flex;justify-content:space-between;font-size:16px;font-weight:800;color:#B99B72}
+.watch-frame .w-name{font-size:24px;font-weight:900;margin-top:10px}
+.watch-frame .w-hr{font-size:58px;font-weight:900;color:#FF7A62;line-height:1.15;margin-top:4px}
+.watch-frame .w-hr small{font-size:20px;color:#B99B72;font-weight:800}
+.watch-frame .w-warn{
+  margin-top:6px;font-size:17px;font-weight:800;color:#FF9A85;
+  background:rgba(255,107,87,.16);border-radius:12px;padding:8px;
+}
+.watch-sos{
+  width:190px;height:190px;border-radius:50%;margin:22px auto 4px;
+  background:radial-gradient(circle at 32% 28%,#FF7E5C,#D62B1F 66%);color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:42px;font-weight:900;letter-spacing:3px;
+  box-shadow:0 14px 34px rgba(214,43,31,.5);animation:sospulse 1.2s ease-in-out infinite;
+}
+.watch-sos:active{transform:scale(.96)}
+.watch-sos .sos-sub{font-size:20px;font-weight:800;letter-spacing:6px}
+.watch-close{background:rgba(255,255,255,.92);color:var(--ink)}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;bottom:120px;transform:translateX(-50%) translateY(20px);
+  background:rgba(67,48,30,.94);color:#fff;font-size:21px;font-weight:800;
+  padding:14px 26px;border-radius:999px;opacity:0;pointer-events:none;transition:.3s;z-index:90;
+  max-width:86vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 小号呼吸麦克风（记健康页） */
+.mic-btn.small{width:150px;height:150px}
+.mic-btn.small svg{width:62px;height:62px}
+</style>
+</head>
+<body>
+<div id="phone">
+
+  <!-- ============ 页面一：首页（陪伴主页） ============ -->
+  <section id="view-home" class="view active">
+    <div class="scroll">
+      <div class="greet">
+        <div class="greet-row">
+          <div class="avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div>
+            <h1 id="greetText">早上好，王爷爷</h1>
+            <div class="date-line" id="dateLine">11月30日 星期日</div>
+          </div>
+          <div class="greet-side">
+            <button class="speak-btn" id="greetSpeak" aria-label="语音播报问候">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>
+            </button>
+            <button class="watch-btn" id="openWatch" aria-label="打开手表屏幕">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="10" height="14" rx="3.5"/><path d="M9.5 5V2.5h5V5M9.5 19v2.5h5V19"/><path d="M9 12h1.6l1-2.2 1.6 4.4 1-2.2h1.3"/></svg>
+            </button>
+            <button class="gear-btn" id="openSettings" aria-label="AI 服务设置">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34 1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87 1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="demo-pill" id="demoPill" style="display:none"><i></i>演示模式 · 未配置 API Key，使用本地预设语音与回复</div>
+        <button class="pill-link" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>退出登录</button>
+      </div>
+
+      <div class="chat" id="chatArea" aria-live="polite"></div>
+
+      <div class="mic-zone" id="micZone">
+        <button class="mic-btn" id="micHome" aria-label="按住说话">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+        </button>
+        <div class="mic-hint" id="micHomeHint">按住说话 · 松开结束</div>
+        <div class="mic-sub">说话时我会认真听，您慢慢讲</div>
+      </div>
+
+      <div class="type-bar" id="typeBar">
+        <input id="typeInput" type="text" placeholder="在这里打字，想说什么都行……" aria-label="打字输入">
+        <button class="type-send" id="typeSend">发送</button>
+      </div>
+
+      <div class="switch-row">
+        <button class="switch-btn" id="inputSwitch" aria-label="切换语音或打字">
+          <span id="switchIcon"></span><span id="switchText">换成键盘打字</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="big-btn primary" id="goHealth">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        语音记健康
+      </button>
+      <button class="big-btn plain" id="goCall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13 1 .36 1.97.7 2.9a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.45c.93.34 1.9.57 2.9.7a2 2 0 0 1 1.7 2Z"/></svg>
+        联系家属
+      </button>
+      <button class="big-btn sos" id="goSOS">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        一键呼救
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ 页面二：语音记健康（无感记录） ============ -->
+  <section id="view-health" class="view">
+    <div class="topbar">
+      <button class="back-btn" data-back>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        返回
+      </button>
+      <div class="title">语音记健康</div>
+      <div style="width:70px"></div>
+    </div>
+    <div class="scroll">
+      <div class="hero-tip">
+        <div class="main">您想记录什么？直接说就行。</div>
+        <div class="sub">吃了什么、哪里不舒服，讲给我听就好，我来帮您记。</div>
+      </div>
+
+      <div class="seg" role="tablist">
+        <button id="segVoice" class="on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+          说话
+        </button>
+        <button id="segType">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/></svg>
+          打字
+        </button>
+      </div>
+
+      <div class="mic-zone" id="healthMicZone">
+        <button class="mic-btn small" id="micHealth" aria-label="按住说话记录健康">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+        </button>
+        <div class="mic-hint" id="micHealthHint">按住说话 · 松开结束</div>
+      </div>
+
+      <div class="type-bar" id="healthTypeBar">
+        <input id="healthInput" type="text" placeholder="例如：我今天吃了一碗炸酱面，有点头晕" aria-label="打字记录健康">
+        <button class="type-send" id="healthTypeSend">识别</button>
+      </div>
+
+      <div class="chat" id="healthEchoArea"></div>
+      <div class="record-cards" id="recordCards"></div>
+
+      <div class="confirm-row" id="confirmRow" style="display:none">
+        <button class="big-btn primary" id="saveConfirm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          对的，保存
+        </button>
+        <button class="big-btn plain" id="reRecord">重新说</button>
+      </div>
+
+      <div class="today-list">
+        <h3>今天已经记下的</h3>
+        <div id="todayList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 弹窗：呼救确认 ============ -->
+  <div class="modal" id="sosModal">
+    <div class="sheet">
+      <h2>确认呼救？</h2>
+      <div class="sub">护理站与您的家属会立即收到通知<br>如果是误触，请点"取消"</div>
+      <div class="row-btns">
+        <button class="btn-cancel" id="sosCancelBtn">取消</button>
+        <button class="btn-sure" id="sosSureBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          确认呼救
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全屏呼救状态 -->
+  <div class="sos-overlay" id="sosOverlay">
+    <div class="sos-ring">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <h1>呼救已发出</h1>
+    <div class="sos-code">事件码 <span id="sosCode">--</span></div>
+    <div class="step" id="sosStep1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      护理站值班台已接收（模拟）
+    </div>
+    <div class="step" id="sosStep2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      已通知家属 王小明（儿子）（模拟）
+    </div>
+    <div class="step" id="sosStep3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      已发送当前位置信息（模拟）
+    </div>
+    <button class="sos-cancel" id="sosDismiss">解除呼救（误触）</button>
+  </div>
+
+  <!-- 弹窗：联系家属 -->
+  <div class="modal" id="callModal">
+    <div class="sheet">
+      <h2>联系家人</h2>
+      <div class="sub">点一下就能拨出去（模拟拨打）</div>
+      <button class="contact" data-name="王小明" data-rel="儿子">
+        <div class="c-ava">王</div>
+        <div class="c-info">
+          <div class="c-name">王小明</div>
+          <div class="c-rel">儿子 · 138****5678</div>
+        </div>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3A9E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13 1 .36 1.97.7 2.9a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.45c.93.34 1.9.57 2.9.7a2 2 0 0 1 1.7 2Z"/></svg>
+      </button>
+      <button class="contact" data-name="王小红" data-rel="女儿">
+        <div class="c-ava">王</div>
+        <div class="c-info">
+          <div class="c-name">王小红</div>
+          <div class="c-rel">女儿 · 139****2211</div>
+        </div>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3A9E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13 1 .36 1.97.7 2.9a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.45c.93.34 1.9.57 2.9.7a2 2 0 0 1 1.7 2Z"/></svg>
+      </button>
+      <button class="contact" data-name="护理站" data-rel="值班台 · 8008">
+        <div class="c-ava">护</div>
+        <div class="c-info">
+          <div class="c-name">护理站值班台</div>
+          <div class="c-rel">内线 8008 · 24 小时</div>
+        </div>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3A9E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13 1 .36 1.97.7 2.9a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.45c.93.34 1.9.57 2.9.7a2 2 0 0 1 1.7 2Z"/></svg>
+      </button>
+      <div class="row-btns"><button class="btn-cancel" id="callClose">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 通话遮罩 -->
+  <div class="call-overlay" id="callOverlay">
+    <div class="call-ava" id="callAva">王</div>
+    <h2 id="callName">王小明</h2>
+    <div class="status" id="callStatus">正在呼叫……</div>
+    <button class="call-hangup" id="callHangup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.93.34 1.9.57 2.9.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.14.99.37 1.96.7 2.9a2 2 0 0 1-.45 2.11L8.18 9.91"/></svg>
+      挂断
+    </button>
+  </div>
+
+  <!-- 手表屏幕模拟（老人端） -->
+  <div class="watch-overlay" id="watchOverlay">
+    <div class="watch-frame">
+      <div class="w-time"><span id="watchTime">--:--</span><span>手环 · 已连接</span></div>
+      <div class="w-name">王爷爷</div>
+      <div class="w-hr"><span id="watchHr">115</span><small> bpm</small></div>
+      <div class="w-warn" id="watchWarn">心率偏快 · 请留意休息</div>
+      <button class="watch-sos" id="watchSos"><span>SOS</span><span class="sos-sub">呼救</span></button>
+    </div>
+    <button class="sos-cancel watch-close" id="watchClose">关闭手表</button>
+  </div>
+
+  <!-- 手表 SOS 全屏强提醒 -->
+  <div class="sos-overlay" id="watchSosOverlay">
+    <div class="sos-ring">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <h1>🚨 正在呼叫护士站及家属</h1>
+    <div class="sos-code">事件码 <span id="wsosCode">--</span></div>
+    <div class="step show" style="font-size:26px">请保持镇定，我们马上到</div>
+    <div class="step" id="wsosAck">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      护士站已确认，正在赶来（模拟）
+    </div>
+    <button class="sos-cancel" id="watchSosDismiss">解除提醒</button>
+  </div>
+
+  <!-- 弹窗：AI 服务设置 -->
+  <div class="modal" id="settingsModal">
+    <div class="sheet">
+      <h2>AI 服务设置</h2>
+      <div class="sub">填入 OpenAI 兼容接口与推送服务器，保存后即刻生效</div>
+      <label class="f-label" for="setKey">API Key</label>
+      <input class="f-input" id="setKey" type="password" placeholder="sk-..." autocomplete="off">
+      <label class="f-label" for="setUrl">接口地址 Base URL</label>
+      <input class="f-input" id="setUrl" type="text" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+      <label class="f-label" for="setModel">模型名称 Model</label>
+      <input class="f-input" id="setModel" type="text" placeholder="qwen-turbo">
+      <label class="f-label" for="setPush">跨设备推送服务器（Socket.IO）</label>
+      <input class="f-input" id="setPush" type="text" placeholder="http://192.168.1.5:3000">
+      <div class="row-btns">
+        <button class="btn-cancel" id="settingsClear">清空重填</button>
+        <button class="btn-brand" id="settingsSave">保存</button>
+      </div>
+      <div class="settings-status" id="settingsStatus">尚未配置</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<!-- Socket.IO 客户端（CDN 引入，用于跨设备实时推送；加载失败时页面自动降级为本地模式） -->
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+
+<script>
+// 会话守卫：非老人端角色直接跳回登录页
+const _session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
+if(!_session || _session.role !== 'elder'){ location.replace('index.html'); }
+
+/* =====================================================
+ * 配置区：默认值。也可在页面右上角"设置"弹窗中修改
+ * （保存到 localStorage，跨标签页同步生效）
+ * ===================================================== */
+const DEFAULT_SETTINGS = {
+  apiKey: '',
+  baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',  // 阿里云百炼（国内直连，免费额度）
+  model: 'qwen-turbo',
+  pushUrl: 'http://localhost:3000',
+};
+let settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('ylh_settings_v1') || '{}'));
+// 旧默认值迁移：避免继续请求海外接口导致 ERR_CONNECTION_TIMED_OUT
+if(settings.baseUrl === 'https://api.openai.com/v1') settings.baseUrl = DEFAULT_SETTINGS.baseUrl;
+if(settings.model === 'gpt-4o-mini') settings.model = DEFAULT_SETTINGS.model;
+function saveSettings(){
+  localStorage.setItem('ylh_settings_v1', JSON.stringify(settings));
+  updateSettingsStatus();
+}
+function updateSettingsStatus(){
+  const pill = $('demoPill');
+  pill.style.display = 'inline-flex';
+  if(settings.apiKey){
+    pill.classList.add('ok');
+    pill.innerHTML = '<i></i>AI 已连接 · ' + esc(settings.model);
+  } else {
+    pill.classList.remove('ok');
+    pill.innerHTML = '<i></i>未配置 AI 服务 · 点此填入 API Key，开启真实语音对话';
+  }
+  const st = $('settingsStatus');
+  if(st){
+    st.textContent = settings.apiKey ? '已保存：AI 服务已连接（' + settings.model + '）' : '尚未配置：当前可真实录音识别，但 AI 回复需先填入 API Key';
+    st.classList.toggle('ok', !!settings.apiKey);
+  }
+}
+const LLM_SYSTEM_PROMPT =
+  '你是养老院里的AI陪伴助手"小暖"，陪伴对象是高龄老人。' +
+  '请用温暖、亲切、口语化的中文回复，每次不超过60字，像家人一样说话。' +
+  '不要提供医疗诊断；老人提到明显不适时，提醒他可以按红色呼救按钮或联系护理站。';
+
+/* =====================================================
+ * 本地知识库（关键词识别：用于真实写入健康记录与触发警报）
+ * ===================================================== */
+
+// 饮食识别（按优先级排列，具体词优先于泛化词）
+const FOOD_DB = [
+  {keys:['炸酱面','炸酱','油泼面','牛肉面'], name:'炸酱面', tags:['高油','高碳水']},
+  {keys:['红烧肉','东坡肉','回锅肉'],        name:'红烧肉', tags:['高油','高盐']},
+  {keys:['咸菜','腌菜','泡菜','酱菜'],      name:'咸菜',   tags:['高盐']},
+  {keys:['油条','油饼'],                    name:'油条',   tags:['高油']},
+  {keys:['饺子','馄饨'],                    name:'饺子',   tags:['高碳水']},
+  {keys:['包子','馒头','花卷'],             name:'包子馒头', tags:['高碳水']},
+  {keys:['面条','面'],                      name:'面条',   tags:['高碳水']},
+  {keys:['米饭'],                           name:'米饭',   tags:['高碳水']},
+  {keys:['小米粥','八宝粥','粥'],           name:'粥',     tags:['易消化']},
+  {keys:['鸡蛋'],                           name:'鸡蛋',   tags:['优质蛋白']},
+  {keys:['牛奶'],                           name:'牛奶',   tags:['补钙']},
+  {keys:['青菜','蔬菜','芹菜'],             name:'青菜',   tags:['高纤维']},
+  {keys:['苹果','香蕉','橙子','水果'],      name:'水果',   tags:['维生素']},
+];
+
+// 症状识别
+const SYMPTOM_DB = [
+  {keys:['头晕','头昏'],                       name:'头晕',     level:'注意'},
+  {keys:['头疼','头痛'],                       name:'头痛',     level:'注意'},
+  {keys:['胸闷','胸口闷'],                     name:'胸闷',     level:'警惕'},
+  {keys:['心慌','心悸','心跳快'],              name:'心慌',     level:'警惕'},
+  {keys:['胸口痛','胸痛'],                     name:'胸痛',     level:'警惕'},
+  {keys:['喘不上气','透不过气','气短','呼吸困难'], name:'呼吸困难', level:'警惕'},
+  {keys:['摔倒','跌倒','摔了一跤'],            name:'跌倒',     level:'警惕'},
+  {keys:['失眠','睡不着','没睡好','睡得不好','半夜醒'], name:'睡眠不佳', level:'注意'},
+  {keys:['胃疼','肚子疼','胃不舒服','肚子不舒服'], name:'肠胃不适', level:'注意'},
+  {keys:['腰疼','腿疼','膝盖疼','关节疼'],     name:'关节疼痛', level:'注意'},
+  {keys:['没胃口','不想吃','吃不下'],          name:'食欲不振', level:'注意'},
+  {keys:['拉肚子','腹泻'],                     name:'腹泻',     level:'注意'},
+  {keys:['便秘'],                              name:'便秘',     level:'注意'},
+];
+
+/* =====================================================
+ * 紧急事件与健康异常：localStorage 真实写入（跨标签页实时推送）
+ * ===================================================== */
+const EMERGENCY_RE = /救命|救我|胸口痛|胸痛|喘不上气|透不过气|快来|不行了|帮帮我|摔倒|跌倒|晕倒/;
+const SOURCE_LABEL = {button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助'};
+function genEventCode(){
+  const d = new Date(); const p = n => String(n).padStart(2,'0');
+  return 'EMG-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+}
+function pushEmergency(source, text){
+  const ev = {id: Date.now() + '-' + Math.random().toString(36).slice(2,6), code: genEventCode(), ts: Date.now(), time: nowHM(), source, text: text || ''};
+  const list = JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]');
+  list.unshift(ev);
+  localStorage.setItem('ylh_emergency_v1', JSON.stringify(list.slice(0, 20)));
+  // 云端跨设备推送：失败时静默降级（本地通道：本页 UI + 同浏览器 storage 事件仍在）
+  if(!cloudPushEmergency(ev)) toast('云端推送不可用，已降级为本地通道同步');
+  return ev;
+}
+function writeHealthAlerts(symItems, raw){
+  if(!symItems || !symItems.length) return;
+  const alerts = JSON.parse(localStorage.getItem('ylh_alerts_v1') || '[]');
+  symItems.forEach(i => alerts.unshift({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2,6),
+    time: nowHM(), name: i.name, level: i.level, text: raw,
+  }));
+  localStorage.setItem('ylh_alerts_v1', JSON.stringify(alerts.slice(0, 30)));
+}
+
+/* =====================================================
+ * 状态与工具
+ * ===================================================== */
+const $ = id => document.getElementById(id);
+const state = {
+  records: JSON.parse(localStorage.getItem('ylh_records_v1') || '[]'),
+  chatHist: [],       // 供真实大模型使用的历史
+  pendingItems: null, // 记健康页待确认的解析结果
+  pendingRaw: '',
+  typingMode: false,
+  healthTyping: false,
+  bpm: 115, steps: 1860,
+  alertMode: true, // 手表报警中；下发语音关怀后回落，手表/家属端/机构端三端同步
+};
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function nowHM(){ const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'), 2400); }
+
+// 浏览器 TTS 语音播报
+function speak(text){
+  if(!('speechSynthesis' in window)){ toast('当前浏览器不支持语音播报'); return; }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN'; u.rate=0.92; u.pitch=1.05;
+    speechSynthesis.speak(u);
+  }catch(e){ /* 忽略 */ }
+}
+
+/* =====================================================
+ * 视图路由
+ * ===================================================== */
+function showView(id){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('view-' + id).classList.add('active');
+}
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => showView('home')));
+$('goHealth').addEventListener('click', () => showView('health'));
+
+/* =====================================================
+ * 首页：问候 + 播报
+ * ===================================================== */
+function initGreeting(){
+  const h = new Date().getHours();
+  const g = h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+  $('greetText').textContent = g + '，王爷爷';
+  const d = new Date();
+  const week = ['日','一','二','三','四','五','六'][d.getDay()];
+  $('dateLine').textContent = (d.getMonth()+1) + '月' + d.getDate() + '日 星期' + week;
+  updateSettingsStatus();
+}
+$('greetSpeak').addEventListener('click', () => {
+  speak($('greetText').textContent + '。我是小暖，今天也要开开心心的。有任何事，按住话筒跟我说就行。');
+});
+
+/* =====================================================
+ * 对话气泡渲染
+ * ===================================================== */
+function addBubble(kind, text, isEcho){
+  const box = $('chatArea');
+  const div = document.createElement('div');
+  div.className = 'bubble ' + (isEcho ? 'echo' : kind);
+  const tag = isEcho ? '' : '<span class="tag">' + (kind === 'user' ? '我说的' : '小暖') + '</span>';
+  div.innerHTML = tag + esc(text) + (kind === 'ai' && !isEcho ? '<span class="wave" id="liveWave" style="display:none"><i></i><i></i><i></i><i></i><i></i></span>' : '');
+  box.appendChild(div);
+  box.parentElement.scrollTop = box.parentElement.scrollHeight;
+  while(box.children.length > 12) box.removeChild(box.firstChild);
+  return div;
+}
+
+/* =====================================================
+ * 语音识别：浏览器 Web Speech API（真实 ASR，无需 Key）
+ * ===================================================== */
+let rec = null, asrSupported = false, recActive = false;
+let finalText = '', interimText = '', recError = false;
+
+if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  rec = new SR();
+  rec.lang = 'zh-CN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  rec.onresult = e => {
+    finalText = ''; interimText = '';
+    for(const r of e.results){ if(r.isFinal) finalText += r[0].transcript; else interimText += r[0].transcript; }
+    if(interimText && currentEchoEl) currentEchoEl.innerHTML = '<span class="tag">我说的</span>' + esc(interimText) + '…';
+  };
+  rec.onerror = () => { recError = true; };
+  rec.onend = () => { recActive = false; };
+  asrSupported = true;
+}
+
+// 按住说话通用绑定（指针事件，兼容触屏与鼠标）
+function bindHold(el, hintEl, onTranscript, echoAreaGetter){
+  let active = false, echoEl = null;
+  const start = e => {
+    e.preventDefault();
+    if(active) return;
+    active = true;
+    finalText = ''; interimText = ''; recError = false;
+    el.classList.add('holding');
+    hintEl.textContent = '正在聆听…';
+    hintEl.classList.add('listening');
+    echoEl = echoAreaGetter ? echoAreaGetter() : null;
+    currentEchoEl = echoEl;
+    // 真实 ASR：浏览器 Web Speech API（Chrome/Edge，无需 Key，需麦克风权限）
+    if(asrSupported){
+      try{ rec.start(); recActive = true; }catch(err){ /* 已在运行则忽略 */ }
+    }
+  };
+  const end = e => {
+    if(!active) return;
+    e.preventDefault();
+    active = false;
+    el.classList.remove('holding');
+    hintEl.textContent = '按住说话 · 松开结束';
+    hintEl.classList.remove('listening');
+    if(asrSupported){ try{ rec.stop(); }catch(err){} }
+    setTimeout(() => {
+      currentEchoEl = null;
+      const text = (finalText || interimText || '').trim();
+      if(text){ onTranscript(text); return; }
+      // 真实识别未得到结果：明确提示，不再使用预设台词
+      let msg = '没有听清，请靠近一点再说一次';
+      if(!asrSupported) msg = '当前浏览器不支持语音识别，请用 Chrome/Edge 或切换打字';
+      else if(recError) msg = '语音识别失败，请检查麦克风权限或改用打字';
+      if(echoEl) echoEl.innerHTML = '<span class="tag">我说的</span>（' + esc(msg) + '）';
+      toast(msg);
+    }, 400);
+  };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointerleave', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+let currentEchoEl = null;
+
+/* =====================================================
+ * 健康文本解析（饮食 / 症状）
+ * ===================================================== */
+function parseHealth(text){
+  const items = [];
+  for(const f of FOOD_DB){
+    if(f.keys.some(k => text.includes(k))){ items.push({type:'diet', name:f.name, tags:f.tags}); break; }
+  }
+  const seen = new Set();
+  for(const s of SYMPTOM_DB){
+    if(s.keys.some(k => text.includes(k)) && !seen.has(s.name)){
+      seen.add(s.name);
+      items.push({type:'symptom', name:s.name, level:s.level, sync:true});
+    }
+  }
+  return items;
+}
+
+function itemCard(it){
+  if(it.type === 'diet'){
+    return '<div class="h-card"><div class="ic diet">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 11V7a4 4 0 0 1 1-2.6M12 11V6M16 11V7a4 4 0 0 0-1-2.6"/></svg></div>' +
+      '<div class="body"><div class="cat">饮 食</div><div class="name">' + esc(it.name) + '</div>' +
+      '<div class="chips">' + it.tags.map(t => '<span class="chip">' + esc(t) + '</span>').join('') + '</div></div></div>';
+  }
+  return '<div class="h-card"><div class="ic sym">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>' +
+    '<div class="body"><div class="cat">症 状</div><div class="name">' + esc(it.name) + '</div>' +
+    '<div class="chips"><span class="chip warn">' + esc(it.level) + '</span></div></div>' +
+    '<div class="sync-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>已同步<br>给家属</div></div>';
+}
+
+/* =====================================================
+ * AI 陪伴回复：OpenAI 兼容接口（真实大模型）
+ * ===================================================== */
+async function askLLM(signal){
+  if(!settings.apiKey) return null;
+  try{
+    const res = await fetch(settings.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+      method:'POST',
+      signal,
+      headers:{'Content-Type':'application/json','Authorization':'Bearer ' + settings.apiKey},
+      body: JSON.stringify({
+        model: settings.model,
+        temperature: 0.7,
+        messages: [{role:'system', content: LLM_SYSTEM_PROMPT}, ...state.chatHist.slice(-10)],
+      }),
+    });
+    if(!res.ok) return null;
+    const data = await res.json();
+    return (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || null;
+  }catch(e){ return null; }  // 超时/断网/跨域拦截：立刻返回，绝不卡住、绝不重试
+}
+
+// 聊天区红色横幅：警报已发送 + 唯一事件码
+function addEmgBanner(ev){
+  const box = $('chatArea');
+  const div = document.createElement('div');
+  div.className = 'emg-banner';
+  div.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>警报已发送 · 事件码 <b>' + esc(ev.code) + '</b></span>';
+  box.appendChild(div);
+  box.parentElement.scrollTop = box.parentElement.scrollHeight;
+}
+
+// 全屏呼救状态（带事件码）
+function showSosOverlayWith(ev){
+  ['sosStep1','sosStep2','sosStep3'].forEach(id => $(id).classList.remove('show'));
+  $('sosCode').textContent = ev.code;
+  $('sosOverlay').classList.add('show');
+  setTimeout(() => $('sosStep1').classList.add('show'), 600);
+  setTimeout(() => $('sosStep2').classList.add('show'), 1600);
+  setTimeout(() => $('sosStep3').classList.add('show'), 2600);
+}
+
+// 本地智能兜底：按关键词挑一段温暖关怀文案（AI 不可用时立即启用）
+function localCareReply(text, items){
+  if(items && items.some(i => i.type === 'symptom')){
+    const names = items.filter(i => i.type === 'symptom').map(i => i.name).join('、');
+    return '王爷爷，我已经把「' + names + '」记下来了，也通知了家属。您先坐下歇一歇或躺下休息，我会一直陪着您。要是越来越难受，就按红色呼救按钮。';
+  }
+  if(items && items.length){
+    return '王爷爷，记下来了。一日三餐要规律，晚饭咱们吃得清淡点，多喝温水，我会提醒家里人多留意您。';
+  }
+  if(/想家|想念|孤单|孤独|想儿|想女/.test(text)){
+    return '王爷爷，我陪您呢。想家很正常，家里人也一直惦记着您，我把这份心情转告他们。您先听听广播散散心，一会儿就舒坦了。';
+  }
+  if(/睡不着|失眠|没睡好/.test(text)){
+    return '王爷爷，我记下了。今晚早点歇着，睡前用热水泡泡脚，别想烦心事，我会提醒护理站今晚多来看看您。';
+  }
+  return '王爷爷，我已经记下来了，您先躺下休息一会儿。我就在这儿陪着您，有事随时喊我。';
+}
+
+// 打字机效果：逐字输出到气泡
+function typewrite(el, text){
+  if(!el) return;
+  let i = 0;
+  const timer = setInterval(() => {
+    i += 1;
+    el.textContent = text.slice(0, i);
+    const box = $('chatArea');
+    if(box) box.parentElement.scrollTop = box.parentElement.scrollHeight;
+    if(i >= text.length) clearInterval(timer);
+  }, 45);
+}
+
+async function handleUserText(raw, echoArea){
+  const text = raw.trim();
+  if(!text) return;
+  state.chatHist.push({role:'user', content:text});
+  const isHome = echoArea === null;
+  if(isHome){ addBubble('user', text); }
+  else {
+    const area = $(echoArea);
+    area.innerHTML = '<div class="bubble echo"><span class="tag">我说的</span>' + esc(text) + '</div>';
+  }
+
+  // 紧急关键词：即时触发跨端警报（不等待大模型，确保可靠）
+  if(EMERGENCY_RE.test(text)){
+    const items = parseHealth(text);
+    writeHealthAlerts(items.filter(i => i.type === 'symptom'), text);
+    const ev = pushEmergency('voice', text);
+    if(isHome){
+      addEmgBanner(ev);
+      addBubble('ai', '我马上帮您呼叫护士站和家属！请保持镇定，坐下来深呼吸，我一直陪着您。');
+    }
+    showSosOverlayWith(ev);
+    speak('警报已发送，护理站正在赶来。请保持镇定，我一直陪着您。');
+    return;
+  }
+
+  // 健康识别：真实写入 localStorage（今日记录 + 异常记录），家属端实时可读
+  const items = parseHealth(text);
+  let extra = '';
+  if(items.length){
+    saveRecord(items, text, true);
+    const sym = items.filter(i => i.type === 'symptom');
+    if(sym.length) writeHealthAlerts(sym, text);
+    if(isHome) extra = ' 我已经把「' + items.map(i => i.name).join('、') + '」帮您记到健康档案里了，家里人也看得到。';
+  }
+
+  const aiEl = isHome ? addBubble('ai', '…') : null;
+  if(aiEl){ const w = aiEl.querySelector('#liveWave'); if(w) w.style.display='inline-flex'; }
+
+  // 未配置 AI 服务：不再使用预设台词，引导完成设置
+  if(!settings.apiKey){
+    const msg = '我还没有连接 AI 服务。请点右上角"设置"填入 API Key，我就能真正听懂您、陪您聊天啦。';
+    if(aiEl) aiEl.innerHTML = '<span class="tag">小暖</span>' + esc(msg);
+    else toast('未配置 AI 服务');
+    if(isHome) speak('请先在右上角设置里填入 API Key，我才能真正听懂您。');
+    return;
+  }
+
+  // 真实大模型：OpenAI 兼容格式（10 秒超时立即中止，绝不反复重试）
+  const ctrl = new AbortController();
+  const llmTimer = setTimeout(() => ctrl.abort(), 10000);
+  let reply = null;
+  try{ reply = await askLLM(ctrl.signal); } catch(e){ reply = null; }
+  clearTimeout(llmTimer);
+  if(!reply){
+    // 本地安全模式：立刻降级，打字机效果输出本地关怀文案，演示绝不卡死
+    const local = localCareReply(text, items);
+    if(aiEl){
+      aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[本地安全模式]</span></span><span class="txt"></span>';
+      typewrite(aiEl.querySelector('.txt'), local);
+    }
+    state.chatHist.push({role:'assistant', content:local});
+    if(isHome) speak(local);
+    return;
+  }
+  reply += extra;
+  state.chatHist.push({role:'assistant', content:reply});
+  if(aiEl){
+    aiEl.innerHTML = '<span class="tag">小暖</span>' + esc(reply);
+    aiEl.parentElement.parentElement.scrollTop = 1e9;
+  }
+  speak(reply);
+}
+
+/* =====================================================
+ * 首页麦克风 + 打字切换
+ * ===================================================== */
+bindHold($('micHome'), $('micHomeHint'),
+  text => handleUserText(text, null),
+  () => addBubble('echo', '正在聆听…'));
+
+function setSwitchUI(){
+  const icKeyboard = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/></svg>';
+  const icMic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>';
+  if(state.typingMode){
+    $('switchIcon').innerHTML = icMic; $('switchText').textContent = '换成语音说话';
+    $('micZone').style.display = 'none';
+    $('typeBar').classList.add('show');
+    $('typeInput').focus();
+  } else {
+    $('switchIcon').innerHTML = icKeyboard; $('switchText').textContent = '换成键盘打字';
+    $('micZone').style.display = 'flex';
+    $('typeBar').classList.remove('show');
+  }
+}
+$('inputSwitch').addEventListener('click', () => { state.typingMode = !state.typingMode; setSwitchUI(); });
+$('typeSend').addEventListener('click', () => {
+  const v = $('typeInput').value.trim();
+  if(!v) return;
+  $('typeInput').value = '';
+  handleUserText(v, null);
+});
+$('typeInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('typeSend').click(); });
+
+/* =====================================================
+ * 页面二：语音记健康
+ * ===================================================== */
+bindHold($('micHealth'), $('micHealthHint'), text => showParseResult(text),
+  () => {
+    $('healthEchoArea').innerHTML = '<div class="bubble echo"><span class="tag">我说的</span>正在聆听…</div>';
+    return $('healthEchoArea').firstElementChild;
+  });
+
+function showParseResult(text){
+  const items = parseHealth(text);
+  state.pendingItems = items;
+  state.pendingRaw = text;
+  $('healthEchoArea').innerHTML = '<div class="bubble echo"><span class="tag">我说的</span>' + esc(text) + '</div>';
+  const cards = $('recordCards');
+  cards.innerHTML = items.length
+    ? items.map(itemCard).join('')
+    : '';
+  if(!items.length){
+    cards.innerHTML = '<div class="empty-tip">没听出能记录的内容。换个说法试试，比如：<button id="demoFill">"我今天吃了一碗炸酱面，有点头晕"</button></div>';
+    $('demoFill').addEventListener('click', () => {
+      if(state.healthTyping){ $('healthInput').value = '我今天吃了一碗炸酱面，有点头晕'; $('healthInput').focus(); }
+      else showParseResult('我今天吃了一碗炸酱面，有点头晕');
+    });
+  }
+  $('confirmRow').style.display = items.length ? 'flex' : 'none';
+}
+
+$('saveConfirm').addEventListener('click', () => {
+  if(!state.pendingItems || !state.pendingItems.length) return;
+  saveRecord(state.pendingItems, state.pendingRaw, false);
+  writeHealthAlerts(state.pendingItems.filter(i => i.type === 'symptom'), state.pendingRaw);
+  $('recordCards').innerHTML = '';
+  $('healthEchoArea').innerHTML = '<div class="bubble ai"><span class="tag">小暖</span>好嘞，都记下来了，家属那边也能看到。您还有想说的吗？</div>';
+  $('confirmRow').style.display = 'none';
+  state.pendingItems = null;
+  speak('好嘞，都记下来了，家里人也看得到。');
+  toast('已保存并同步给家属');
+});
+
+$('reRecord').addEventListener('click', () => {
+  state.pendingItems = null;
+  $('recordCards').innerHTML = '';
+  $('healthEchoArea').innerHTML = '';
+  $('confirmRow').style.display = 'none';
+});
+
+// 说话 / 打字切换
+$('segVoice').addEventListener('click', () => setHealthMode(false));
+$('segType').addEventListener('click', () => setHealthMode(true));
+function setHealthMode(typing){
+  state.healthTyping = typing;
+  $('segVoice').classList.toggle('on', !typing);
+  $('segType').classList.toggle('on', typing);
+  $('healthMicZone').style.display = typing ? 'none' : 'flex';
+  $('healthTypeBar').classList.toggle('show', typing);
+  if(typing) $('healthInput').focus();
+}
+$('healthTypeSend').addEventListener('click', () => {
+  const v = $('healthInput').value.trim();
+  if(!v){ toast('先写点什么吧'); return; }
+  showParseResult(v);
+});
+$('healthInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('healthTypeSend').click(); });
+
+/* =====================================================
+ * 健康档案存储（localStorage 同步家属端）
+ * ===================================================== */
+function saveRecord(items, raw, silent){
+  state.records.unshift({time: nowHM(), raw, items});
+  if(state.records.length > 30) state.records.pop();
+  localStorage.setItem('ylh_records_v1', JSON.stringify(state.records));
+  renderToday();
+  if(!silent) speak('好嘞，都记下来了。');
+}
+function renderToday(){
+  const box = $('todayList');
+  if(!state.records.length){ box.innerHTML = '<div class="empty-tip">还没有记录。说一句"我今天吃了一碗炸酱面，有点头晕"试试。</div>'; return; }
+  box.innerHTML = state.records.slice(0, 5).map(r =>
+    '<div class="t-item"><div class="time">' + esc(r.time) + ' 记录</div><div class="txt">' + esc(r.raw) + '</div></div>'
+  ).join('');
+}
+
+function updateVitals(){
+  // 心率向目标值平滑靠拢：报警时维持高位，语音关怀下发后逐渐回落
+  const target = state.alertMode ? 115 : 72;
+  state.bpm = Math.min(125, Math.max(58, state.bpm + Math.round((target - state.bpm) * 0.3) + Math.round(Math.random() * 6 - 3)));
+  $('watchHr').textContent = state.bpm;
+  $('watchWarn').textContent = state.bpm > 90 ? '心率偏快 · 请留意休息' : (state.bpm < 60 ? '心率偏慢 · 请留意休息' : '心率正常 · 状态平稳');
+}
+
+setInterval(updateVitals, 2000);
+
+/* =====================================================
+ * 一键呼救（两步确认，防误触）
+ * ===================================================== */
+$('goSOS').addEventListener('click', () => { $('sosModal').classList.add('show'); });
+$('sosCancelBtn').addEventListener('click', () => $('sosModal').classList.remove('show'));
+$('sosModal').addEventListener('click', e => { if(e.target === $('sosModal')) $('sosModal').classList.remove('show'); });
+$('sosSureBtn').addEventListener('click', () => {
+  $('sosModal').classList.remove('show');
+  const ev = pushEmergency('button', '一键呼救按钮');
+  showSosOverlayWith(ev);
+  speak('呼救已发出，护理站正在赶来。您别怕，我陪着你。');
+});
+$('sosDismiss').addEventListener('click', () => {
+  $('sosOverlay').classList.remove('show');
+  toast('呼救已解除');
+});
+
+/* =====================================================
+ * 联系家属（模拟通话）
+ * ===================================================== */
+$('goCall').addEventListener('click', () => $('callModal').classList.add('show'));
+$('callClose').addEventListener('click', () => $('callModal').classList.remove('show'));
+$('callModal').addEventListener('click', e => { if(e.target === $('callModal')) $('callModal').classList.remove('show'); });
+document.querySelectorAll('.contact').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const name = btn.dataset.name;
+    $('callModal').classList.remove('show');
+    $('callAva').textContent = name[0];
+    $('callName').textContent = name;
+    $('callStatus').textContent = '正在呼叫……';
+    $('callOverlay').classList.add('show');
+    setTimeout(() => {
+      if($('callOverlay').classList.contains('show')) $('callStatus').textContent = '已接通 · 通话中（模拟）';
+    }, 2500);
+  });
+});
+$('callHangup').addEventListener('click', () => {
+  $('callOverlay').classList.remove('show');
+  toast('通话已结束');
+});
+
+/* =====================================================
+ * 退出登录
+ * ===================================================== */
+$('logoutBtn').addEventListener('click', () => { localStorage.removeItem('ylh_session_v1'); location.href = 'index.html'; });
+
+/* =====================================================
+ * 任务二：老人端手表紧急呼救模拟
+ * ===================================================== */
+$('openWatch').addEventListener('click', () => {
+  $('watchTime').textContent = nowHM();
+  $('watchOverlay').classList.add('show');
+});
+$('watchClose').addEventListener('click', () => $('watchOverlay').classList.remove('show'));
+$('watchOverlay').addEventListener('click', e => { if(e.target === $('watchOverlay')) $('watchOverlay').classList.remove('show'); });
+
+$('watchSos').addEventListener('click', () => {
+  $('watchOverlay').classList.remove('show');
+  const ev = pushEmergency('watch', '手表 SOS 呼救');
+  $('wsosAck').classList.remove('show');
+  $('wsosCode').textContent = ev.code;
+  $('watchSosOverlay').classList.add('show');
+  setTimeout(() => $('wsosAck').classList.add('show'), 1800);
+  // 手机振动（若支持）
+  if(navigator.vibrate){ try{ navigator.vibrate([300,150,300,150,600]); }catch(e){} }
+  // TTS 朗读呼救提醒，模拟真实呼救
+  speak('正在呼叫护士站及家属，请保持镇定，我们马上到');
+});
+$('watchSosDismiss').addEventListener('click', () => {
+  $('watchSosOverlay').classList.remove('show');
+  toast('呼救已解除（模拟）');
+});
+
+/* =====================================================
+ * AI 服务设置弹窗（API Key / Base URL / Model）
+ * ===================================================== */
+$('openSettings').addEventListener('click', () => {
+  $('setKey').value = settings.apiKey;
+  $('setUrl').value = settings.baseUrl;
+  $('setModel').value = settings.model;
+  $('setPush').value = settings.pushUrl;
+  updateSettingsStatus();
+  $('settingsModal').classList.add('show');
+});
+$('demoPill').addEventListener('click', () => $('openSettings').click());
+$('settingsSave').addEventListener('click', () => {
+  settings.apiKey = $('setKey').value.trim();
+  settings.baseUrl = $('setUrl').value.trim() || DEFAULT_SETTINGS.baseUrl;
+  settings.model = $('setModel').value.trim() || DEFAULT_SETTINGS.model;
+  const newPush = $('setPush').value.trim() || DEFAULT_SETTINGS.pushUrl;
+  const pushChanged = newPush !== settings.pushUrl;
+  settings.pushUrl = newPush;
+  saveSettings();
+  $('settingsModal').classList.remove('show');
+  toast(settings.apiKey ? 'AI 服务已连接，开始真实对话吧' : '已保存（未填 Key，AI 回复未开启）');
+  // 推送服务器变更：断开重连
+  if(pushChanged && socket){ try{ socket.disconnect(); }catch(e){} socket = null; cloudConnected = false; }
+  if(pushChanged) initCloud();
+});
+$('settingsClear').addEventListener('click', () => {
+  $('setKey').value = '';
+  $('setUrl').value = DEFAULT_SETTINGS.baseUrl;
+  $('setModel').value = DEFAULT_SETTINGS.model;
+  $('setPush').value = DEFAULT_SETTINGS.pushUrl;
+});
+$('settingsModal').addEventListener('click', e => { if(e.target === $('settingsModal')) $('settingsModal').classList.remove('show'); });
+
+/* =====================================================
+ * 云端实时推送：Socket.IO（跨设备；断网/服务不可用时自动降级）
+ * 服务端见项目内 server.js：npm install express socket.io && node server.js
+ * ===================================================== */
+const ROOM_ID = 'wangyeye_001';   // 房间号：一位老人一个房间
+let socket = null, cloudConnected = false;
+
+function updateCloudStatus(){
+  const el = $('cloudStatus');
+  if(el){
+    el.classList.toggle('on', cloudConnected);
+    el.innerHTML = '<span class="cloud-dot"></span>' + (cloudConnected
+      ? '云端推送：已连接（房间 ' + ROOM_ID + '）· 跨设备实时接收'
+      : '云端推送：未连接 · 已降级为本地模式（同浏览器标签页仍可同步）');
+  }
+}
+function initCloud(retry){
+  if(typeof io === 'undefined'){
+    // CDN 未加载成功（如外网受限）：尝试从自建推送服务器加载其自带客户端，仍失败则优雅降级
+    if(retry !== true){
+      const s = document.createElement('script');
+      s.src = (settings.pushUrl || DEFAULT_SETTINGS.pushUrl).replace(/\/+$/, '') + '/socket.io/socket.io.min.js';
+      s.onload = () => initCloud(true);
+      s.onerror = () => updateCloudStatus();
+      document.head.appendChild(s);
+      return;
+    }
+    updateCloudStatus(); return;
+  }
+  try{
+    socket = io(settings.pushUrl || DEFAULT_SETTINGS.pushUrl, {
+      transports: ['websocket', 'polling'],
+      reconnectionDelay: 3000,
+      reconnectionDelayMax: 10000,
+      reconnectionAttempts: 12,  // 有限重试，避免控制台无限报连接超时
+      timeout: 8000,
+    });
+  }catch(e){ updateCloudStatus(); return; }
+  socket.on('connect', () => {
+    cloudConnected = true;
+    socket.emit('join', ROOM_ID);
+    updateCloudStatus();
+    toast('云端推送已连接，家属端可跨设备实时接收警报');
+  });
+  socket.on('disconnect', () => { cloudConnected = false; updateCloudStatus(); toast('云端推送连接断开，已降级为本地模式'); });
+  socket.on('connect_error', () => { if(cloudConnected){ cloudConnected = false; updateCloudStatus(); } });
+  socket.on('reconnect_failed', () => { cloudConnected = false; updateCloudStatus(); toast('推送服务暂时无法连接，已停止自动重试（本地模式）'); });
+  // 老人端：收到护士站下发的语音关怀 → 心率回落 + 语音播报
+  socket.on('care', p => receiveCare(p));
+}
+function cloudPushEmergency(ev){
+  if(cloudConnected && socket){
+    try{ socket.emit('emergency', ROOM_ID, ev); return true; }catch(e){ return false; }
+  }
+  return false;
+}
+
+// 老人端：收到语音关怀（云端 Socket 与本地 storage 通道共用此入口）
+function receiveCare(p){
+  state.alertMode = false;
+  toast('已收到护士站语音关怀，心率正在回落');
+  if(p && p.text) speak(p.text);
+}
+
+/* =====================================================
+ * 本地降级通道：同浏览器跨标签页（storage 事件），云端不可用时的兜底
+ * ===================================================== */
+let lastEmgId = (JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]')[0] || {}).id || null;
+window.addEventListener('storage', e => {
+  if(e.key === 'ylh_care_v1'){
+    receiveCare(JSON.parse(e.newValue || 'null'));
+  } else if(e.key === 'ylh_settings_v1'){
+    settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(e.newValue || '{}'));
+    updateSettingsStatus();
+  }
+});
+
+/* =====================================================
+ * 初始化
+ * ===================================================== */
+initGreeting();
+setSwitchUI();
+renderToday();
+updateVitals();
+initCloud();
+addBubble('ai', '王爷爷您好，我是小暖。想聊点什么，按住下面的话筒跟我说就行。');
+</script>
+</body>
+</html>

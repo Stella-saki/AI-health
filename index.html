@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>登录 · 养老院智慧照护平台</title>
+<style>
+  :root{
+    --ink:#3D2B1F; --sub:#8A715E;
+    --brand:#E88D33; --brand-deep:#C56A1B; --brand-soft:#FFF1DA;
+    --ok:#3A9E52; --ok-soft:#EAF7EE;
+    --blue:#1677FF; --blue-soft:#E6F0FF;
+    --line:#EADFCF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(160deg,#FFF8EC 0%,#FDEBD2 55%,#FBE3C0 100%);
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;
+  }
+  .wrap{width:100%;max-width:960px}
+
+  /* 品牌区 */
+  .brand{display:flex;align-items:center;gap:16px;margin-bottom:34px}
+  .brand .logo{
+    width:64px;height:64px;border-radius:18px;
+    background:linear-gradient(135deg,#F0A24B,var(--brand-deep));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 10px 24px rgba(197,106,27,.28);
+  }
+  .brand .logo svg{width:34px;height:34px;color:#fff}
+  .brand h1{font-size:30px;font-weight:900;letter-spacing:1px}
+  .brand p{font-size:16px;color:var(--sub);margin-top:4px}
+
+  /* 角色卡片 */
+  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media (max-width:760px){ .roles{grid-template-columns:1fr} .brand h1{font-size:24px} }
+  .role-card{
+    background:#fff;border-radius:22px;padding:30px 26px;
+    border:1.5px solid var(--line);
+    box-shadow:0 8px 26px rgba(120,80,30,.08);
+    cursor:pointer;text-align:left;
+    transition:transform .18s ease,box-shadow .18s ease;
+    display:block;width:100%;font-family:inherit;
+  }
+  .role-card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(120,80,30,.15)}
+  .role-card:active{transform:scale(.98)}
+  .role-ico{
+    width:56px;height:56px;border-radius:16px;
+    display:flex;align-items:center;justify-content:center;margin-bottom:18px;
+  }
+  .role-ico svg{width:30px;height:30px}
+  .role-card.elder  .role-ico{background:var(--brand-soft);color:var(--brand-deep)}
+  .role-card.family .role-ico{background:var(--ok-soft);color:var(--ok)}
+  .role-card.admin  .role-ico{background:var(--blue-soft);color:var(--blue)}
+  .role-card h2{font-size:23px;font-weight:900;margin-bottom:6px}
+  .role-card .who{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px}
+  .role-card p{font-size:15px;line-height:1.7;color:var(--sub)}
+  .role-card .go{
+    margin-top:18px;display:inline-flex;align-items:center;gap:6px;
+    font-size:16px;font-weight:800;
+  }
+  .role-card.elder  .go{color:var(--brand-deep)}
+  .role-card.family .go{color:var(--ok)}
+  .role-card.admin  .go{color:var(--blue)}
+  .role-card.elder  {border-top:4px solid var(--brand)}
+  .role-card.family {border-top:4px solid var(--ok)}
+  .role-card.admin  {border-top:4px solid var(--blue)}
+
+  /* 会话提示 */
+  .session-tip{
+    margin-top:26px;display:none;align-items:center;gap:12px;
+    background:#fff;border:1.5px dashed var(--brand);border-radius:16px;
+    padding:14px 18px;font-size:16px;font-weight:700;color:var(--brand-deep);
+  }
+  .session-tip.show{display:flex}
+  .session-tip button{
+    margin-left:auto;min-height:46px;padding:0 22px;border:none;border-radius:12px;
+    background:var(--brand);color:#fff;font-size:16px;font-weight:800;cursor:pointer;
+    font-family:inherit;
+  }
+  .session-tip .clear{
+    background:none;color:var(--sub);border:1.5px solid var(--line);margin-left:8px;
+  }
+
+  .foot{margin-top:30px;text-align:center;font-size:14px;color:var(--sub)}
+  .foot b{color:var(--ink)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/><path d="M12 10.5v4M10 12.5h4"/></svg>
+      </div>
+      <div>
+        <h1>养老院智慧照护平台</h1>
+        <p>AI 数字陪伴 · 健康监测 · 紧急呼救 · 家属互联</p>
+      </div>
+    </div>
+
+    <div class="roles">
+      <button class="role-card elder" data-role="elder">
+        <div class="role-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M9.5 12.5 12 15l2.5-2.5"/></svg>
+        </div>
+        <h2>老人账号</h2>
+        <div class="who">王爷爷 · 301 室</div>
+        <p>超大字极简界面，按住说话即可聊天，一键语音记健康与紧急呼救。</p>
+        <span class="go">进入陪伴端 →</span>
+      </button>
+
+      <button class="role-card family" data-role="family">
+        <div class="role-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg>
+        </div>
+        <h2>家属账号</h2>
+        <div class="who">王小某 · 王爷爷家属</div>
+        <p>实时查看老人健康看板、情绪与语音记录，收到紧急警报秒级弹窗提醒。</p>
+        <span class="go">进入家属看板 →</span>
+      </button>
+
+      <button class="role-card admin" data-role="admin">
+        <div class="role-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/><path d="M7.5 14h4M7.5 17h7"/><path d="M15 15.5l2 2 3.5-3.5" transform="translate(-2 -1)"/></svg>
+        </div>
+        <h2>机构账号</h2>
+        <div class="who">护士站 / 管理员</div>
+        <p>PC 宽屏管理后台：全院健康总览、老人档案、家属绑定与报警处理中心。</p>
+        <span class="go">进入管理后台 →</span>
+      </button>
+    </div>
+
+    <div class="session-tip" id="sessionTip">
+      <span id="sessionText"></span>
+      <button class="clear" id="sessionClear">清除会话</button>
+      <button id="sessionGo">继续进入</button>
+    </div>
+
+    <div class="foot">演示环境 · 无真实后端 · 角色数据基于本地隔离 · <b>夕阳红养老院</b></div>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
+  if(session && session.role){
+    $('sessionText').textContent = '检测到上次登录身份：' + session.name + '（' +
+      ({elder:'老人端',family:'家属端',admin:'机构端'}[session.role] || session.role) + '）';
+    $('sessionTip').classList.add('show');
+    $('sessionGo').addEventListener('click', () => location.href = ({elder:'elder.html',family:'family.html',admin:'admin.html'})[session.role] || 'index.html');
+    $('sessionClear').addEventListener('click', () => { localStorage.removeItem('ylh_session_v1'); $('sessionTip').classList.remove('show'); });
+  }
+  const PAGES = {elder:'elder.html', family:'family.html', admin:'admin.html'};
+  const NAMES = {elder:'王爷爷（老人端）', family:'王小某（家属端）', admin:'护士站管理员（机构端）'};
+  document.querySelectorAll('.role-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const role = card.dataset.role;
+      localStorage.setItem('ylh_session_v1', JSON.stringify({role, name: NAMES[role], ts: Date.now()}));
+      location.href = PAGES[role];
+    });
+  });
+</script>
+</body>
+</html>

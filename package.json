@@ -1,0 +1,13 @@
+{
+  "name": "ylh-push-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "养老院健康陪伴系统 - 跨设备 Socket.IO 紧急警报推送服务",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4"
+  }
+}
