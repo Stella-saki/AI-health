@@ -7,3 +7,5 @@ Thumbs.db
 *.log
 .vscode/
 .trae/
+.trae-html-share-packages/
+.screenshots/

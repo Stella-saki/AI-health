@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#FFF6E7">
 <title>小暖 · 老人端（语音陪伴）</title>
 <style>
@@ -345,8 +345,9 @@ svg{display:block;flex-shrink:0}
 .modal.show{display:flex}
 .sheet{
   width:100%;max-width:400px;background:#FFF9EF;border-radius:30px;padding:26px 22px;
-  animation:pop .25s ease;box-shadow:0 24px 60px rgba(60,30,0,.35);
+  box-shadow:0 24px 60px rgba(60,30,0,.35);
 }
+.modal.show .sheet{animation:slideUp .3s cubic-bezier(.2,.8,.2,1)}
 .sheet h2{font-size:30px;font-weight:900;text-align:center}
 .sheet .sub{font-size:20px;color:var(--sub);font-weight:600;text-align:center;margin-top:8px}
 .sheet .row-btns{display:flex;gap:12px;margin-top:22px}
@@ -510,10 +511,78 @@ svg{display:block;flex-shrink:0}
 /* 小号呼吸麦克风（记健康页） */
 .mic-btn.small{width:150px;height:150px}
 .mic-btn.small svg{width:62px;height:62px}
+
+/* 手机顶部状态栏 */
+.statusbar{
+  position:sticky;top:0;z-index:40;
+  height:calc(30px + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) 20px 0;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:13px;font-weight:600;letter-spacing:.3px;color:var(--ink);
+  background:rgba(255,246,231,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(201,111,26,.08);
+}
+.statusbar .sb-right{display:flex;align-items:center;gap:6px}
+.statusbar .sb-right svg{width:17px;height:17px}
+
+/* 底部安全区：避免内容被 home 指示条遮挡 */
+#phone{padding-bottom:env(safe-area-inset-bottom)}
+.scroll{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+
+/* 移动端隐藏滚动条 */
+::-webkit-scrollbar{width:0;height:0}
+::-webkit-scrollbar-thumb{background:transparent}
+html{scrollbar-width:none;scrollbar-color:transparent transparent}
+*{scrollbar-width:none}
+
+/* 弹窗 / 遮罩平滑过渡 */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.modal.show{animation:fadeIn .2s ease}
+.sos-overlay.show{animation:fadeIn .25s ease}
+.call-overlay.show{animation:fadeIn .25s ease}
+.watch-overlay.show{animation:fadeIn .2s ease}
+.watch-overlay.show .watch-frame{animation:slideUp .3s cubic-bezier(.2,.8,.2,1)}
+
+/* 生活服务工单确认卡片 */
+.order-card{margin:10px 4px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#E8F7EE,#E3F0FF);border:1px solid #CFE8D8;box-shadow:0 4px 14px rgba(26,155,92,.12)}
+.oc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.oc-tag{font-size:12px;font-weight:700;color:#1A9B5C;background:#fff;padding:2px 10px;border-radius:99px}
+.oc-code{font-size:11px;color:#1E6FE0;font-family:Consolas,monospace}
+.oc-title{font-size:18px;font-weight:800;color:var(--ink);margin-bottom:4px}
+.oc-desc{font-size:14px;color:var(--sub);line-height:1.5}
+
+/* 双模式状态条：居家=手环连接，机构=护士站接入 */
+.mode-strip{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 12px;border-radius:12px;
+  background:#F2FBF5;border:1px solid #D6EEDF;font-size:12.5px;color:#1A7F4B}
+.mode-strip.inst{background:#F3F6FF;border-color:#DCE4FA;color:#3B5BC0}
+.ms-dot{width:7px;height:7px;border-radius:50%;background:#22C55E;flex-shrink:0;
+  box-shadow:0 0 0 3px rgba(34,197,94,.18);animation:pulseDot 1.6s infinite}
+.mode-strip.inst .ms-dot{background:#4C7DFF;box-shadow:0 0 0 3px rgba(76,125,255,.18)}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.4}}
+.ms-text{font-weight:700}
+.ms-hr{margin-left:auto;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
+.ms-demo{border:1px solid #F0DCC4;background:#fff;color:#B4712B;font-size:11px;font-weight:700;
+  padding:3px 8px;border-radius:8px;cursor:pointer}
+.ms-demo:active{transform:scale(.96)}
+.activity-card{margin:10px 4px;padding:13px 16px;border-radius:16px;background:linear-gradient(135deg,#FFF6EC,#FFEFE0);
+  border:1px solid #F5DFC5;box-shadow:0 4px 14px rgba(200,140,60,.1)}
+.activity-card .ac-title{font-size:15px;font-weight:800;color:var(--ink)}
+.activity-card .ac-desc{font-size:13px;color:var(--sub);margin-top:4px;line-height:1.5}
 </style>
 </head>
 <body>
 <div id="phone">
+
+  <!-- 手机状态栏 -->
+  <div class="statusbar">
+    <span class="sb-time" id="sbTime">09:41</span>
+    <span class="sb-right">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h2v-6H2zm4 0h2V12H6zm4 0h2V8h-2zm4 0h2V4h-2zm4 0h2V1h-2z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><rect x="4" y="9" width="12" height="6" fill="currentColor" stroke="none"/></svg>
+    </span>
+  </div>
 
   <!-- ============ 页面一：首页（陪伴主页） ============ -->
   <section id="view-home" class="view active">
@@ -539,6 +608,7 @@ svg{display:block;flex-shrink:0}
             </button>
           </div>
         </div>
+        <div class="mode-strip" id="modeStrip"></div>
         <div class="demo-pill" id="demoPill" style="display:none"><i></i>演示模式 · 未配置 API Key，使用本地预设语音与回复</div>
         <button class="pill-link" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>退出登录</button>
       </div>
@@ -666,7 +736,7 @@ svg{display:block;flex-shrink:0}
     </div>
     <div class="step" id="sosStep2">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-      已通知家属 王小明（儿子）（模拟）
+      <span id="sosStep2Txt">已通知家属 王小明（儿子）（模拟）</span>
     </div>
     <div class="step" id="sosStep3">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -723,7 +793,7 @@ svg{display:block;flex-shrink:0}
   <div class="watch-overlay" id="watchOverlay">
     <div class="watch-frame">
       <div class="w-time"><span id="watchTime">--:--</span><span>手环 · 已连接</span></div>
-      <div class="w-name">王爷爷</div>
+      <div class="w-name" id="watchName">王爷爷</div>
       <div class="w-hr"><span id="watchHr">115</span><small> bpm</small></div>
       <div class="w-warn" id="watchWarn">心率偏快 · 请留意休息</div>
       <button class="watch-sos" id="watchSos"><span>SOS</span><span class="sos-sub">呼救</span></button>
@@ -777,6 +847,24 @@ svg{display:block;flex-shrink:0}
 // 会话守卫：非老人端角色直接跳回登录页
 const _session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
 if(!_session || _session.role !== 'elder'){ location.replace('index.html'); }
+
+/* =====================================================
+ * 当前老人档案：按注册会话加载，居家 / 机构双模式
+ * ===================================================== */
+function loadProfile(){
+  let list = [];
+  try{ list = JSON.parse(localStorage.getItem('ylh_elders_v1') || '[]') || []; }catch(e){}
+  let e = _session.elderId ? list.find(x => x.id === _session.elderId) : null;
+  if(!e) e = list.find(x => /王爷爷/.test(x.name || '')) || list[0] || {};
+  return Object.assign({
+    id:'e1', name:'王建国（王爷爷）', age:82, living:'居家养老', ability:'完全自理',
+    community:'阳光社区', caregiver:'社区网格员 小李', family:'王小某（儿子）', phone:'', hr:78
+  }, e);
+}
+const ELDER = loadProfile();
+// 老人端展示/播报用简称：优先取括号中的称呼，如“王建国（王爷爷）” → “王爷爷”
+const ELDER_SHORT = (String(ELDER.name || '').match(/（(.*?)）/)?.[1]) || ELDER.name || '您好';
+const isHomeMode = () => ELDER.living !== '机构养老' && ELDER.living !== '院内照护';
 
 /* =====================================================
  * 配置区：默认值。也可在页面右上角"设置"弹窗中修改
@@ -859,13 +947,13 @@ const SYMPTOM_DB = [
  * 紧急事件与健康异常：localStorage 真实写入（跨标签页实时推送）
  * ===================================================== */
 const EMERGENCY_RE = /救命|救我|胸口痛|胸痛|喘不上气|透不过气|快来|不行了|帮帮我|摔倒|跌倒|晕倒/;
-const SOURCE_LABEL = {button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助'};
+const SOURCE_LABEL = {button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
 function genEventCode(){
   const d = new Date(); const p = n => String(n).padStart(2,'0');
   return 'EMG-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
 }
 function pushEmergency(source, text){
-  const ev = {id: Date.now() + '-' + Math.random().toString(36).slice(2,6), code: genEventCode(), ts: Date.now(), time: nowHM(), source, text: text || ''};
+  const ev = {id: Date.now() + '-' + Math.random().toString(36).slice(2,6), code: genEventCode(), ts: Date.now(), time: nowHM(), elderId: ELDER.id, elderName: ELDER.name, living: ELDER.living, source, text: text || ''};
   const list = JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]');
   list.unshift(ev);
   localStorage.setItem('ylh_emergency_v1', JSON.stringify(list.slice(0, 20)));
@@ -884,18 +972,149 @@ function writeHealthAlerts(symItems, raw){
 }
 
 /* =====================================================
+ * 服务叫单：生活服务工单（老人语音 / 家属代下单 → 流转联合后台）
+ * ===================================================== */
+const ORDERS_KEY = 'ylh_orders_v1';
+const ORDER_STATUS_TEXT = {pending:'待派单', accepted:'处理中', done:'已完成'};
+const SERVICE_DB = [
+  {keys:['买菜','买个菜','送菜','代购菜'],                  type:'买菜代购',     text:'需要帮忙买菜并送到家'},
+  {keys:['打扫','搞卫生','清洁','收拾屋子','擦地','打扫卫生'], type:'打扫卫生',     text:'需要上门打扫卫生'},
+  {keys:['理发','剪头','剪头发','剃头'],                     type:'上门理发',     text:'需要上门理发'},
+  {keys:['买药','买药品','代买药品','药品','配药','拿药'],   type:'代买药品',     text:'需要代买常用药品'},
+  {keys:['洗衣','洗衣服','送餐','送饭','代购','跑腿','修理'], type:'其他生活服务', text:'需要生活服务协助'},
+];
+function matchService(text){ for(const s of SERVICE_DB){ if(s.keys.some(k => text.includes(k))) return s; } return null; }
+function getElderLiving(){
+  try{
+    const list = JSON.parse(localStorage.getItem('ylh_elders_v1') || '[]');
+    const e = list.find(x => x.id === ELDER.id) || list.find(x => /王爷爷/.test(x.name || '')) || list[0];
+    return (e && e.living) ? e.living : '居家养老';
+  }catch(e){ return '居家养老'; }
+}
+function pushServiceOrder(type, text){
+  const d = new Date(); const p = n => String(n).padStart(2,'0');
+  const ts = Date.now();
+  const order = {
+    id: 'o' + ts,
+    code: 'SVC-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + String(ts).slice(-4),
+    ts, time: p(d.getHours())+':'+p(d.getMinutes()),
+    elderId: ELDER.id, elderName: ELDER.name, living: ELDER.living,
+    source: 'elder_voice', type, text: text || type,
+    status: 'pending'
+  };
+  const list = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+  list.unshift(order);
+  localStorage.setItem(ORDERS_KEY, JSON.stringify(list.slice(0, 50)));
+  if(cloudConnected && socket){ try{ socket.emit('order', ROOM_ID, order); }catch(e){} }
+  return order;
+}
+let _notifiedOrders = {};
+function seedSeenOrders(){ try{ JSON.parse(localStorage.getItem(ORDERS_KEY)||'[]').forEach(o=>{ _notifiedOrders[o.id+':'+o.status]=true; }); }catch(e){} }
+function notifyOrderChange(){
+  try{
+    const list = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+    list.forEach(o => {
+      if(o.elderId ? o.elderId !== ELDER.id : (o.elderName || '') !== ELDER.name) return;
+      const key = o.id + ':' + o.status;
+      if(_notifiedOrders[key]) return;
+      _notifiedOrders[key] = true;
+      if(o.status === 'accepted'){ toast('您的「' + o.type + '」工单已被接单'); speak('您的' + o.type + '工单，工作人员已接单，正在赶来。'); }
+      else if(o.status === 'done'){ toast('您的「' + o.type + '」已完成'); speak('您的' + o.type + '服务已完成，祝您生活愉快。'); }
+    });
+  }catch(e){}
+}
+function showOrderConfirmed(order){
+  const box = $('chatArea');
+  const div = document.createElement('div');
+  div.className = 'order-card';
+  div.innerHTML = '<div class="oc-head"><span class="oc-tag">生活服务工单</span><span class="oc-code">' + esc(order.code) + '</span></div>'
+    + '<div class="oc-title">已为您安排「' + esc(order.type) + '」</div>'
+    + '<div class="oc-desc">已通知家属协助安排，工单已派发到社区/机构联合后台，请稍候。</div>';
+  box.appendChild(div);
+  box.parentElement.scrollTop = box.parentElement.scrollHeight;
+  while(box.children.length > 12) box.removeChild(box.firstChild);
+}
+
+/* 机构模式：护理派单事件（供管理端简报汇总护理执行情况） */
+const NURSING_KEY = 'ylh_nursing_v1';
+function pushNursing(type, note){
+  const d = new Date(); const p = n => String(n).padStart(2,'0');
+  const ev = { id:'n'+Date.now(), ts:Date.now(), time:p(d.getHours())+':'+p(d.getMinutes()),
+    elderId: ELDER.id, elderName: ELDER.name, type, note, status:'已派单' };
+  let list = [];
+  try{ list = JSON.parse(localStorage.getItem(NURSING_KEY) || '[]') || []; }catch(e){}
+  list.unshift(ev);
+  localStorage.setItem(NURSING_KEY, JSON.stringify(list.slice(0, 50)));
+  if(cloudConnected && socket){ try{ socket.emit('nursing', ROOM_ID, ev); }catch(e){} }
+  return ev;
+}
+
+/* 生活乐趣卡片（居家：越剧 / 散步引导） */
+function showActivityCard(title, desc){
+  const box = $('chatArea');
+  const div = document.createElement('div');
+  div.className = 'activity-card';
+  div.innerHTML = '<div class="ac-title">' + esc(title) + '</div><div class="ac-desc">' + esc(desc) + '</div>';
+  box.appendChild(div);
+  box.parentElement.scrollTop = box.parentElement.scrollHeight;
+  while(box.children.length > 12) box.removeChild(box.firstChild);
+}
+
+/* 双模式状态条渲染 */
+function applyProfile(){
+  const strip = $('modeStrip');
+  if(strip){
+    if(isHomeMode()){
+      strip.className = 'mode-strip';
+      strip.innerHTML = '<span class="ms-dot"></span><span class="ms-text">居家养老 · 手环已连接</span>'
+        + '<span class="ms-hr" id="msHr">心率 ' + (state.bpm || ELDER.hr) + ' bpm</span>'
+        + '<button class="ms-demo" id="demoBandBtn">模拟心率异常</button>';
+      const b = $('demoBandBtn');
+      if(b) b.addEventListener('click', () => {
+        state.alertMode = true; state.bpm = 112; state.bandAlerted = false;
+        updateVitals();
+        toast('已模拟手环心率异常');
+      });
+    } else {
+      strip.className = 'mode-strip inst';
+      strip.innerHTML = '<span class="ms-dot"></span><span class="ms-text">机构养老 · 护士站已接入</span>'
+        + '<span class="ms-hr">护理等级 ' + esc(ELDER.ability || '半失能') + '</span>';
+    }
+  }
+  const wn = $('watchName'); if(wn) wn.textContent = ELDER_SHORT;
+  const s2 = $('sosStep2Txt');
+  if(s2) s2.textContent = isHomeMode()
+    ? '已通知家属与社区网格员（模拟）'
+    : '已通知护士站与护工 ' + (ELDER.caregiver ? ELDER.caregiver.replace(/^.*\s/, '') : '小李') + '（模拟）';
+}
+
+/* 手环心率异常：语音关怀 + 家属/社区预警（居家模式闭环） */
+function bandAlert(){
+  if(state.bandAlerted) return;
+  state.bandAlerted = true;
+  const ev = pushEmergency('band', '手环监测到心率异常（' + state.bpm + 'bpm）');
+  const who = isHomeMode() ? '家属和社区网格员' : '护士站';
+  addEmgBanner(ev);
+  addBubble('ai', ELDER.name + '，您的心率有点快，先坐下慢慢呼吸。我已经通知' + who + '，马上有人来看您。');
+  speak('您的心率有点快，请先坐下休息，我已经通知' + who + '。');
+  toast('手环心率异常 · 已触发语音关怀与预警');
+  setTimeout(() => { state.alertMode = false; }, 4000);
+}
+
+/* =====================================================
  * 状态与工具
  * ===================================================== */
 const $ = id => document.getElementById(id);
 const state = {
-  records: JSON.parse(localStorage.getItem('ylh_records_v1') || '[]'),
+  records: (JSON.parse(localStorage.getItem('ylh_records_v1') || '[]') || []).filter(r => !r.elderId || r.elderId === ELDER.id),
   chatHist: [],       // 供真实大模型使用的历史
   pendingItems: null, // 记健康页待确认的解析结果
   pendingRaw: '',
   typingMode: false,
   healthTyping: false,
-  bpm: 115, steps: 1860,
-  alertMode: true, // 手表报警中；下发语音关怀后回落，手表/家属端/机构端三端同步
+  bpm: isHomeMode() ? Math.min(ELDER.hr || 78, 88) : (ELDER.hr || 80), steps: 1860,
+  alertMode: false, // 心率异常模拟中；触发后回落
+  bandAlerted: false, // 手环异常是否已触发预警（防重复）
 };
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -929,7 +1148,7 @@ $('goHealth').addEventListener('click', () => showView('health'));
 function initGreeting(){
   const h = new Date().getHours();
   const g = h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好';
-  $('greetText').textContent = g + '，王爷爷';
+  $('greetText').textContent = g + '，' + ELDER_SHORT;
   const d = new Date();
   const week = ['日','一','二','三','四','五','六'][d.getDay()];
   $('dateLine').textContent = (d.getMonth()+1) + '月' + d.getDate() + '日 星期' + week;
@@ -1096,20 +1315,21 @@ function showSosOverlayWith(ev){
 
 // 本地智能兜底：按关键词挑一段温暖关怀文案（AI 不可用时立即启用）
 function localCareReply(text, items){
+  const n = ELDER.name || '您';
   if(items && items.some(i => i.type === 'symptom')){
     const names = items.filter(i => i.type === 'symptom').map(i => i.name).join('、');
-    return '王爷爷，我已经把「' + names + '」记下来了，也通知了家属。您先坐下歇一歇或躺下休息，我会一直陪着您。要是越来越难受，就按红色呼救按钮。';
+    return n + '，我已经把「' + names + '」记下来了，也通知了' + (isHomeMode() ? '家属和社区网格员' : '护士站') + '。您先坐下歇一歇或躺下休息，我会一直陪着您。要是越来越难受，就按红色呼救按钮。';
   }
   if(items && items.length){
-    return '王爷爷，记下来了。一日三餐要规律，晚饭咱们吃得清淡点，多喝温水，我会提醒家里人多留意您。';
+    return n + '，记下来了。一日三餐要规律，晚饭咱们吃得清淡点，多喝温水，我会提醒' + (isHomeMode() ? '家里人多留意您' : '护工多留意您') + '。';
   }
   if(/想家|想念|孤单|孤独|想儿|想女/.test(text)){
-    return '王爷爷，我陪您呢。想家很正常，家里人也一直惦记着您，我把这份心情转告他们。您先听听广播散散心，一会儿就舒坦了。';
+    return n + '，我陪您呢。想家很正常，家里人也一直惦记着您，我把这份心情转告他们。您先听听广播散散心，一会儿就舒坦了。';
   }
   if(/睡不着|失眠|没睡好/.test(text)){
-    return '王爷爷，我记下了。今晚早点歇着，睡前用热水泡泡脚，别想烦心事，我会提醒护理站今晚多来看看您。';
+    return n + '，我记下了。今晚早点歇着，睡前用热水泡泡脚，别想烦心事，我会提醒' + (isHomeMode() ? '家属' : '值班护士') + '今晚多来看看您。';
   }
-  return '王爷爷，我已经记下来了，您先躺下休息一会儿。我就在这儿陪着您，有事随时喊我。';
+  return n + '，我已经记下来了，您先歇一会儿。我就在这儿陪着您，有事随时喊我。' + (isHomeMode() ? '手环也帮您看着心率呢。' : '护士站就在旁边。');
 }
 
 // 打字机效果：逐字输出到气泡
@@ -1136,6 +1356,15 @@ async function handleUserText(raw, echoArea){
     area.innerHTML = '<div class="bubble echo"><span class="tag">我说的</span>' + esc(text) + '</div>';
   }
 
+  // 服务叫单意图：识别生活服务诉求 → 生成生活服务工单（流转家属端 / 联合后台）
+  const svc = matchService(text);
+  if(svc){
+    const order = pushServiceOrder(svc.type, text);
+    if(isHome){ showOrderConfirmed(order); } else { toast('已生成生活服务工单：' + svc.type); }
+    speak('好的，已为您生成' + svc.type + '工单，已通知家属协助安排。');
+    return;
+  }
+
   // 紧急关键词：即时触发跨端警报（不等待大模型，确保可靠）
   if(EMERGENCY_RE.test(text)){
     const items = parseHealth(text);
@@ -1147,6 +1376,25 @@ async function handleUserText(raw, echoArea){
     }
     showSosOverlayWith(ev);
     speak('警报已发送，护理站正在赶来。请保持镇定，我一直陪着您。');
+    return;
+  }
+
+  // 居家模式：AI 核心是"生活乐趣与健康引导"
+  if(isHomeMode() && /无聊|没意思|闷得慌|没事做|寂寞|孤单|不想动/.test(text)){
+    const reply = ELDER.name + '，我给您放一段您年轻时爱听的越剧，咱们跟着音乐在客厅走两圈活动一下好吗？';
+    addBubble('ai', reply);
+    showActivityCard('🎵 越剧《梁山伯与祝英台》选段 · 正在播放', '跟着节奏在客厅慢走 2 圈（约 5 分钟），累了就坐下歇歇。');
+    speak(reply);
+    return;
+  }
+
+  // 机构模式：AI 核心是"强响应与需求达成"
+  if(!isHomeMode() && /背疼|背痛|腰疼|腰酸|肩膀疼|肩疼|腿疼|膝盖疼|关节疼|酸疼|疼痛/.test(text)){
+    const reply = '已经通知护士站安排理疗，护工马上到。';
+    pushNursing('物理理疗', '老人主诉' + text + '，护士站已派单');
+    addBubble('ai', reply);
+    speak(reply);
+    toast('护士站已接单 · 护工马上到');
     return;
   }
 
@@ -1163,12 +1411,17 @@ async function handleUserText(raw, echoArea){
   const aiEl = isHome ? addBubble('ai', '…') : null;
   if(aiEl){ const w = aiEl.querySelector('#liveWave'); if(w) w.style.display='inline-flex'; }
 
-  // 未配置 AI 服务：不再使用预设台词，引导完成设置
+  // 未配置 AI 服务：本地智能兜底，保证演示对话顺畅
   if(!settings.apiKey){
-    const msg = '我还没有连接 AI 服务。请点右上角"设置"填入 API Key，我就能真正听懂您、陪您聊天啦。';
-    if(aiEl) aiEl.innerHTML = '<span class="tag">小暖</span>' + esc(msg);
-    else toast('未配置 AI 服务');
-    if(isHome) speak('请先在右上角设置里填入 API Key，我才能真正听懂您。');
+    const local = localCareReply(text, items);
+    if(aiEl){
+      aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[本地陪伴]</span></span><span class="txt"></span>';
+      typewrite(aiEl.querySelector('.txt'), local);
+    } else {
+      toast(local);
+    }
+    state.chatHist.push({role:'assistant', content:local});
+    if(isHome) speak(local);
     return;
   }
 
@@ -1297,7 +1550,7 @@ $('healthInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('hea
  * 健康档案存储（localStorage 同步家属端）
  * ===================================================== */
 function saveRecord(items, raw, silent){
-  state.records.unshift({time: nowHM(), raw, items});
+  state.records.unshift({time: nowHM(), raw, items, elderId: ELDER.id, ts: Date.now()});
   if(state.records.length > 30) state.records.pop();
   localStorage.setItem('ylh_records_v1', JSON.stringify(state.records));
   renderToday();
@@ -1313,10 +1566,15 @@ function renderToday(){
 
 function updateVitals(){
   // 心率向目标值平滑靠拢：报警时维持高位，语音关怀下发后逐渐回落
-  const target = state.alertMode ? 115 : 72;
+  const target = state.alertMode ? 112 : (isHomeMode() ? 76 : 80);
   state.bpm = Math.min(125, Math.max(58, state.bpm + Math.round((target - state.bpm) * 0.3) + Math.round(Math.random() * 6 - 3)));
   $('watchHr').textContent = state.bpm;
   $('watchWarn').textContent = state.bpm > 90 ? '心率偏快 · 请留意休息' : (state.bpm < 60 ? '心率偏慢 · 请留意休息' : '心率正常 · 状态平稳');
+  const msHr = $('msHr');
+  if(msHr) msHr.textContent = '心率 ' + state.bpm + ' bpm';
+  // 居家：手环监测到异常立即触发语音关怀与家属/社区预警
+  if(isHomeMode() && state.bpm >= 100){ bandAlert(); }
+  if(state.bpm < 95){ state.bandAlerted = false; }
 }
 
 setInterval(updateVitals, 2000);
@@ -1477,6 +1735,7 @@ function initCloud(retry){
   socket.on('reconnect_failed', () => { cloudConnected = false; updateCloudStatus(); toast('推送服务暂时无法连接，已停止自动重试（本地模式）'); });
   // 老人端：收到护士站下发的语音关怀 → 心率回落 + 语音播报
   socket.on('care', p => receiveCare(p));
+  socket.on('order', notifyOrderChange);
 }
 function cloudPushEmergency(ev){
   if(cloudConnected && socket){
@@ -1499,6 +1758,8 @@ let lastEmgId = (JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]')[0]
 window.addEventListener('storage', e => {
   if(e.key === 'ylh_care_v1'){
     receiveCare(JSON.parse(e.newValue || 'null'));
+  } else if(e.key === ORDERS_KEY){
+    notifyOrderChange();
   } else if(e.key === 'ylh_settings_v1'){
     settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(e.newValue || '{}'));
     updateSettingsStatus();
@@ -1509,11 +1770,29 @@ window.addEventListener('storage', e => {
  * 初始化
  * ===================================================== */
 initGreeting();
+applyProfile();
 setSwitchUI();
 renderToday();
 updateVitals();
 initCloud();
-addBubble('ai', '王爷爷您好，我是小暖。想聊点什么，按住下面的话筒跟我说就行。');
+seedSeenOrders();
+addBubble('ai', isHomeMode()
+  ? (ELDER.name + '您好，我是小暖。手环已经连好啦，今天想聊点什么？按住下面的话筒跟我说就行。')
+  : (ELDER.name + '您好，我是小暖。护士站已经接入，身体哪里不舒服随时喊我，按住话筒说话就行。'));
+
+// 进入页面时若已有最近下发的语音关怀（3 分钟内），补一次反馈兜底
+(function(){
+  try{
+    const c = JSON.parse(localStorage.getItem('ylh_care_v1') || 'null');
+    if(c && c.text && c.ts && Date.now() - c.ts < 3*60*1000){ receiveCare(c); }
+  }catch(e){}
+})();
+
+// 顶部状态栏时间实时刷新
+(function(){
+  function tick(){ const d=new Date(),p=n=>String(n).padStart(2,'0'),el=document.getElementById('sbTime'); if(el) el.textContent=p(d.getHours())+':'+p(d.getMinutes()); }
+  tick(); setInterval(tick, 20000);
+})();
 </script>
 </body>
 </html>

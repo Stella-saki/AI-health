@@ -108,7 +108,10 @@
     border-bottom:1px solid var(--line);font-weight:600}
   td{padding:11px 16px;font-size:13px;border-bottom:1px solid #F0F0F0}
   tr:last-child td{border-bottom:none}
-  tr.unacked td{background:#FFF7F5}
+  tr.unacked td{background:#FFF1F0}
+  tr.unacked td:first-child{border-left:3px solid var(--danger)}
+  .risk-chip{background:var(--danger);color:#fff;font-size:10px;font-weight:700;
+    padding:1px 6px;border-radius:4px;margin-right:5px;vertical-align:1px}
   .code-chip{font-family:Consolas,monospace;font-weight:700;color:var(--danger);letter-spacing:.5px;font-size:12px}
   .sm-btn{padding:5px 14px;border-radius:6px;border:1px solid var(--line);background:#fff;font-size:12px}
   .sm-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -119,10 +122,10 @@
   /* 弹窗 */
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;
     align-items:center;justify-content:center;z-index:100}
-  .modal.show{display:flex}
-  .dialog{background:#fff;border-radius:12px;width:430px;max-width:92vw;padding:22px 24px;
-    animation:dlg .18s ease}
-  @keyframes dlg{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  .modal.show{display:flex;animation:fadeIn .2s ease}
+  .dialog{background:#fff;border-radius:12px;width:430px;max-width:92vw;padding:22px 24px}
+  .modal.show .dialog{animation:dlg .22s cubic-bezier(.2,.8,.2,1)}
+  @keyframes dlg{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
   .dialog h3{font-size:16px;font-weight:700}
   .dialog .sub{font-size:12px;color:var(--sub);margin:2px 0 16px}
   .f-row{margin-bottom:12px}
@@ -140,7 +143,7 @@
   .sos-flash{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;
     align-items:center;justify-content:center;gap:18px;text-align:center;
     background:rgba(210,40,30,.97);color:#fff;padding:30px}
-  .sos-flash.show{display:flex}
+  .sos-flash.show{display:flex;animation:fadeIn .2s ease}
   .sos-flash .ring{width:110px;height:110px;border-radius:50%;
     background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;
     animation:flash 1s infinite}
@@ -162,47 +165,277 @@
     background:#1F2329;color:#fff;font-size:13px;border-radius:8px;padding:10px 20px;
     opacity:0;pointer-events:none;transition:.25s;z-index:300;box-shadow:0 8px 22px rgba(0,0,0,.25)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* App 风格确认弹窗 */
+  .confirm-modal .dialog{max-width:330px;text-align:center;padding:24px 22px 18px}
+  .confirm-modal .c-icon{width:46px;height:46px;border-radius:50%;margin:0 auto 12px;background:#FFF1F0;color:var(--danger);display:flex;align-items:center;justify-content:center}
+  .confirm-modal .c-icon svg{width:24px;height:24px}
+  .confirm-modal .c-msg{font-size:14px;line-height:1.6;color:#333A45;margin-bottom:18px}
+  .confirm-modal .c-acts{display:flex;gap:10px;justify-content:center}
+  .confirm-modal .c-acts button{flex:1;max-width:120px;height:38px;border-radius:8px;font-size:13px;font-weight:600}
+  .confirm-modal .c-cancel{background:#F2F3F5;color:#4E5969}
+  .confirm-modal .c-ok{background:var(--danger);color:#fff}
+
+  /* 表单必填错误高亮 */
+  .f-row input.err{border-color:var(--danger)!important;background:#FFF7F6!important;
+    box-shadow:0 0 0 3px rgba(245,63,63,.12);animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+
+  /* 网格空状态块 */
+  .empty-block{grid-column:1/-1;text-align:center;color:var(--sub);padding:48px 20px;font-size:13px;line-height:1.7}
+
+  /* 极简细线滚动条 */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:99px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.28)}
+  ::-webkit-scrollbar-track{background:transparent}
+  html{scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.16) transparent}
+  *{scrollbar-width:thin}
+
+  /* 通用过渡动画 */
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .elder-card{animation:cardIn .35s ease both}
+  @keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* 大屏顶部 KPI 总览卡片 */
+  .kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+  @media (max-width:1100px){.kpi-row{grid-template-columns:1fr}}
+  .kpi{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:12px;background:#fff;
+    border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.04);position:relative;overflow:hidden}
+  .kpi::after{content:'';position:absolute;right:-24px;top:-24px;width:120px;height:120px;border-radius:50%;opacity:.09}
+  .kpi-ico{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .kpi-ico svg{width:24px;height:24px}
+  .kpi-num{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.5px}
+  .kpi-num small{font-size:13px;font-weight:600;margin-left:3px;opacity:.7}
+  .kpi-k{font-size:13px;color:var(--sub);margin-top:5px}
+  .kpi-sub{font-size:11px;margin-top:3px;font-weight:600}
+  .kpi-blue .kpi-ico{background:var(--blue-soft);color:var(--blue)}
+  .kpi-blue::after{background:var(--blue)}
+  .kpi-blue .kpi-sub{color:var(--blue)}
+  .kpi-orange .kpi-ico{background:var(--warn-soft);color:var(--warn)}
+  .kpi-orange::after{background:var(--warn)}
+  .kpi-orange .kpi-sub{color:var(--warn)}
+  .kpi-green .kpi-ico{background:var(--ok-soft);color:var(--ok)}
+  .kpi-green::after{background:var(--ok)}
+  .kpi-green .kpi-sub{color:var(--ok)}
+
+  /* 老人健康详情弹窗 + 折线图 */
+  .chart-dialog{width:620px;max-width:94vw}
+  .chart-title-row{display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px;font-size:12px;color:var(--sub)}
+  .chart-legend .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .detail-stats{display:flex;gap:28px;margin-top:12px;padding:12px 16px;background:#F7F9FC;border-radius:8px}
+  .detail-stats > div{display:flex;align-items:baseline;gap:5px}
+  .detail-stats .k{font-size:12px;color:var(--sub)}
+  .detail-stats b{font-size:20px;font-weight:800;color:var(--ink)}
+  .detail-stats small{font-size:11px;color:var(--sub)}
+  .detail-btn{width:100%;margin-top:10px;height:36px;border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:.18s}
+  .detail-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+
+  /* 联合管理后台：居住状态 / 责任响应人 / 工单池 */
+  .chip-living{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;vertical-align:middle}
+  .chip-living.home{background:#E8F7EE;color:#1A9B5C}
+  .chip-living.inst{background:#EEF2FF;color:#4C5BD1}
+  .mini-sel{border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px;background:#fff;color:var(--ink);cursor:pointer}
+  .mini-sel:focus{outline:none;border-color:var(--blue)}
+  .advice-cell b{color:var(--blue);font-size:12px}
+  .advice-cell span{color:var(--sub);font-size:11px}
+  .sos-flash .advice{margin:8px auto 0;max-width:560px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);
+    border-radius:12px;padding:10px 16px;font-size:14px;line-height:1.6}
+  .sos-flash .advice b{font-size:15px}
+  .o-st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+  .o-st.st-pending{background:#FFF3E0;color:#E67E00}
+  .o-st.st-accepted{background:#E3F0FF;color:#1E6FE0}
+  .o-st.st-done{background:#E8F7EE;color:#1A9B5C}
+
+  /* AI 每日健康简报 */
+  .brief-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px}
+  .brief-bar label{font-size:13px;font-weight:700;color:var(--sub)}
+  .brief-bar .mini-sel{min-width:150px}
+  .brief-bar .sm-btn{margin-left:auto}
+  .brief-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px;
+    box-shadow:0 4px 14px rgba(120,140,180,.06);animation:cardIn .35s ease both}
+  .brief-card h3{font-size:15px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .brief-card .b-meta{font-size:11.5px;color:var(--sub);margin-bottom:12px}
+  .brief-sec{border-radius:12px;padding:13px 15px;margin-top:10px;font-size:13px;line-height:1.75;white-space:pre-wrap;color:var(--ink)}
+  .brief-sec.doctor{background:#F3F7FF;border-left:4px solid #4C7DFF}
+  .brief-sec.family{background:#F2FBF5;border-left:4px solid #1A9B5C}
+  .brief-sec b{display:block;font-size:12.5px;margin-bottom:4px}
+  .brief-sec.doctor b{color:#2F5FD0}
+  .brief-sec.family b{color:#1A9B5C}
+  .brief-hist-title{font-size:13px;font-weight:700;color:var(--sub);margin:18px 0 10px}
+  .hist-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 15px;margin-bottom:9px;cursor:pointer;transition:.15s}
+  .hist-item:hover{border-color:var(--blue);background:var(--blue-soft)}
+  .hist-item .h-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+  .hist-item .h-sub{font-size:11.5px;color:var(--sub);margin-top:3px}
+
+  /* =====================================================
+   * 商业化设计规范 v3：科技蓝 / 浅灰底 / 纯白卡片 / 统一圆角阴影
+   * ===================================================== */
+  :root{
+    --blue:#1890FF; --blue-d:#0958D9; --blue-soft:#E6F4FF;
+    --bg:#F5F7FA; --line:#EBEEF5; --txt:#1F2329; --sub:#8C8C8C;
+    --radius:8px; --card-shadow:0 2px 8px rgba(0,0,0,.05);
+  }
+  body{font-size:13px;background:var(--bg)}
+  .topbar{background:#001529;background-image:none}
+  .logo-mark{border-radius:8px}
+  .tb-icon{width:34px;padding:0;display:flex;align-items:center;justify-content:center}
+  .tb-icon:hover{background:rgba(255,255,255,.12)}
+
+  /* 卡片：统一 8px 圆角 + 轻阴影 */
+  .stat,.elder-card,.tbl-card,.brief-card,.hist-item{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--card-shadow);
+  }
+  .stat{padding:16px 18px}
+  .elder-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+  .hist-item:hover{background:#F7FAFF;border-color:#BAE0FF}
+
+  /* 字体层级：页面标题18 / 卡片标题15 / 正文13 / 辅助12 */
+  .page-head h2{font-size:18px;font-weight:700;line-height:1.35}
+  .page-head .sub{font-size:12px;color:#8C8C8C}
+  .e-name,.brief-card h3{font-size:15px;font-weight:600}
+  .card-title{font-size:15px;font-weight:600}
+  .stat .k,.e-meta,th,.muted,.b-meta,.e-vitals .k,.hist-item .h-sub{font-size:12px;color:#8C8C8C}
+  td,.stat .num,.brief-sec,.menu-item{font-size:13px}
+  .stat .num{font-size:22px;font-weight:700}
+  th{font-size:12px}
+
+  /* 侧边栏折叠 */
+  .sidebar{width:220px;transition:width .22s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+  .main{transition:margin-left .22s cubic-bezier(.2,.8,.2,1)}
+  .menu-item{position:relative;font-size:13px}
+  .menu-item .mi-label{white-space:nowrap;transition:opacity .15s ease}
+  body.side-mini .sidebar{width:64px}
+  body.side-mini .main{margin-left:64px}
+  body.side-mini .menu-item{justify-content:center;padding-left:0;padding-right:0}
+  body.side-mini .menu-item .mi-label{display:none}
+  body.side-mini .menu-item .badge{position:absolute;top:7px;right:12px;margin:0;padding:0 4px;font-size:9px;line-height:14px}
+  body.side-mini .side-foot{display:none}
+
+  /* 顶部用户下拉 */
+  .user-menu{position:relative}
+  .who{background:none;border:none;color:#C9D4E3;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:6px}
+  .who:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .who .caret{opacity:.7;margin-left:2px}
+  .user-drop{position:absolute;right:0;top:calc(100% + 10px);width:196px;background:#fff;border-radius:var(--radius);
+    box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;display:none;z-index:100}
+  .user-drop.show{display:block;animation:dropIn .16s ease}
+  @keyframes dropIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .ud-head{padding:10px 12px 9px;border-bottom:1px solid #F0F0F0;margin-bottom:4px}
+  .ud-head b{display:block;font-size:13px;color:#1F2329}
+  .ud-head span{font-size:11px;color:#8C8C8C}
+  .ud-item{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;border-radius:6px;
+    background:none;border:none;font-size:13px;color:#E23A2E;text-align:left}
+  .ud-item:hover{background:#FFF1F0}
+
+  /* 骨架屏 */
+  .skel{height:12px;border-radius:6px;margin:10px 0;
+    background:linear-gradient(90deg,#F0F2F5 25%,#F7F8FA 37%,#F0F2F5 63%);
+    background-size:400% 100%;animation:shimmer 1.3s infinite}
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  .skel-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--card-shadow)}
+  .skel-row td{padding:14px 16px}
+  .skel-list{padding:6px 4px}
+  .skel-list .skel{margin:14px 0}
+
+  /* 空状态 */
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    padding:30px 12px;color:#8C8C8C;font-size:12px;line-height:1.6;text-align:center}
+  .empty-state svg{width:104px;height:78px;opacity:.95}
+  .empty-state b{font-size:13px;font-weight:600;color:#4E5969}
+
+  /* 运营看板：心率趋势 / 排班 / 库存 */
+  .dash-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;margin:0 0 18px}
+  @media (max-width:1280px){.dash-grid{grid-template-columns:1fr 1fr}.panel-chart{grid-column:1/-1}}
+  @media (max-width:820px){.dash-grid{grid-template-columns:1fr}}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:14px 16px;min-height:198px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;color:#1F2329;margin-bottom:10px}
+  .panel-tag{font-size:12px;font-weight:400;color:#8C8C8C;background:#F5F7FA;border-radius:4px;padding:1px 8px}
+  .panel-tag.danger{color:#E23A2E;background:#FFF1F0}
+  .ov-chart{height:168px}
+  .shift-tbl{width:100%;border-collapse:collapse}
+  .shift-tbl td{padding:9px 4px;font-size:12.5px;border-bottom:1px dashed #F0F0F0;color:#4E5969}
+  .shift-tbl tr:last-child td{border-bottom:none}
+  .shift-tbl td b{display:block;font-size:13px;color:#1F2329}
+  .shift-tbl td small{font-size:11px;color:#8C8C8C}
+  .on-chip{font-size:11px;font-weight:600;color:#00A870;background:#E8F7EE;border-radius:99px;padding:2px 8px;white-space:nowrap}
+  .on-chip.off{color:#8C8C8C;background:#F2F3F5}
+  .inv-list{display:flex;flex-direction:column;gap:9px}
+  .inv-top{display:flex;justify-content:space-between;font-size:12.5px;color:#4E5969;margin-bottom:4px}
+  .inv-top b{font-size:13px}
+  .inv-top b.low{color:#E23A2E}
+  .inv-top b.warn{color:#D48806}
+  .inv-bar{height:6px;border-radius:3px;background:#F0F2F5;overflow:hidden}
+  .inv-bar span{display:block;height:100%;border-radius:3px}
+  .lv-danger{background:#E23A2E}
+  .lv-warn{background:#FAAD14}
+  .inv-foot{font-size:11px;color:#8C8C8C;margin-top:3px}
+  .med-cell{font-size:12px;color:#4E5969;line-height:1.5;max-width:200px}
+  .med-cell b{font-size:11px;color:#8C8C8C;font-weight:600;margin-right:4px}
 </style>
 </head>
 <body>
 
   <!-- 顶部导航 -->
   <header class="topbar">
+    <button class="tb-btn tb-icon" id="sideToggle" aria-label="折叠侧边栏" title="折叠 / 展开菜单">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
     <div class="logo-mark">养</div>
-    <span class="sys">夕阳红养老院 · 智慧照护平台</span>
-    <span class="env">机构端</span>
+    <span class="sys">暖阳伴 · 社区 / 机构联合照护平台</span>
+    <span class="env">联合后台</span>
     <div class="right">
       <span class="cloud-chip" id="cloudChip"><span class="dot"></span><span id="cloudText">云端推送：连接中…</span></span>
       <button class="tb-btn" id="pushSettingBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.2-.8.2-1.2Z"/></svg>
         推送设置
       </button>
-      <span class="who"><span class="ava" id="whoAva">护</span><span id="whoName">护士站管理员</span></span>
-      <button class="tb-btn" id="logoutBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        退出
-      </button>
+      <div class="user-menu" id="userMenu">
+        <button class="who" id="userBtn" aria-haspopup="menu" aria-expanded="false">
+          <span class="ava" id="whoAva">护</span>
+          <span id="whoName">护士站管理员</span>
+          <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="user-drop" id="userDrop" role="menu">
+          <div class="ud-head"><b id="udName">护士站管理员</b><span>机构管理员 · 联合后台</span></div>
+          <button class="ud-item" id="logoutBtn" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            退出登录
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
   <!-- 侧边栏 -->
-  <aside class="sidebar">
-    <div class="menu-item on" data-page="overview">
+  <aside class="sidebar" id="sidebar">
+    <div class="menu-item on" data-page="overview" title="数据总览">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-      数据总览
+      <span class="mi-label">数据总览</span>
     </div>
-    <div class="menu-item" data-page="archives">
+    <div class="menu-item" data-page="archives" title="老人档案">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
-      老人档案管理
+      <span class="mi-label">老人档案</span>
     </div>
-    <div class="menu-item" data-page="binding">
+    <div class="menu-item" data-page="binding" title="家属绑定">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
-      家属信息绑定
+      <span class="mi-label">家属绑定</span>
     </div>
-    <div class="menu-item" data-page="alarms">
+    <div class="menu-item" data-page="alarms" title="报警中心">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-      报警处理中心
+      <span class="mi-label">报警中心</span>
       <span class="badge" id="alarmBadge">0</span>
+    </div>
+    <div class="menu-item" data-page="orders" title="工单池">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span class="mi-label">工单池</span>
+      <span class="badge" id="orderBadge">0</span>
+    </div>
+    <div class="menu-item" data-page="brief" title="AI 每日简报">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/><path d="M8 9h2"/></svg>
+      <span class="mi-label">AI 每日简报</span>
     </div>
     <div class="side-foot">v2.0 · 演示版<br>数据本地隔离存储</div>
   </aside>
@@ -214,15 +447,72 @@
     <section class="page on" id="page-overview">
       <div class="page-head">
         <h2>数据总览</h2>
-        <span class="sub">全院在院老人实时健康监测 · 每 2 秒刷新</span>
+        <span class="sub">社区 / 机构双轨老人实时健康监测 · 每 2 秒刷新</span>
         <span class="sp"></span>
-        <button class="sm-btn primary" id="addElderBtn">＋ 新增老人账号</button>
+        <button class="sm-btn primary" id="addElderBtn">＋ 新增老人</button>
       </div>
+
+      <div class="kpi-row">
+        <div class="kpi kpi-blue">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+          <div class="kpi-body"><div class="kpi-num">12<small>台</small></div><div class="kpi-k">今日在线设备</div><div class="kpi-sub">↑ 较昨日 +2</div></div>
+        </div>
+        <div class="kpi kpi-orange">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <div class="kpi-body"><div class="kpi-num">3<small>起</small></div><div class="kpi-k">今日预警处理</div><div class="kpi-sub">处理及时率 100%</div></div>
+        </div>
+        <div class="kpi kpi-green">
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
+          <div class="kpi-body"><div class="kpi-num">15<small>秒</small></div><div class="kpi-k">平均响应时长</div><div class="kpi-sub">优于目标 30 秒</div></div>
+        </div>
+      </div>
+
       <div class="stat-row">
-        <div class="stat"><div class="ico" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5.4 5.5-5.4s5.5 2.4 5.5 5.4"/><path d="M16 4.5a3.2 3.2 0 0 1 0 6.4M17.8 14.8c2 .9 3.2 2.8 3.2 5.2"/></svg></div><div><div class="num" id="stElders">0</div><div class="k">在院老人</div></div></div>
+        <div class="stat"><div class="ico" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5.4 5.5-5.4s5.5 2.4 5.5 5.4"/><path d="M16 4.5a3.2 3.2 0 0 1 0 6.4M17.8 14.8c2 .9 3.2 2.8 3.2 5.2"/></svg></div><div><div class="num" id="stElders">0</div><div class="k">服务老人</div></div></div>
         <div class="stat"><div class="ico" style="background:var(--danger-soft);color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg></div><div><div class="num" id="stAlert">0</div><div class="k">健康预警中</div></div></div>
         <div class="stat"><div class="ico" style="background:var(--warn-soft);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><div class="num" id="stUnacked">0</div><div class="k">未处理报警</div></div></div>
         <div class="stat"><div class="ico" style="background:var(--ok-soft);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.6 8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></div><div><div class="num" id="stBound">0</div><div class="k">已绑定家属</div></div></div>
+      </div>
+
+      <!-- 运营看板：心率趋势 / 护理排班 / 库存预警 -->
+      <div class="dash-grid">
+        <div class="panel panel-chart">
+          <div class="panel-head"><span>近 7 天在院老人平均心率</span><span class="panel-tag">bpm</span></div>
+          <div id="overviewHrChart" class="ov-chart"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>护理员排班表</span><span class="panel-tag">今日</span></div>
+          <table class="shift-tbl">
+            <tr><td><b>早班</b><small>07:00–15:00</small></td><td>张敏</td><td>A 区 301–308</td><td><span class="on-chip">在岗</span></td></tr>
+            <tr><td><b>中班</b><small>15:00–23:00</small></td><td>李静</td><td>B 区 201–208</td><td><span class="on-chip">在岗</span></td></tr>
+            <tr><td><b>夜班</b><small>23:00–07:00</small></td><td>王芳</td><td>全院巡查</td><td><span class="on-chip off">待接班</span></td></tr>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>库存预警</span><span class="panel-tag danger">2 项告急</span></div>
+          <div class="inv-list">
+            <div class="inv-item">
+              <div class="inv-top"><span>苯磺酸氨氯地平片</span><b class="low">20 盒</b></div>
+              <div class="inv-bar"><span class="lv-danger" style="width:20%"></span></div>
+              <div class="inv-foot">安全库存 50 盒 · 建议今日补货</div>
+            </div>
+            <div class="inv-item">
+              <div class="inv-top"><span>血糖试纸</span><b class="low">8 盒</b></div>
+              <div class="inv-bar"><span class="lv-danger" style="width:16%"></span></div>
+              <div class="inv-foot">安全库存 30 盒 · 告急</div>
+            </div>
+            <div class="inv-item">
+              <div class="inv-top"><span>胰岛素注射液</span><b class="warn">15 支</b></div>
+              <div class="inv-bar"><span class="lv-warn" style="width:38%"></span></div>
+              <div class="inv-foot">安全库存 40 支 · 偏低</div>
+            </div>
+            <div class="inv-item">
+              <div class="inv-top"><span>成人纸尿裤</span><b class="warn">40 包</b></div>
+              <div class="inv-bar"><span class="lv-warn" style="width:50%"></span></div>
+              <div class="inv-foot">安全库存 80 包 · 偏低</div>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="card-grid" id="elderCards"></div>
     </section>
@@ -230,10 +520,10 @@
     <!-- 老人档案管理 -->
     <section class="page" id="page-archives">
       <div class="page-head">
-        <h2>老人档案管理</h2>
+        <h2>老人档案</h2>
         <span class="sub">在院老人基础档案与健康责任人</span>
         <span class="sp"></span>
-        <button class="sm-btn primary" id="addElderBtn2">＋ 新增老人账号</button>
+        <button class="sm-btn primary" id="addElderBtn2">＋ 新增老人</button>
       </div>
       <div class="tbl-card"><table id="archiveTbl"></table></div>
     </section>
@@ -241,7 +531,7 @@
     <!-- 家属信息绑定 -->
     <section class="page" id="page-binding">
       <div class="page-head">
-        <h2>家属信息绑定</h2>
+        <h2>家属绑定</h2>
         <span class="sub">老人与家属的授权绑定关系（绑定后家属端可查看对应老人数据）</span>
       </div>
       <div class="tbl-card"><table id="bindTbl"></table></div>
@@ -250,25 +540,56 @@
     <!-- 报警处理中心 -->
     <section class="page" id="page-alarms">
       <div class="page-head">
-        <h2>报警处理中心</h2>
+        <h2>报警中心</h2>
         <span class="sub">来自手表 SOS / 一键呼救 / 语音求助的实时事件，可跨设备接收</span>
         <span class="sp"></span>
         <button class="sm-btn" id="clearAckedBtn">清除已处理记录</button>
       </div>
       <div class="tbl-card"><table id="alarmTbl"></table></div>
     </section>
+
+    <!-- 工单池：生活服务工单（老人语音叫单 / 家属代下单）统一派单 -->
+    <section class="page" id="page-orders">
+      <div class="page-head">
+        <h2>工单池</h2>
+        <span class="sub">老人语音叫单 / 家属代下单 的生活服务工单，统一在此派单流转</span>
+      </div>
+      <div class="tbl-card"><table id="orderTbl"></table></div>
+    </section>
+
+    <!-- AI 每日健康简报 -->
+    <section class="page" id="page-brief">
+      <div class="page-head">
+        <h2>AI 每日健康简报</h2>
+        <span class="sub">汇总当日饮食、情绪、手环心率异常与护理执行，生成医生版与家属版双视角报告</span>
+      </div>
+      <div class="brief-bar">
+        <label for="briefElder">选择老人</label>
+        <select id="briefElder" class="mini-sel"></select>
+        <button class="sm-btn primary" id="genBriefBtn">一键生成今日简报</button>
+      </div>
+      <div id="briefResult"></div>
+      <div class="brief-hist-title">历史简报</div>
+      <div id="briefHistory"></div>
+    </section>
   </main>
 
   <!-- 弹窗：新增老人账号 -->
   <div class="modal" id="addElderModal">
     <div class="dialog">
-      <h3>新增老人账号</h3>
-      <div class="sub">录入后在数据总览与档案中即时生效（模拟）</div>
+      <h3>新增老人</h3>
+      <div class="sub">录入后立即显示在下方档案表格，并保存到浏览器本地（刷新不丢失）</div>
       <div class="f-row"><label>姓名 *</label><input id="fName" placeholder="如：刘奶奶"></div>
       <div class="f-row"><label>年龄 *</label><input id="fAge" type="number" min="60" max="110" placeholder="如：80"></div>
       <div class="f-row"><label>房间号 *</label><input id="fRoom" placeholder="如：206"></div>
+      <div class="f-row"><label>能力标签</label><select id="fAbility"><option>完全自理</option><option>半失能</option></select></div>
+      <div class="f-row"><label>护理等级</label><select id="fCareLevel"><option>二级护理</option><option>一级护理</option></select></div>
+      <div class="f-row"><label>既往病史</label><input id="fHistory" placeholder="如：高血压、2型糖尿病"></div>
+      <div class="f-row"><label>过敏史</label><input id="fAllergy" placeholder="如：青霉素过敏 / 无已知过敏"></div>
+      <div class="f-row"><label>居住状态</label><select id="fLiving"><option>机构养老</option><option>居家养老</option></select></div>
+      <div class="f-row"><label>责任响应人</label><select id="fResponder"><option>院内护士</option><option>家属</option><option>社区网格员</option></select></div>
       <div class="f-row"><label>家属姓名</label><input id="fFamily" placeholder="如：刘小明（儿子）"></div>
-      <div class="f-row"><label>家属联系方式</label><input id="fPhone" placeholder="如：137****8899"></div>
+      <div class="f-row"><label>家属电话</label><input id="fPhone" placeholder="如：137****8899"></div>
       <div class="acts">
         <button class="btn" id="addElderCancel">取消</button>
         <button class="btn primary" id="addElderSave">确认录入</button>
@@ -289,15 +610,49 @@
     </div>
   </div>
 
+  <!-- 弹窗：老人健康详情（近 7 天心率折线图） -->
+  <div class="modal" id="detailModal">
+    <div class="dialog chart-dialog">
+      <h3 id="detailName">老人健康详情</h3>
+      <div class="sub" id="detailMeta">近 7 天心率趋势</div>
+      <div class="chart-title-row">
+        <span class="chart-label">心率 (bpm)</span>
+        <span class="chart-legend"><i class="dot" style="background:#4C7DFF"></i>每日静息心率</span>
+      </div>
+      <div id="hrChart" style="width:100%;height:300px"></div>
+      <div class="detail-stats">
+        <div><span class="k">最高</span><b id="detailMax">—</b><small>bpm</small></div>
+        <div><span class="k">最低</span><b id="detailMin">—</b><small>bpm</small></div>
+        <div><span class="k">平均</span><b id="detailAvg">—</b><small>bpm</small></div>
+      </div>
+      <div class="acts">
+        <button class="btn" id="detailClose">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全屏 SOS 闪烁警报 -->
   <div class="sos-flash" id="sosFlash">
     <div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
     <h1 id="flashTitle">王爷爷刚刚触发报警</h1>
     <div class="meta">事件码 <b id="flashCode">--</b> · <span id="flashSrc">--</span></div>
     <div class="txt" id="flashText">--</div>
+    <div class="advice" id="flashAdvice">--</div>
     <div class="acts">
       <button class="ghost" id="flashClose">知道了</button>
       <button class="solid" id="flashHandle">立即处理</button>
+    </div>
+  </div>
+
+  <!-- App 风格确认弹窗 -->
+  <div class="modal confirm-modal" id="confirmModal">
+    <div class="dialog">
+      <div class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <div class="c-msg" id="confirmText">确认操作？</div>
+      <div class="c-acts">
+        <button class="c-cancel" id="confirmCancel">取消</button>
+        <button class="c-ok" id="confirmOk">确认</button>
+      </div>
     </div>
   </div>
 
@@ -305,26 +660,69 @@
 
 <!-- Socket.IO 客户端：CDN 优先，失败自动改从自建服务器加载 -->
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+<!-- ECharts 图表库（本地静态，避免 CDN 离线导致图表缺失） -->
+<script src="./echarts.min.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ===== 通用 UI 组件：空状态 / 骨架屏 ===== */
+  const EMPTY_SVG = '<svg viewBox="0 0 120 90" fill="none" aria-hidden="true">'
+    + '<rect x="20" y="24" width="80" height="46" rx="8" fill="#F0F5FF" stroke="#C6D9FF"/>'
+    + '<path d="M20 38h80" stroke="#C6D9FF"/>'
+    + '<rect x="30" y="30" width="14" height="3" rx="1.5" fill="#C6D9FF"/>'
+    + '<circle cx="54" cy="58" r="11" stroke="#8FA8D8" stroke-width="2"/>'
+    + '<path d="M62 66l8 8" stroke="#8FA8D8" stroke-width="2" stroke-linecap="round"/></svg>';
+  function emptyHTML(title, desc){
+    return '<div class="empty-state">' + EMPTY_SVG + '<b>' + esc(title || '暂无数据') + '</b>'
+      + (desc ? '<span>' + esc(desc) + '</span>' : '') + '</div>';
+  }
+  function skeletonRows(n, cols){
+    let s = '';
+    for(let i = 0; i < n; i++) s += '<tr class="skel-row"><td colspan="' + cols + '"><div class="skel" style="width:' + (86 - i * 7) + '%"></div></td></tr>';
+    return s;
+  }
+  function skeletonCards(n){
+    let s = '';
+    for(let i = 0; i < n; i++) s += '<div class="skel-card"><div class="skel" style="width:42%"></div>'
+      + '<div class="skel" style="width:78%"></div><div class="skel" style="width:64%"></div></div>';
+    return s;
+  }
+  function skeletonList(n){
+    let s = '<div class="skel-list">';
+    for(let i = 0; i < n; i++) s += '<div class="skel" style="width:' + (86 - i * 9) + '%"></div>';
+    return s + '</div>';
+  }
 
   /* 会话守卫：机构端仅 admin 角色可进入 */
   const _session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
   if(!_session || _session.role !== 'admin'){ location.replace('index.html'); }
 
   /* ===== 本地数据仓库 ===== */
+  const LIVING_OPTS = ['机构养老','居家养老'];
+  const RESPONDER_OPTS = ['院内护士','家属','社区网格员'];
+  const ABILITY_OPTS = ['完全自理','半失能'];
+  const ORDER_STATUS = { pending:'待派单', accepted:'已接单', done:'已完成' };
+  const ORDERS_KEY = 'ylh_orders_v1';
+  const REPORTS_KEY = 'ylh_reports_v1';
+  const NURSING_KEY = 'ylh_nursing_v1';
+  /* 根据居住状态给出建议响应人（SOS/语音求助弹窗与报警表共用，单一状态源） */
+  function suggestResponder(living){
+    return living === '居家养老'
+      ? { text:'家属 + 社区网格员', advice:'请立即通知家属并派单给网格员' }
+      : { text:'院内护士', advice:'请立即通知院内护士前往查看' };
+  }
   const SEED_ELDER = [
-    {id:'e1', name:'王爷爷', room:'301', age:82, family:'王小某（儿子）', phone:'138****5678', hr:115, bp:'138/86', status:'心率异常', mood:'焦躁不安', alert:true,  careSent:false},
-    {id:'e2', name:'李奶奶', room:'203', age:79, family:'李小红（女儿）', phone:'139****2211', hr:78,  bp:'128/82', status:'良好',     mood:'心情不错', alert:false, careSent:false},
-    {id:'e3', name:'张爷爷', room:'105', age:85, family:'张小强（儿子）', phone:'136****3344', hr:84,  bp:'132/84', status:'午休中',   mood:'平稳',     alert:false, careSent:false},
-    {id:'e4', name:'赵奶奶', room:'208', age:81, family:'赵小梅（女儿）', phone:'135****7788', hr:76,  bp:'126/80', status:'良好',     mood:'平静',     alert:false, careSent:false},
-    {id:'e5', name:'孙爷爷', room:'112', age:80, family:'孙小刚（儿子）', phone:'133****9911', hr:92,  bp:'140/90', status:'偏高关注', mood:'平稳',     alert:false, careSent:false},
+    {id:'e1', name:'王建国（王爷爷）', room:'301', age:82, ability:'完全自理', history:'高血压、2型糖尿病', allergy:'青霉素过敏', careLevel:'二级护理', community:'阳光社区', family:'王小某（儿子）', phone:'138****5678', hr:115, bp:'138/86', status:'心率异常', mood:'焦躁不安', alert:true,  careSent:false, living:'居家养老', responder:'社区网格员'},
+    {id:'e2', name:'李秀兰（李奶奶）', room:'203', age:79, ability:'半失能', history:'冠心病、骨质疏松', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'李小红（女儿）', phone:'139****2211', hr:78,  bp:'128/82', status:'良好',     mood:'心情不错', alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
+    {id:'e3', name:'张卫东（张爷爷）', room:'105', age:85, ability:'完全自理', history:'慢性支气管炎', allergy:'磺胺类过敏', careLevel:'二级护理', community:'', family:'张小强（儿子）', phone:'136****3344', hr:84,  bp:'132/84', status:'午休中',   mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
+    {id:'e4', name:'赵桂芳（赵奶奶）', room:'208', age:81, ability:'半失能', history:'2型糖尿病、白内障术后', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'赵小梅（女儿）', phone:'135****7788', hr:76,  bp:'126/80', status:'良好',     mood:'平静',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
+    {id:'e5', name:'孙德明（孙爷爷）', room:'112', age:80, ability:'完全自理', history:'高血压、高血脂', allergy:'无已知过敏', careLevel:'二级护理', community:'', family:'孙小刚（儿子）', phone:'133****9911', hr:92,  bp:'140/90', status:'偏高关注', mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
   ];
   const SEED_BIND = [
-    {id:'b1', elder:'王爷爷', family:'王小某', rel:'儿子', phone:'138****5678', status:'已授权'},
-    {id:'b2', elder:'王爷爷', family:'王小红', rel:'女儿', phone:'139****2211', status:'待绑定'},
-    {id:'b3', elder:'李奶奶', family:'李小红', rel:'女儿', phone:'139****2211', status:'已授权'},
+    {id:'b1', elder:'王建国（王爷爷）', family:'王小某', rel:'儿子', phone:'138****5678', status:'已授权'},
+    {id:'b2', elder:'王建国（王爷爷）', family:'王小红', rel:'女儿', phone:'139****2211', status:'待绑定'},
+    {id:'b3', elder:'李秀兰（李奶奶）', family:'李小红', rel:'女儿', phone:'139****2211', status:'已授权'},
   ];
   const load = (k, seed) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v || seed; }catch(e){ return seed; } };
   const state = {
@@ -335,19 +733,51 @@
   const saveElders   = () => localStorage.setItem('ylh_elders_v1', JSON.stringify(state.elders));
   const saveBindings = () => localStorage.setItem('ylh_bindings_v1', JSON.stringify(state.bindings));
   const saveAck      = () => localStorage.setItem('ylh_alarm_ack_v1', JSON.stringify(state.ack));
+  /* 数据迁移：补全真实姓名 / 健康档案字段 / 居住状态 */
+  const REAL_NAMES = {e1:'王建国（王爷爷）', e2:'李秀兰（李奶奶）', e3:'张卫东（张爷爷）', e4:'赵桂芳（赵奶奶）', e5:'孙德明（孙爷爷）'};
+  const CARE_LEVELS = {e1:'二级护理', e2:'一级护理', e3:'二级护理', e4:'一级护理', e5:'二级护理'};
+  state.elders = (state.elders || []).map(e => {
+    const base = Object.assign({ability:'完全自理', living:'机构养老', responder:'院内护士'}, e);
+    if(base.living === '院内照护') base.living = '机构养老';   // 旧值归一
+    if(REAL_NAMES[base.id] && !/（/.test(base.name || '')) base.name = REAL_NAMES[base.id];
+    if(!base.history) base.history = (base.living === '居家养老') ? '高血压、2型糖尿病' : '冠心病、骨质疏松';
+    if(!base.allergy) base.allergy = (base.id === 'e1') ? '青霉素过敏' : '无已知过敏';
+    base.careLevel = CARE_LEVELS[base.id] || base.careLevel || ((base.ability === '半失能') ? '一级护理' : '二级护理');
+    if(base.id === 'e1'){ base.living = '居家养老'; base.responder = '社区网格员'; }  // 演示强制：王建国 = 居家
+    return base;
+  });
+  saveElders();
+  function elderById(id){ return state.elders.find(x => x.id === id); }
+  function elderLiving(id){ const e = elderById(id); return e ? (e.living || '院内照护') : '院内照护'; }
 
   let toastTimer = null;
   function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
   function speak(text){ try{ if('speechSynthesis' in window){ const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } }catch(e){} }
 
+  /* App 风格确认弹窗（替代浏览器原生 confirm） */
+  function appConfirm(msg, onOk){
+    const m = $('confirmModal');
+    $('confirmText').textContent = msg;
+    m.classList.add('show');
+    const ok = $('confirmOk'), cancel = $('confirmCancel');
+    const close = () => { m.classList.remove('show'); ok.onclick = null; cancel.onclick = null; m.onclick = null; };
+    ok.onclick = () => { close(); if(onOk) onOk(); };
+    cancel.onclick = close;
+    m.onclick = e => { if(e.target === m) close(); };
+  }
+
   /* ===== 渲染：数据总览 ===== */
   function statusClass(e){ return e.alert ? 'bad' : (e.status === '偏高关注' ? 'warn' : 'ok'); }
   function renderCards(){
+    if(!state.elders.length){
+      $('elderCards').innerHTML = '<div class="empty-block">' + emptyHTML('暂无老人档案', '点击右上角「＋ 新增老人」开始录入') + '</div>';
+      renderStats(); return;
+    }
     $('elderCards').innerHTML = state.elders.map(e => `
       <div class="elder-card ${e.alert ? 'alert' : ''}">
         <div class="e-head">
           <div class="e-ava">${esc(e.name[0])}</div>
-          <div><div class="e-name">${esc(e.name)}</div><div class="e-meta">${esc(e.room)} 室 · ${e.age} 岁</div></div>
+          <div><div class="e-name">${esc(e.name)}</div><div class="e-meta">${e.living==='居家养老' ? esc(e.community||'居家') : esc(e.room)+' 室'} · ${e.age} 岁 · <span class="chip-living ${e.living==='居家养老'?'home':'inst'}">${e.living||'机构养老'}</span> · <span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'完全自理'}</span></div></div>
           <span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status)}</span>
         </div>
         <div class="e-vitals">
@@ -361,8 +791,10 @@
           : (e.careSent
              ? `<div class="alert-banner calm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>心率已回落 · 语音关怀生效中</div>`
              : `<div class="alert-banner calm" style="background:#EDF2F7;color:var(--sub)">${esc(e.name)}今日体征平稳 · 持续监测中</div>`)}
+        <button class="detail-btn" data-detail="${e.id}">查看健康详情 →</button>
       </div>`).join('');
     document.querySelectorAll('[data-care]').forEach(b => b.addEventListener('click', () => pushCare(b.dataset.care)));
+    document.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.detail)));
     renderStats();
   }
   function renderStats(){
@@ -372,22 +804,110 @@
     renderAlarmBadge();
   }
 
+  /* ===== 老人健康详情：近 7 天心率折线图（ECharts，假数据） ===== */
+  let hrChart = null;
+  function openDetail(id){
+    const e = state.elders.find(x => x.id == id);
+    if(!e) return;
+    $('detailName').textContent = e.name + ' · 健康详情';
+    $('detailMeta').textContent = (e.living==='居家养老' ? (e.community||'居家') : e.room + ' 室') + ' · ' + e.age + ' 岁 · 近 7 天心率趋势';
+    $('detailModal').classList.add('show');
+
+    // 生成近 7 天日期 + 以当前心率为基准的假数据
+    const days = [];
+    for(let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i); days.push((d.getMonth()+1) + '/' + d.getDate()); }
+    const base = e.hr || 75;
+    const seed = (e.name || '').length + (e.age || 0);
+    const data = days.map((_, i) => Math.max(55, Math.min(126, Math.round(base + Math.sin((seed + i) * 1.3) * 11 + (Math.random() * 6 - 3)))));
+    $('detailMax').textContent = Math.max(...data);
+    $('detailMin').textContent = Math.min(...data);
+    $('detailAvg').textContent = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
+
+    if(hrChart){ hrChart.dispose(); hrChart = null; }
+    if(!window.echarts){ $('hrChart').innerHTML = '<div style="text-align:center;color:#999;padding:80px 0">图表库未加载</div>'; return; }
+    hrChart = echarts.init($('hrChart'));
+    hrChart.setOption({
+      grid:{ left:44, right:20, top:20, bottom:30 },
+      tooltip:{ trigger:'axis', formatter: p => p[0].name + '<br/>心率 <b>' + p[0].value + '</b> bpm' },
+      xAxis:{ type:'category', data:days, boundaryGap:false,
+        axisLine:{ lineStyle:{ color:'#DDD' } }, axisLabel:{ color:'#888' }, axisTick:{ show:false } },
+      yAxis:{ type:'value', min:50, max:130,
+        splitLine:{ lineStyle:{ color:'#EEE' } }, axisLabel:{ color:'#888' } },
+      series:[{
+        type:'line', data:data, smooth:true, symbol:'circle', symbolSize:7,
+        lineStyle:{ color:'#4C7DFF', width:2.5 },
+        itemStyle:{ color:'#4C7DFF', borderColor:'#fff', borderWidth:2 },
+        areaStyle:{ color:{ type:'linear', x:0, y:0, x2:0, y2:1,
+          colorStops:[{ offset:0, color:'rgba(76,125,255,.30)' }, { offset:1, color:'rgba(76,125,255,0)' }] } }
+      }]
+    });
+    setTimeout(() => { if(hrChart) hrChart.resize(); }, 60);
+  }
+  function closeDetail(){
+    $('detailModal').classList.remove('show');
+    if(hrChart){ hrChart.dispose(); hrChart = null; }
+  }
+  $('detailClose').addEventListener('click', closeDetail);
+  $('detailModal').addEventListener('click', e => { if(e.target.id === 'detailModal') closeDetail(); });
+
+  /* ===== 数据总览：近 7 天平均心率趋势 ===== */
+  let ovChart = null;
+  function renderOverviewHrChart(){
+    const el = $('overviewHrChart'); if(!el) return;
+    if(!window.echarts){ el.innerHTML = '<div style="color:#999;text-align:center;padding:56px 0;font-size:12px">图表库未加载</div>'; return; }
+    const days = [];
+    for(let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i); days.push((d.getMonth()+1) + '/' + d.getDate()); }
+    const base = state.elders.length ? Math.round(state.elders.reduce((s, e) => s + (Number(e.hr) || 78), 0) / state.elders.length) : 82;
+    const data = days.map((_, i) => Math.max(62, Math.min(110, Math.round(base + Math.sin(i * 1.1 + 0.6) * 6 + (((i * 7) % 5) - 2)))));
+    if(ovChart){ ovChart.dispose(); ovChart = null; }
+    ovChart = echarts.init(el);
+    ovChart.setOption({
+      grid:{ left:38, right:12, top:14, bottom:24 },
+      tooltip:{ trigger:'axis', formatter: p => p[0].name + '<br/>平均心率 <b>' + p[0].value + '</b> bpm' },
+      xAxis:{ type:'category', data:days, boundaryGap:false,
+        axisLine:{ lineStyle:{ color:'#E5E6EB' } }, axisLabel:{ color:'#8C8C8C', fontSize:11 }, axisTick:{ show:false } },
+      yAxis:{ type:'value', min:55, max:115, splitLine:{ lineStyle:{ color:'#F0F2F5' } },
+        axisLabel:{ color:'#8C8C8C', fontSize:11 } },
+      series:[{
+        type:'line', data, smooth:true, symbol:'circle', symbolSize:6,
+        lineStyle:{ color:'#1890FF', width:2.5 },
+        itemStyle:{ color:'#1890FF', borderColor:'#fff', borderWidth:2 },
+        areaStyle:{ color:'rgba(24,144,255,.10)' }
+      }]
+    });
+    setTimeout(() => { if(ovChart) ovChart.resize(); }, 60);
+  }
+
+  window.addEventListener('resize', () => { if(hrChart) hrChart.resize(); if(ovChart) ovChart.resize(); });
+
   /* ===== 渲染：档案 / 绑定 / 报警 ===== */
   function renderArchives(){
-    $('archiveTbl').innerHTML = `
-      <tr><th>姓名</th><th>年龄</th><th>房间</th><th>绑定家属</th><th>联系电话</th><th>健康状态</th><th>情绪</th></tr>` +
-      state.elders.map(e => `
+    const opts = (arr, val) => arr.map(o => `<option${o===val?' selected':''}>${o}</option>`).join('');
+    const rows = state.elders.length
+      ? state.elders.map(e => `
       <tr>
-        <td style="font-weight:700">${esc(e.name)}</td><td>${e.age} 岁</td><td>${esc(e.room)} 室</td>
-        <td>${esc(e.family || '未绑定')}</td><td>${esc(e.phone || '—')}</td>
+        <td style="font-weight:700">${esc(e.name)}</td><td>${e.age} 岁</td>
+        <td><span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'完全自理'}</span></td>
+        <td><span class="chip-living ${e.careLevel==='一级护理'?'home':'inst'}">${e.careLevel||'二级护理'}</span></td>
+        <td>${e.living==='居家养老' ? esc(e.community||'居家') : esc(e.room)+' 室'}</td>
+        <td>${esc(e.family || '未绑定')}</td>
+        <td class="med-cell"><b>病史</b>${esc(e.history || '暂无记录')}<br><b>过敏</b>${esc(e.allergy || '无已知过敏')}</td>
+        <td><select class="mini-sel" data-field="living" data-id="${e.id}">${opts(LIVING_OPTS, e.living||'机构养老')}</select></td>
+        <td><select class="mini-sel" data-field="responder" data-id="${e.id}">${opts(RESPONDER_OPTS, e.responder||'院内护士')}</select></td>
         <td><span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status)}</span></td>
-        <td>${esc(e.mood)}</td>
-      </tr>`).join('');
+      </tr>`).join('')
+      : `<tr class="empty-row"><td colspan="10">${emptyHTML('暂无老人档案', '去「数据总览」点击「新增老人」')}</td></tr>`;
+    $('archiveTbl').innerHTML = `
+      <tr><th>姓名</th><th>年龄</th><th>能力标签</th><th>护理等级</th><th>房间/社区</th><th>绑定家属</th><th>健康档案</th><th>居住状态</th><th>责任响应人</th><th>健康状态</th></tr>` + rows;
+    document.querySelectorAll('.mini-sel').forEach(sel => sel.addEventListener('change', () => {
+      const e = elderById(sel.dataset.id);
+      if(e){ e[sel.dataset.field] = sel.value; saveElders(); renderCards(); }
+      toast('已更新 ' + (e?e.name:'') + ' 的档案');
+    }));
   }
   function renderBindings(){
-    $('bindTbl').innerHTML = `
-      <tr><th>老人</th><th>家属</th><th>关系</th><th>紧急联系电话</th><th>授权状态</th><th>操作</th></tr>` +
-      state.bindings.map(b => `
+    const rows = state.bindings.length
+      ? state.bindings.map(b => `
       <tr>
         <td style="font-weight:700">${esc(b.elder)}</td><td>${esc(b.family)}</td><td>${esc(b.rel)}</td>
         <td>${esc(b.phone)}</td>
@@ -395,7 +915,10 @@
         <td>${b.status === '已授权'
           ? `<button class="sm-btn" disabled>已绑定</button>`
           : `<button class="sm-btn primary" data-bind="${b.id}">同意绑定</button>`}</td>
-      </tr>`).join('');
+      </tr>`).join('')
+      : `<tr class="empty-row"><td colspan="6">${emptyHTML('暂无家属绑定记录', '家属在注册后会出现在这里')}</td></tr>`;
+    $('bindTbl').innerHTML = `
+      <tr><th>老人</th><th>家属</th><th>关系</th><th>紧急联系电话</th><th>授权状态</th><th>操作</th></tr>` + rows;
     document.querySelectorAll('[data-bind]').forEach(btn => btn.addEventListener('click', () => agreeBind(btn.dataset.bind)));
   }
   function agoText(ev){
@@ -403,20 +926,28 @@
     const m = Math.max(0, Math.round((Date.now() - ev.ts) / 60000));
     return m === 0 ? '刚刚' : m + ' 分钟前';
   }
+  const TYPE_LABEL = {button:'一键呼救', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
   function renderAlarms(){
     const list = load('ylh_emergency_v1', []);
+    const adviceFor = ev => suggestResponder(ev.living || elderLiving(ev.elderId));
     $('alarmTbl').innerHTML = `
-      <tr><th>时间</th><th>来源</th><th>事件码</th><th>内容</th><th>状态</th><th>操作</th></tr>` +
-      (list.length ? list.map(ev => `
-      <tr class="${state.ack[ev.id] ? '' : 'unacked'}">
+      <tr><th>时间</th><th>老人</th><th>居住</th><th>事件类型</th><th>事件码</th><th>建议响应人</th><th>内容</th><th>状态</th><th>操作</th></tr>` +
+      (list.length ? list.map(ev => {
+        const acked = !!state.ack[ev.id];
+        const adv = adviceFor(ev);
+        return `
+      <tr class="${acked ? '' : 'unacked'}">
         <td>${esc(ev.time)} <span style="color:var(--sub);font-size:11px">(${agoText(ev)})</span></td>
-        <td>${esc({button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助'}[ev.source] || ev.source || '—')}</td>
+        <td style="font-weight:700">${esc(ev.elderName || '王爷爷')}</td>
+        <td>${esc(ev.living || elderLiving(ev.elderId))}</td>
+        <td>${acked ? '' : '<span class="risk-chip">高危</span>'}${esc(TYPE_LABEL[ev.source] || ev.source || '—')}</td>
         <td><span class="code-chip">${esc(ev.code)}</span></td>
+        <td class="advice-cell"><b>${adv.text}</b><br><span>${adv.advice}</span></td>
         <td>${esc(ev.text || '（未附文字）')}</td>
-        <td><span class="status-chip ${state.ack[ev.id] ? 'ok' : 'bad'}">${state.ack[ev.id] ? '已处理' : '未处理'}</span></td>
-        <td>${state.ack[ev.id] ? '' : `<button class="sm-btn primary" data-ack="${ev.id}">标记已处理</button>`}</td>
-      </tr>`).join('')
-      : `<tr class="empty-row"><td colspan="6">暂无报警记录。老人端 SOS / 语音呼救会实时推送到这里。</td></tr>`);
+        <td><span class="status-chip ${acked ? 'ok' : 'bad'}">${acked ? '已处理' : '未处理'}</span></td>
+        <td>${acked ? '' : `<button class="sm-btn primary" data-ack="${ev.id}">标记已处理</button>`}</td>
+      </tr>`;}).join('')
+      : `<tr class="empty-row"><td colspan="9">${emptyHTML('暂无报警记录', '老人端 SOS / 语音呼救会实时推送到这里')}</td></tr>`);
     document.querySelectorAll('[data-ack]').forEach(btn => btn.addEventListener('click', () => {
       state.ack[btn.dataset.ack] = true; saveAck(); renderAlarms(); renderAlarmBadge();
       toast('已标记为已处理，并通知发起人（模拟）');
@@ -430,31 +961,207 @@
     $('stUnacked').textContent = n;
   }
 
+  /* ===== 工单池：生活服务工单（单一状态源 ylh_orders_v1，三端共享） ===== */
+  function loadOrders(){ return load(ORDERS_KEY, []); }
+  function saveOrders(list){ localStorage.setItem(ORDERS_KEY, JSON.stringify(list)); }
+  function renderOrders(){
+    const list = loadOrders().slice().sort((a,b) => b.ts - a.ts);
+    const pending = list.filter(o => o.status === 'pending').length;
+    const b = $('orderBadge'); if(b){ b.textContent = pending; b.classList.toggle('show', pending > 0); }
+    const tbl = $('orderTbl'); if(!tbl) return;
+    if(!list.length){ tbl.innerHTML = `<tr class="empty-row"><td colspan="9">${emptyHTML('暂无工单', '老人语音叫单或家属代下单后会实时流转到这里')}</td></tr>`; return; }
+    tbl.innerHTML = `<tr><th>时间</th><th>工单号</th><th>老人</th><th>居住</th><th>来源</th><th>服务类型</th><th>内容</th><th>状态</th><th>操作</th></tr>` +
+      list.map(o => `<tr>
+        <td>${esc(o.time)}</td>
+        <td><span class="code-chip">${esc(o.code||'—')}</span></td>
+        <td style="font-weight:700">${esc(o.elderName)}</td>
+        <td>${esc(o.living||'—')}</td>
+        <td>${o.source==='family'?'家属代下单':'老人语音叫单'}</td>
+        <td>${esc(o.type||'—')}</td>
+        <td>${esc(o.text||'')}</td>
+        <td><span class="o-st st-${o.status}">${ORDER_STATUS[o.status]||o.status}</span></td>
+        <td>${o.status==='pending' ? `<button class="sm-btn primary" onclick="acceptOrder('${o.id}')">接单</button>`
+              : (o.status==='accepted' ? `<button class="sm-btn" onclick="doneOrder('${o.id}')">完成</button>` : '<span style="color:var(--sub)">已完成</span>')}</td>
+      </tr>`).join('');
+  }
+  function setOrderStatus(id, status){
+    const list = loadOrders(); const o = list.find(x => x.id === id);
+    if(o){ o.status = status; saveOrders(list); renderOrders(); toast('工单已更新为「' + (ORDER_STATUS[status]||status) + '」'); }
+  }
+  function acceptOrder(id){ setOrderStatus(id, 'accepted'); }
+  function doneOrder(id){ setOrderStatus(id, 'done'); }
+
+  /* ===== AI 每日健康简报：汇总当日数据，生成医生版 + 家属版双视角报告 ===== */
+  function todayStartTs(){ const d = new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+  const p2 = n => String(n).padStart(2,'0');
+  const fmtDate = d => d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate());
+
+  function renderBriefElders(){
+    const sel = $('briefElder'); if(!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = state.elders.map(e =>
+      `<option value="${e.id}">${esc(e.name)} · ${esc(e.living||'机构养老')} · ${esc(e.ability||'完全自理')}</option>`).join('');
+    if(cur && state.elders.some(e => e.id === cur)) sel.value = cur;
+  }
+
+  function collectBriefStats(e){
+    const t0 = todayStartTs();
+    const emgs = load('ylh_emergency_v1', []).filter(ev => ev.ts >= t0 && (ev.elderId === e.id || ev.elderName === e.name));
+    const hrs = emgs.map(ev => Number(ev.hr)).filter(n => n > 0);
+    const records = load('ylh_records_v1', []).filter(r => r.ts >= t0 && (!r.elderId || r.elderId === e.id));
+    const orders = load(ORDERS_KEY, []).filter(o => o.ts >= t0 && (o.elderId === e.id || o.elderName === e.name));
+    const nursing = load(NURSING_KEY, []).filter(n => n.ts >= t0 && (n.elderId === e.id || n.elderName === e.name));
+    const doneOrders = orders.filter(o => o.status === 'done').length;
+    const maxHr = hrs.length ? Math.max(...hrs) : (e.hr || 0);
+    const home = e.living === '居家养老';
+    const diet = records.length
+      ? records.map(r => r.raw).slice(0, 4).join('；')
+      : (home ? '早餐：小米粥、鸡蛋；午餐：青菜面、苹果（家属代记）' : '早餐：小米粥、鸡蛋；午餐：软米饭、清蒸鱼、青菜（护工登记）');
+    const nursingText = [
+      nursing.length ? '物理理疗 ' + nursing.length + ' 次（护士站已派单）' : '',
+      orders.length ? '生活服务工单 ' + orders.length + ' 单（已完成 ' + doneOrders + ' 单）' : ''
+    ].filter(Boolean).join('；') || '今日暂无护理派单';
+    return { home, emgs, anom: emgs.length, records, orders, nursing, doneOrders, maxHr, diet, nursingText };
+  }
+
+  function generateBrief(){
+    const e = state.elders.find(x => x.id === $('briefElder').value);
+    if(!e){ toast('请先选择一位老人'); return; }
+    const s = collectBriefStats(e);
+    const now = new Date();
+    const mood = e.mood || (e.alert ? '焦躁不安' : '平稳');
+    const risk = (e.alert || s.anom > 0) ? '存在心率异常波动，需持续关注' : '生命体征平稳，无急性风险';
+    const advice = [
+      (s.anom > 0 || e.alert)
+        ? '关注心率波动，建议复测血压并在午后安排一次静息观察；若持续高于 100bpm 请及时就医。'
+        : '维持现有照护节奏，继续每日体征监测。',
+      e.ability === '半失能'
+        ? '半失能老人重点防跌倒，转运与如厕需全程搀扶，夜间增加巡房频次。'
+        : '自理能力较好，鼓励每日适度活动 20–30 分钟。',
+      s.home
+        ? '居家老人建议家属每日至少一次视频探视，社区网格员每周上门一次。'
+        : '按护理计划执行，注意低盐低脂饮食与口腔清洁。'
+    ].join(' ');
+
+    const doctor =
+`患者：${e.name}（${e.age || '--'}岁 · ${e.ability || '完全自理'} · ${e.living || '机构养老'} · ${e.careLevel || '二级护理'}）
+既往病史：${e.history || '暂无记录'}；过敏史：${e.allergy || '无已知过敏'}
+今日心率：当前 ${e.hr || '--'}bpm，${s.maxHr ? '峰值 ' + s.maxHr + 'bpm，' : ''}手环异常预警 ${s.anom} 次。
+今日情绪：${mood}
+饮食记录：${s.diet}
+护理执行：${s.nursingText}
+风险判断：${risk}
+健康建议：${advice}`;
+
+    const family = [
+      `今天${e.name}整体状态${e.alert ? '需要多留意' : '比较平稳'}。`,
+      s.anom > 0
+        ? `${p2(now.getHours())}:${p2(now.getMinutes())} 手环提示心率偏快（${s.maxHr}bpm），${s.home ? '家属与社区网格员' : '护士站'}已第一时间响应。`
+        : '今日手环心率在正常范围，暂未出现异常提醒。',
+      `饮食：${s.diet}`,
+      `护理/服务：${s.nursingText}`,
+      `情绪：${mood}。${s.home ? '已提醒家属晚间视频陪伴。' : '护工已按计划完成日常照护。'}`
+    ].join('\n');
+
+    const report = {
+      id: 'r' + Date.now(), ts: Date.now(), date: fmtDate(now), time: p2(now.getHours()) + ':' + p2(now.getMinutes()),
+      elderId: e.id, elderName: e.name, living: e.living, ability: e.ability, doctor, family
+    };
+    const list = load(REPORTS_KEY, []);
+    list.unshift(report);
+    localStorage.setItem(REPORTS_KEY, JSON.stringify(list.slice(0, 30)));
+    if(socket && cloudConnected){ try{ socket.emit('report', ROOM_ID, report); }catch(err){} }
+    renderBriefResult(report);
+    renderBriefHistory();
+    toast('已生成 ' + e.name + ' 的今日健康简报');
+    speak('今日健康简报已生成。');
+  }
+
+  function renderBriefResult(r){
+    if(!r) return;
+    $('briefResult').innerHTML = `<div class="brief-card">
+      <h3>${esc(r.elderName)} · ${esc(r.date)} 健康简报</h3>
+      <div class="b-meta">生成于 ${esc(r.time)} · ${esc(r.living || '')} · ${esc(r.ability || '')}</div>
+      <div class="brief-sec doctor"><b>给医生看的健康建议</b>${esc(r.doctor)}</div>
+      <div class="brief-sec family"><b>给家属看的透明日志</b>${esc(r.family)}</div>
+    </div>`;
+  }
+
+  function renderBriefHistory(){
+    const box = $('briefHistory'); if(!box) return;
+    const list = load(REPORTS_KEY, []);
+    if(!list.length){ box.innerHTML = '<div class="empty-block">' + emptyHTML('暂无历史简报', '选择老人后点击「一键生成今日简报」') + '</div>'; return; }
+    box.innerHTML = list.slice(0, 6).map(r => `<div class="hist-item" data-rid="${r.id}">
+      <div class="h-top"><span>${esc(r.elderName)} · ${esc(r.date)}</span><span style="color:var(--sub);font-size:12px">${esc(r.time)}</span></div>
+      <div class="h-sub">${esc((r.doctor || '').split('\n')[0] || '')}</div>
+    </div>`).join('');
+    box.querySelectorAll('.hist-item').forEach(it => it.addEventListener('click', () => {
+      const r = load(REPORTS_KEY, []).find(x => x.id === it.dataset.rid);
+      if(r){ renderBriefResult(r); $('page-brief').scrollTop = 0; }
+    }));
+  }
+
   /* ===== 菜单切换 ===== */
   document.querySelectorAll('.menu-item').forEach(mi => mi.addEventListener('click', () => {
     document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('on'));
     document.querySelectorAll('.page').forEach(x => x.classList.remove('on'));
     mi.classList.add('on');
-    $('page-' + mi.dataset.page).classList.add('on');
+    const p = mi.dataset.page;
+    $('page-' + p).classList.add('on');
+    // 切换页面时先展示骨架屏，再渲染真实数据
+    if(p === 'archives'){ $('archiveTbl').innerHTML = skeletonRows(4, 8); setTimeout(renderArchives, 650); }
+    else if(p === 'orders'){ $('orderTbl').innerHTML = skeletonRows(3, 9); setTimeout(renderOrders, 650); }
+    else if(p === 'brief'){ $('briefHistory').innerHTML = skeletonList(3); setTimeout(() => { renderBriefElders(); renderBriefHistory(); }, 650); }
   }));
+
+  /* ===== 侧边栏折叠 & 顶部用户下拉 ===== */
+  $('sideToggle').addEventListener('click', () => {
+    document.body.classList.toggle('side-mini');
+    setTimeout(() => { if(ovChart) ovChart.resize(); }, 240);
+  });
+  const userBtn = $('userBtn'), userDrop = $('userDrop');
+  userBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const on = userDrop.classList.toggle('show');
+    userBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+  document.addEventListener('click', e => {
+    if(!$('userMenu').contains(e.target)){ userDrop.classList.remove('show'); userBtn.setAttribute('aria-expanded', 'false'); }
+  });
 
   /* ===== 新增老人账号 ===== */
   function openAddElder(){ ['fName','fAge','fRoom','fFamily','fPhone'].forEach(id => $(id).value = ''); $('addElderModal').classList.add('show'); $('fName').focus(); }
   $('addElderBtn').addEventListener('click', openAddElder);
   $('addElderBtn2').addEventListener('click', openAddElder);
   $('addElderCancel').addEventListener('click', () => $('addElderModal').classList.remove('show'));
+  ['fName','fAge','fRoom','fFamily','fPhone'].forEach(id => $(id).addEventListener('input', () => $(id).classList.remove('err')));
   $('addElderSave').addEventListener('click', () => {
     const name = $('fName').value.trim(), age = parseInt($('fAge').value, 10), room = $('fRoom').value.trim();
-    if(!name || !age || !room){ toast('请至少填写姓名、年龄与房间号'); return; }
+    const missing = [];
+    if(!name) missing.push('fName');
+    if(!age) missing.push('fAge');
+    if(!room) missing.push('fRoom');
+    if(missing.length){
+      missing.forEach(id => { const el = $(id); el.classList.add('err'); setTimeout(() => el.classList.remove('err'), 1500); });
+      toast('请填写必填项：姓名、年龄、房间号');
+      $(missing[0]).focus();
+      return;
+    }
     const base = 68 + Math.round(Math.random() * 18);
     state.elders.push({
       id: 'e' + Date.now(), name, room, age,
       family: $('fFamily').value.trim() || '未绑定',
       phone: $('fPhone').value.trim() || '—',
       hr: base, bp: (118 + Math.round(Math.random() * 16)) + '/' + (74 + Math.round(Math.random() * 10)),
+      living: $('fLiving').value, responder: $('fResponder').value,
+      ability: $('fAbility').value,
+      careLevel: $('fCareLevel').value,
+      history: $('fHistory').value.trim() || '暂无记录',
+      allergy: $('fAllergy').value.trim() || '无已知过敏',
+      community: $('fLiving').value === '居家养老' ? '阳光社区' : '',
       status: '良好', mood: '平静', alert: false, careSent: false,
     });
-    saveElders(); renderCards(); renderArchives();
+    saveElders(); renderCards(); renderArchives(); renderBriefElders();
     $('addElderModal').classList.remove('show');
     toast('已录入并生成老人账号（模拟）：' + name);
   });
@@ -463,9 +1170,11 @@
   function agreeBind(id){
     const b = state.bindings.find(x => x.id === id);
     if(!b) return;
-    if(!confirm('确认同意 ' + b.family + '（' + b.rel + '）绑定查看 ' + b.elder + ' 的健康数据？')) return;
-    b.status = '已授权'; saveBindings(); renderBindings(); renderStats();
-    toast('绑定成功：' + b.family + ' 已获得查看 ' + b.elder + ' 数据的授权（模拟）');
+    appConfirm('确认同意 ' + b.family + '（' + b.rel + '）绑定查看 ' + b.elder + ' 的健康数据？', () => {
+      b.status = '已授权'; saveBindings(); renderBindings(); renderStats();
+      toast('绑定成功：' + b.family + ' 已获得查看 ' + b.elder + ' 数据的授权（模拟）');
+    });
+    return;
   }
 
   /* ===== 一键下发语音关怀（联动老人端手表） ===== */
@@ -498,12 +1207,17 @@
   }
   function isRecent(ev){ return ev.ts && (Date.now() - ev.ts) < 10 * 60 * 1000; }
   function showFlash(ev){
-    const name = /王爷爷/.test(ev.text || '') ? '王爷爷' : '老人';
-    $('flashTitle').textContent = name + (ev.ts ? '在 ' + agoText(ev) : '刚刚') + '触发报警';
-    $('flashCode').textContent = ev.code || '—';
-    $('flashSrc').textContent = {button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助'}[ev.source] || ev.source || '未知来源';
-    $('flashText').textContent = ev.text || '（未附文字说明）';
-    $('sosFlash').classList.add('show');
+    $('sosFlash').classList.add('show');   // 先保证闪屏一定出现，再填充文案
+    try{
+      const name = ev.elderName || (/王爷爷/.test(ev.text || '') ? '王爷爷' : '老人');
+      const living = ev.living || elderLiving(ev.elderId) || (state.elders.find(x => x.name === name) || {}).living || '居家养老';
+      const adv = suggestResponder(living);
+      $('flashTitle').textContent = name + '（' + living + '）' + (ev.ts ? '在 ' + agoText(ev) : '刚刚') + '触发报警';
+      $('flashCode').textContent = ev.code || '—';
+      $('flashSrc').textContent = ({button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'}[ev.source]) || ev.source || '未知来源';
+      $('flashText').textContent = ev.text || '（未附文字说明）';
+      $('flashAdvice').innerHTML = '<b>建议响应人：' + adv.text + '</b><br>' + adv.advice;
+    }catch(err){ console.error('[showFlash] 渲染异常', err, ev); }
   }
   $('flashClose').addEventListener('click', () => $('sosFlash').classList.remove('show'));
   $('flashHandle').addEventListener('click', () => {
@@ -516,6 +1230,7 @@
     lastEmgId = (list[0] || {}).id || null;
     renderAlarms(); toast('已清除已处理记录');
   });
+  $('genBriefBtn').addEventListener('click', generateBrief);
 
   /* ===== Socket.IO：跨设备接收报警 + 下发关怀 ===== */
   let socket = null, cloudConnected = false;
@@ -548,6 +1263,9 @@
     socket.on('disconnect', () => { cloudConnected = false; updateCloud(); });
     socket.on('connect_error', () => { if(cloudConnected){ cloudConnected = false; updateCloud(); } });
     socket.on('emergency', ev => onEmergency(ev, true));
+    socket.on('order', () => { renderOrders(); });
+    socket.on('report', () => { renderBriefHistory(); });
+    socket.on('nursing', () => { renderBriefHistory(); });
   }
   $('pushSettingBtn').addEventListener('click', () => { $('fPush').value = settings.pushUrl || 'http://localhost:3000'; $('pushModal').classList.add('show'); });
   $('pushCancel').addEventListener('click', () => $('pushModal').classList.remove('show'));
@@ -566,9 +1284,13 @@
       const ev = (JSON.parse(e.newValue || '[]') || [])[0];
       if(ev) onEmergency(ev, true);
     } else if(e.key === 'ylh_elders_v1'){
-      state.elders = load('ylh_elders_v1', SEED_ELDER); renderCards(); renderArchives();
+      state.elders = load('ylh_elders_v1', SEED_ELDER); renderCards(); renderArchives(); renderBriefElders();
     } else if(e.key === 'ylh_bindings_v1'){
       state.bindings = load('ylh_bindings_v1', SEED_BIND); renderBindings(); renderStats();
+    } else if(e.key === ORDERS_KEY){
+      renderOrders();
+    } else if(e.key === REPORTS_KEY || e.key === NURSING_KEY){
+      renderBriefHistory();
     }
   });
 
@@ -589,7 +1311,17 @@
     const session = _session;
     $('whoName').textContent = session.name || '护士站管理员';
     $('whoAva').textContent = (session.name || '护')[0];
-    renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats();
+    if($('udName')) $('udName').textContent = session.name || '护士站管理员';
+    // 首屏骨架屏 → 数据就绪后渲染
+    renderBriefElders();
+    $('elderCards').innerHTML = skeletonCards(6);
+    $('archiveTbl').innerHTML = skeletonRows(4, 8);
+    $('orderTbl').innerHTML = skeletonRows(3, 9);
+    $('briefHistory').innerHTML = skeletonList(3);
+    setTimeout(() => {
+      renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats(); renderOrders(); renderBriefHistory();
+      renderOverviewHrChart();
+    }, 650);
     // 加载时若存在 10 分钟内未处理的报警，直接全屏提醒
     const latest = load('ylh_emergency_v1', [])[0];
     if(latest && !state.ack[latest.id] && isRecent(latest)) showFlash(latest);

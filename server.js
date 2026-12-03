@@ -48,6 +48,30 @@ io.on('connection', (socket) => {
     }
   });
 
+  // 生活服务工单：老人语音叫单 / 家属代下单 → 转发给房间内其他人（联合后台工单池、家属端）
+  socket.on('order', (room, payload) => {
+    if (typeof room === 'string' && ROOM_RE.test(room) && payload && typeof payload === 'object') {
+      socket.to(room).emit('order', payload);
+      console.log('工单流转 → 房间 ' + room + ' 工单号 ' + (payload.code || '?') + ' 类型 ' + (payload.type || '?'));
+    }
+  });
+
+  // AI 每日健康简报：机构生成后同步给家属端
+  socket.on('report', (room, payload) => {
+    if (typeof room === 'string' && ROOM_RE.test(room) && payload && typeof payload === 'object') {
+      socket.to(room).emit('report', payload);
+      console.log('简报同步 → 房间 ' + room + ' 老人 ' + (payload.elderName || '?'));
+    }
+  });
+
+  // 护理派单：机构老人提出需求，护士站派单后同步给家属端
+  socket.on('nursing', (room, payload) => {
+    if (typeof room === 'string' && ROOM_RE.test(room) && payload && typeof payload === 'object') {
+      socket.to(room).emit('nursing', payload);
+      console.log('护理派单 → 房间 ' + room + ' 类型 ' + (payload.type || '?'));
+    }
+  });
+
   socket.on('disconnect', () => console.log('已断开：' + socket.id));
 });
 
