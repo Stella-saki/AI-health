@@ -289,6 +289,60 @@ svg{display:block;flex-shrink:0}
 }
 .tabbar .tab svg{width:22px;height:22px}
 .tabbar .tab.active{color:var(--primary);font-weight:600}
+.tabbar .tab{position:relative}
+.tabbar .tab .reddot{
+  display:none;position:absolute;top:0;right:calc(50% - 24px);min-width:16px;height:16px;
+  background:#F53F3F;color:#fff;border-radius:999px;font-size:10px;font-weight:700;
+  line-height:16px;padding:0 4px;box-shadow:0 0 0 2px #fff;
+}
+.tabbar .tab .reddot.show{display:block}
+
+/* ========== 微信消息中心 ========== */
+.wx-cell{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.wx-cell:last-child{border-bottom:none}
+.wx-cell:active{background:#F7F8FA}
+.wx-ava{width:44px;height:44px;border-radius:9px;background:#07C160;color:#fff;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center}
+.wx-ava svg{width:26px;height:26px}
+.wx-mid{flex:1;min-width:0}
+.wx-mid .r1{display:flex;align-items:baseline;gap:8px}
+.wx-mid .r1 b{font-size:14px;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-mid .r1 time{font-size:11px;color:var(--sub);flex-shrink:0}
+.wx-mid .r2{font-size:12.5px;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-unread{min-width:17px;height:17px;background:#F53F3F;color:#fff;border-radius:999px;font-size:10.5px;
+  font-weight:700;line-height:17px;text-align:center;padding:0 4px;flex-shrink:0}
+.wx-chat-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.wx-chat-head button{width:34px;height:34px;border-radius:10px;border:none;background:#F7F8FA;color:#4E5969;font-size:15px}
+.wx-chat-head b{font-size:15px}
+.wx-chat-head small{display:block;font-size:11px;color:var(--sub)}
+.wx-chat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 12px;min-height:230px}
+.wx-row{display:flex;gap:8px;margin-bottom:14px;align-items:flex-end}
+.wx-row .c-ava{width:36px;height:36px;border-radius:8px;background:#07C160;color:#fff;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center}
+.wx-row .c-ava svg{width:21px;height:21px}
+.wx-bubble{background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 12px;max-width:76%}
+.wx-voice-msg{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:132px}
+.wx-voice-msg svg.vicon{width:16px;height:16px}
+.wx-voice-msg .vlen{font-size:12px;color:var(--sub)}
+.wx-voice-msg .vbars{display:none;align-items:flex-end;gap:2.5px;height:15px}
+.wx-voice-msg .vbars i{width:3px;background:var(--primary);border-radius:2px;animation:wxB2 .9s ease-in-out infinite}
+.wx-voice-msg .vbars i:nth-child(2){animation-delay:.15s}
+.wx-voice-msg .vbars i:nth-child(3){animation-delay:.3s}
+.wx-voice-msg .vbars i:nth-child(4){animation-delay:.45s}
+@keyframes wxB2{0%,100%{height:4px}50%{height:14px}}
+.wx-voice-msg.playing .vbars{display:flex}
+.wx-voice-msg.playing .vicon{display:none}
+.wx-vdot{width:8px;height:8px;border-radius:50%;background:#F53F3F;flex-shrink:0}
+.wx-voice-msg.played .wx-vdot{display:none}
+.wx-ai-note{
+  margin:2px 0 14px 44px;background:var(--primary-soft);border-radius:12px;padding:10px 12px;
+  font-size:12.5px;line-height:1.65;color:#1A54D9;
+}
+.wx-ai-note b{display:block;font-size:11px;opacity:.75;margin-bottom:2px}
+.wx-sys{ text-align:center;font-size:11px;color:var(--sub);margin:6px 0 12px }
+.wx-inputbar{display:flex;gap:8px;margin-top:12px}
+.wx-inputbar span{flex:1;height:42px;border:1px solid var(--line);border-radius:10px;background:#F7F8FA;
+  color:#B4BBC6;font-size:13px;display:flex;align-items:center;padding:0 12px}
 
 /* ========== 底部弹层（详情 / 设置） ========== */
 .sheet-mask{
@@ -561,7 +615,7 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
       <button class="bind-primary" id="bindBtn">确认绑定</button>
       <div class="bind-hint">* 演示环境，请直接点击【一键快捷绑定王建国】</div>
       <button class="bind-demo" id="demoBind">一键快捷绑定王建国</button>
-      <div class="bind-sub">同步绑定母亲「李秀兰」，便于演示多老人切换<br>演示授权码：WJG-2026 / LXL-2026</div>
+      <div class="bind-sub">同步绑定母亲「李秀兰」，便于演示多老人切换<br>演示授权码：202601（王建国） / 202602（李秀兰）</div>
     </div>
 
     <div class="bind-bound" id="boundCard" hidden>
@@ -776,6 +830,26 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
       <div class="card"><div id="careList"></div></div>
     </section>
 
+    <!-- ===== 微信消息中心 ===== -->
+    <section class="tabpage" id="tab-wx">
+      <div id="wxListWrap">
+        <div class="section-title">微信消息中心</div>
+        <div class="card" style="padding:0;overflow:hidden" id="wxCells"></div>
+        <div class="empty-tip" style="margin-top:10px">模拟微信服务号「暖阳伴」的消息推送<br>老人端语音代发 / 机构简报同步都会出现在这里</div>
+      </div>
+      <div id="wxChatWrap" hidden>
+        <div class="wx-chat-head">
+          <button id="wxBack" type="button">←</button>
+          <div style="flex:1;min-width:0">
+            <b>暖阳伴服务号</b>
+            <small id="wxChatSub">模拟微信 · 消息由老人设备 / 机构端推送</small>
+          </div>
+        </div>
+        <div class="wx-chat" id="wxChatBody"></div>
+        <div class="wx-inputbar"><span>演示环境，仅支持查看消息</span></div>
+      </div>
+    </section>
+
   </main>
 
   <!-- 底部导航 -->
@@ -791,6 +865,11 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
     <button class="tab" data-tab="ai">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l2-4.9a8.2 8.2 0 0 1-1-4.6 8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8 8.4Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"/></svg>
       AI 关怀
+    </button>
+    <button class="tab" data-tab="wx">
+      <span class="reddot" id="wxTabDot">1</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 4.2C5.4 4.2 2.2 6.9 2.2 10.2c0 1.9 1 3.5 2.7 4.7l-.7 2.3 2.6-1.4c.8.2 1.6.4 2.5.4h.4a5.5 5.5 0 0 1-.2-1.5c0-3.3 3.1-5.9 6.8-5.9h.5c-.6-2.7-3.5-4.6-7.5-4.6Zm-2.4 3a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm4.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/><path d="M21.8 14.8c0-2.8-2.8-5-6-5s-6 2.2-6 5 2.8 5 6 5c.7 0 1.4-.1 2-.3l2.3 1.2-.6-2a4.9 4.9 0 0 0 2.3-3.9Zm-7.7-1.1a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Zm3.6 0a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Z"/></svg>
+      微信消息
     </button>
   </nav>
 </div>
@@ -1221,6 +1300,113 @@ function handleCare(care){
   showCareBanner(care);
   toast('机构给爷爷下发了语音关怀');
 }
+/* =====================================================
+ * 微信消息中心（ylh_wxmsg_v1：老人端语音代发 / 机构简报同步）
+ * ===================================================== */
+const WXMSG_KEY = 'ylh_wxmsg_v1';
+const WX_AVA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 4.2C5.4 4.2 2.2 6.9 2.2 10.2c0 1.9 1 3.5 2.7 4.7l-.7 2.3 2.6-1.4c.8.2 1.6.4 2.5.4h.4a5.5 5.5 0 0 1-.2-1.5c0-3.3 3.1-5.9 6.8-5.9h.5c-.6-2.7-3.5-4.6-7.5-4.6Zm-2.4 3a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm4.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/><path d="M21.8 14.8c0-2.8-2.8-5-6-5s-6 2.2-6 5 2.8 5 6 5c.7 0 1.4-.1 2-.3l2.3 1.2-.6-2a4.9 4.9 0 0 0 2.3-3.9Zm-7.7-1.1a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Zm3.6 0a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Z"/></svg>';
+function loadWxMsgs(){
+  let list = [];
+  try{ list = JSON.parse(localStorage.getItem(WXMSG_KEY) || '[]') || []; }catch(e){}
+  return Array.isArray(list) ? list : [];
+}
+function saveWxMsgs(l){ localStorage.setItem(WXMSG_KEY, JSON.stringify(l.slice(0, 30))); }
+function seedWx(){
+  const list = loadWxMsgs();
+  if(list.length) return;
+  const eName = (elderInfo && elderInfo.name) ? elderInfo.name.replace(/（.*?）/g, '') : '王建国';
+  saveWxMsgs([{
+    id:'wx-seed-1', ts: Date.now() - 10000, time:'',
+    elderId: elderInfo ? elderInfo.id : 'e1', elderName: eName,
+    rel: '父亲', famName: '王小某',
+    text: '爸说他想你了，并觉得有点不舒服', raw: '我想儿子了，跟他说我有点不舒服',
+    duration: 10, unread: true, kind: 'elder_voice',
+  }]);
+}
+function wxTimeText(ts){
+  const diff = Math.max(1, Math.round((Date.now() - ts) / 1000));
+  if(diff < 60) return diff + '秒前';
+  if(diff < 3600) return Math.round(diff / 60) + '分钟前';
+  return Math.round(diff / 3600) + '小时前';
+}
+function renderWx(){
+  seedWx();
+  const list = loadWxMsgs();
+  const unread = list.filter(m => m.unread).length;
+  const dot = $('wxTabDot');
+  if(dot){ dot.textContent = unread; dot.classList.toggle('show', unread > 0); }
+  const cells = $('wxCells'); if(!cells) return;
+  cells.innerHTML = list.map(m => {
+    /* 发送者与家属的长辈关系：爷爷/奶奶 → 父亲/母亲 */
+    const fromRel = /奶奶|婆婆|兰|芳/.test(m.elderName || '') ? '母亲' : '父亲';
+    const preview = m.kind === 'brief'
+      ? esc(m.text)
+      : '【暖阳伴】您的' + fromRel + esc(m.elderName || '') + '给您发来语音';
+    return `
+    <div class="wx-cell" data-wx="${m.id}">
+      <span class="wx-ava">${WX_AVA}</span>
+      <span class="wx-mid">
+        <span class="r1"><b>暖阳伴服务号</b><time>${wxTimeText(m.ts)}</time></span>
+        <span class="r2">${preview}</span>
+      </span>
+      ${m.unread ? '<span class="wx-unread">1</span>' : ''}
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-wx]').forEach(c => c.addEventListener('click', () => openWxChat(c.dataset.wx)));
+}
+function openWxChat(id){
+  const m = loadWxMsgs().find(x => x.id === id);
+  if(!m) return;
+  $('wxListWrap').hidden = true;
+  $('wxChatWrap').hidden = false;
+  const box = $('wxChatBody');
+  if(m.kind === 'brief'){
+    box.innerHTML = `
+      <div class="wx-sys">${wxTimeText(m.ts)}</div>
+      <div class="wx-row"><span class="c-ava">${WX_AVA}</span>
+        <div class="wx-bubble" style="font-size:13px;line-height:1.7;color:#33334A">${esc(m.text)}
+          <div style="margin-top:8px;font-size:11px;color:#9AA0A8">完整简报可在「AI 关怀」Tab 查看</div>
+        </div>
+      </div>
+      <div class="wx-ai-note"><b>AI 提示</b>机构建议今晚与老人视频问候，了解精神状态。</div>`;
+  } else {
+    box.innerHTML = `
+      <div class="wx-sys">${wxTimeText(m.ts)}</div>
+      <div class="wx-row">
+        <span class="c-ava">${WX_AVA}</span>
+        <button class="wx-bubble wx-voice-msg ${m.unread ? '' : 'played'}" id="wxVoiceBtn" type="button">
+          <svg class="vicon" viewBox="0 0 24 24" fill="none" stroke="#4E5969" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/></svg>
+          <span class="vbars"><i></i><i></i><i></i><i></i></span>
+          <span class="vlen">${m.duration || 10}″</span>
+          ${m.unread ? '<span class="wx-vdot"></span>' : ''}
+        </button>
+      </div>
+      <div class="wx-ai-note"><b>AI 转译（暖阳伴）</b>${esc(m.text || '')}</div>
+      <div class="wx-sys">语音由老人设备代发 · 文字转写：「${esc(m.raw || '')}」</div>`;
+    const vbtn = $('wxVoiceBtn');
+    if(vbtn){
+      vbtn.addEventListener('click', () => {
+        if(vbtn.classList.contains('playing')) return;
+        vbtn.classList.add('playing');
+        toast('正在播放语音（演示）');
+        setTimeout(() => {
+          vbtn.classList.remove('playing');
+          vbtn.classList.add('played');
+          const d = vbtn.querySelector('.wx-vdot'); if(d) d.remove();
+          markWxRead(m.id);
+        }, (m.duration || 10) * 250);
+      });
+    }
+  }
+  markWxRead(m.id);
+}
+function markWxRead(id){
+  const list = loadWxMsgs();
+  const it = list.find(x => x.id === id);
+  if(it && it.unread){ it.unread = false; saveWxMsgs(list); renderWx(); }
+}
+$('wxBack').addEventListener('click', () => { $('wxChatWrap').hidden = true; $('wxListWrap').hidden = false; });
+
 function goTab(name){
   document.querySelectorAll('.tabbar .tab').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tabpage').forEach(p => p.classList.remove('active'));
@@ -1530,6 +1716,8 @@ window.addEventListener('storage', e => {
     renderMyOrders(); renderTodayActivity();
   } else if(e.key === 'ylh_reports_v1'){
     renderFamilyBrief();
+  } else if(e.key === WXMSG_KEY){
+    renderWx(); toast('收到一条微信消息（模拟）');
   } else if(e.key === 'ylh_nursing_v1'){
     renderTodayActivity();
   } else if(e.key === 'ylh_elders_v1'){
@@ -1557,6 +1745,7 @@ document.querySelectorAll('.tabbar .tab').forEach(btn => {
     btn.classList.add('active');
     const page = $('tab-' + btn.dataset.tab);
     if(page) page.classList.add('active');
+    if(btn.dataset.tab === 'wx') renderWx();
   });
 });
 
@@ -1714,6 +1903,7 @@ function renderDashboardBlocks(){
   renderHr7Chart();
   renderMyOrders();
   renderFamilyBrief();
+  renderWx();
   renderElderSwitch();
 }
 function refreshDashboard(){
@@ -1754,7 +1944,7 @@ function initDashboard(){
 /* =====================================================
  * 绑定视图：授权校验 / 快捷绑定 / 已绑定列表
  * ===================================================== */
-const AUTH_CODE = { e1:'WJG-2026', e2:'LXL-2026' };
+const AUTH_CODE = { e1:'202601', e2:'202602' };
 function setFamilySession(e){
   if(!e || !e.id){
     localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', name:'家属端', ts:Date.now() }));

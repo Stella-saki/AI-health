@@ -3,306 +3,333 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#FFF6EC">
+<meta name="theme-color" content="#F5F7FA">
 <title>暖阳伴 · 智慧养老陪伴系统</title>
 <style>
 /* ========== 基础 ========== */
 :root{
-  --ink:#3A2A1C;
-  --sub:#A08A76;
-  --gold:#FF9A3D;
-  --gold-deep:#E8801F;
-  --line:rgba(255,170,90,.18);
-  --radius:20px;
+  --ink:#1F2329; --sub:#8C8C8C; --line:#EBEEF5;
+  --blue:#1890FF; --blue-d:#0958D9; --blue-soft:#E6F4FF;
+  --green:#07C160; --danger:#F53F3F; --warn:#D48806;
+  --shadow:0 2px 8px rgba(0,0,0,.05);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   color:var(--ink);
-  background:
-    radial-gradient(120% 80% at 15% 0%, #FFE7CC 0%, rgba(255,231,204,0) 55%),
-    radial-gradient(90% 70% at 100% 20%, #FFDCC2 0%, rgba(255,220,194,0) 50%),
-    linear-gradient(165deg,#FDF1E4 0%,#FBF4EC 45%,#F7F5F2 100%);
+  background:linear-gradient(165deg,#EDF2F8 0%,#F5F7FA 45%,#F0F3F7 100%);
   min-height:100dvh;
   display:flex;align-items:center;justify-content:center;
   padding:24px;
 }
 
-/* ========== 手机边框容器（桌面） ========== */
+/* ========== 手机容器（刘海屏） ========== */
 .device{
   position:relative;width:100%;max-width:402px;
   min-height:calc(100dvh - 48px);max-height:880px;
   border-radius:44px;overflow:hidden;
-  background:linear-gradient(180deg,#FFF7ED 0%,#FFFCF8 40%,#FFFFFF 100%);
+  background:#FFFFFF;
   box-shadow:
-    0 0 0 9px #FFFFFF,
-    0 0 0 10.5px rgba(190,150,110,.18),
-    0 40px 80px rgba(175,110,45,.20),
-    0 8px 24px rgba(175,110,45,.12);
+    0 0 0 9px #0B0F14,
+    0 0 0 11px rgba(255,255,255,.55),
+    0 40px 80px rgba(20,40,70,.22),
+    0 8px 24px rgba(20,40,70,.10);
   display:flex;flex-direction:column;
   transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s;
 }
-/* 极淡抽象光斑 */
-.device::before,.device::after{
-  content:'';position:absolute;border-radius:50%;pointer-events:none;filter:blur(2px);
-}
-.device::before{width:280px;height:280px;top:-120px;right:-110px;
-  background:radial-gradient(circle,rgba(255,186,102,.30),rgba(255,186,102,0) 70%)}
-.device::after{width:240px;height:240px;bottom:-90px;left:-90px;
-  background:radial-gradient(circle,rgba(255,214,170,.28),rgba(255,214,170,0) 70%)}
-
-/* 离开过渡 */
 .device.leaving{transform:scale(.94);opacity:0}
-
 @media (max-width:520px){
-  body{padding:0;background:linear-gradient(180deg,#FFF7ED 0%,#FFFCF8 45%,#FFFFFF 100%)}
+  body{padding:0}
   .device{max-width:none;min-height:100dvh;max-height:none;border-radius:0;box-shadow:none}
 }
-
-/* ========== 品牌区 ========== */
-.brand{
-  position:relative;text-align:center;
-  padding:64px 30px 22px;
-  padding-top:calc(64px + env(safe-area-inset-top));
+/* 刘海 */
+.notch{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:148px;height:21px;background:#0B0F14;
+  border-radius:0 0 15px 15px;z-index:70;
 }
-.logo{
-  width:78px;height:78px;margin:0 auto 18px;border-radius:24px;
-  background:linear-gradient(145deg,#FFC46B 0%,#FF9A3D 60%,#F5871F 100%);
-  display:flex;align-items:center;justify-content:center;color:#fff;
-  box-shadow:0 14px 30px rgba(248,150,55,.38),inset 0 1px 0 rgba(255,255,255,.5);
-  animation:logoIn .6s cubic-bezier(.2,.9,.25,1.1) both;
-}
-.logo svg{width:42px;height:42px}
-@keyframes logoIn{from{transform:scale(.7) translateY(10px);opacity:0}to{transform:none;opacity:1}}
-.brand h1{
-  font-size:30px;font-weight:800;letter-spacing:2px;line-height:1.2;
-  background:linear-gradient(120deg,#4A3323,#8A5A2B 60%,#C8802F);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-}
-.brand .subtitle{font-size:13px;color:var(--sub);margin-top:8px;letter-spacing:.4px}
+.notch::after{content:'';position:absolute;right:14px;top:6px;width:7px;height:7px;border-radius:50%;
+  background:#1E2A3A;box-shadow:inset 0 0 2px #0B0F14}
 
-/* ========== 会话恢复提示 ========== */
-.session-tip{
-  display:none;align-items:center;gap:8px;
-  margin:0 24px 14px;padding:9px 12px;border-radius:14px;
-  background:rgba(255,246,236,.9);border:1px solid var(--line);
-  font-size:11.5px;color:#8C7258;
-}
-.session-tip.show{display:flex;animation:fadeUp .4s ease both}
-.session-tip .st-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex-shrink:0;
-  box-shadow:0 0 0 3px rgba(255,154,61,.18)}
-.session-tip #sessionText{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.session-tip button{font-size:11.5px;font-weight:600;color:var(--gold-deep);padding:2px 6px;border-radius:7px}
-.session-tip .st-clear{color:#A9927C;font-weight:500}
-
-/* ========== 角色卡片 ========== */
-.roles{
-  position:relative;flex:1;
-  display:flex;flex-direction:column;justify-content:center;gap:13px;
-  padding:6px 24px 8px;
-}
-.role-card{
-  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
-  padding:16px 16px;border-radius:var(--radius);cursor:pointer;
-  background:rgba(255,255,255,.92);
-  border:1px solid var(--line);
-  box-shadow:0 4px 14px rgba(190,130,60,.08);
-  transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s,background .24s,border-color .24s;
-  animation:fadeUp .5s ease both;
-  -webkit-tap-highlight-color:transparent;
-}
-.role-card:nth-child(1){animation-delay:.05s}
-.role-card:nth-child(2){animation-delay:.12s}
-.role-card:nth-child(3){animation-delay:.19s}
-@keyframes fadeUp{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
-
-@media (hover:hover){
-  .role-card:hover{
-    transform:translateY(-4px);
-    box-shadow:0 16px 32px rgba(190,125,45,.20);
-    border-color:rgba(255,154,61,.4);
-    background:#fff;
-  }
-}
-.role-card:active{transform:translateY(-2px) scale(.985);box-shadow:0 10px 22px rgba(190,125,45,.18)}
-.role-card.chosen{transform:scale(.97);box-shadow:0 4px 10px rgba(190,125,45,.12)}
-
-.r-icon{
-  width:54px;height:54px;border-radius:17px;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
-}
-.r-icon svg{width:27px;height:27px}
-.role-card.elder  .r-icon{background:linear-gradient(145deg,#FFE3B8,#FFC97A);color:#C56A12}
-.role-card.family .r-icon{background:linear-gradient(145deg,#FFDAD0,#FFAE9B);color:#CB4B2E}
-.role-card.admin  .r-icon{background:linear-gradient(145deg,#FFE9C6,#FFD08A);color:#A9651B}
-
-.r-body{flex:1;min-width:0}
-.r-body h2{font-size:17px;font-weight:700;line-height:1.3;letter-spacing:.2px}
-.r-body p{font-size:12.5px;color:#9C8B7A;margin-top:3px;line-height:1.4}
-
-.chev{color:#D6C2AE;flex-shrink:0;margin-right:-2px}
-.chev svg{width:18px;height:18px}
-
-/* ========== 底部 ========== */
-.foot{
-  padding:18px 24px calc(24px + env(safe-area-inset-bottom));
-  text-align:center;font-size:10.5px;color:#BBA895;letter-spacing:.2px;
-}
-.foot a{color:#B08C69;text-decoration:none}
-
-/* 手机顶部状态栏 */
+/* ========== 手机状态栏 ========== */
 .statusbar{
-  position:sticky;top:0;z-index:40;
-  height:calc(30px + env(safe-area-inset-top));
-  padding:env(safe-area-inset-top) 20px 0;
   display:flex;align-items:center;justify-content:space-between;
+  padding:14px 22px 6px;position:relative;z-index:5;
   font-size:13px;font-weight:600;letter-spacing:.3px;color:var(--ink);
-  background:rgba(255,252,248,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:#fff;
 }
 .statusbar .sb-right{display:flex;align-items:center;gap:6px}
 .statusbar .sb-right svg{width:17px;height:17px}
 
-/* 移动端隐藏滚动条 */
 ::-webkit-scrollbar{width:0;height:0}
 html{scrollbar-width:none;scrollbar-color:transparent transparent}
 *{scrollbar-width:none}
 
-/* 通用过渡动画 */
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
-/* ========== 注册 / 建档 ========== */
-.reg-entry{
-  display:flex;align-items:center;gap:11px;margin:2px 24px 14px;padding:13px 16px;
-  border-radius:16px;border:1.5px dashed rgba(255,154,61,.5);background:rgba(255,255,255,.72);
-  cursor:pointer;color:#B4712B;font-size:13.5px;font-weight:700;transition:.2s;
-}
-.reg-entry:hover{background:#fff;border-color:var(--gold);transform:translateY(-1px)}
-.reg-entry:active{transform:scale(.99)}
-.reg-entry .plus{
-  width:28px;height:28px;border-radius:50%;flex-shrink:0;color:#fff;
-  background:linear-gradient(145deg,#FFC46B,#FF9A3D);display:flex;align-items:center;justify-content:center;
-  font-size:19px;font-weight:400;line-height:1;
-}
-.reg-entry .t small{display:block;font-size:11px;font-weight:500;color:#B49A82;margin-top:2px}
+/* ========== 多视图切换 ========== */
+.view{display:none;flex:1;flex-direction:column;min-height:0}
+.view.on{display:flex;animation:fadeIn .22s ease}
 
-.modal-mask{
-  position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
-  background:rgba(58,42,28,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:22px;
+/* ========== 品牌区 ========== */
+.brand{position:relative;text-align:center;padding:30px 30px 14px}
+.logo{
+  width:62px;height:62px;margin:0 auto 13px;border-radius:15px;
+  background:linear-gradient(145deg,#4DA8FF,#1890FF);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:0 10px 22px rgba(24,144,255,.30),inset 0 1px 0 rgba(255,255,255,.4);
+  animation:logoIn .55s cubic-bezier(.2,.9,.25,1.1) both;
 }
-.modal-mask.show{display:flex;animation:fadeIn .2s ease}
-.modal-box{
-  width:100%;max-width:362px;max-height:86dvh;overflow:auto;background:#fff;border-radius:24px;
-  padding:24px 22px 20px;box-shadow:0 24px 60px rgba(80,50,20,.25);
-  animation:sheetUp .28s cubic-bezier(.2,.9,.25,1.05);
-}
-@keyframes sheetUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-.modal-box h3{font-size:19px;font-weight:800;margin-bottom:4px}
-.modal-box .m-sub{font-size:12px;color:var(--sub);line-height:1.5;margin-bottom:16px}
-.fld{margin-bottom:13px}
-.fld label{display:block;font-size:12px;font-weight:700;color:#8C7258;margin-bottom:6px}
-.fld input{
-  width:100%;height:44px;border:1px solid rgba(255,170,90,.3);border-radius:12px;padding:0 13px;
-  font-size:15px;color:var(--ink);background:#FFFDFA;outline:none;transition:.18s;
-}
-.fld input:focus{border-color:var(--gold);background:#fff}
-.fld input.err{border-color:#E05A4B;background:#FFF6F5}
-.chip-group{display:flex;gap:9px}
-.chip-opt{
-  flex:1;text-align:center;padding:10px 6px;border-radius:12px;cursor:pointer;transition:.18s;
-  border:1.5px solid rgba(255,170,90,.28);background:#FFFDFA;font-size:13px;font-weight:700;color:#8C7258;
-}
-.chip-opt small{display:block;font-size:10.5px;font-weight:500;color:#B49A82;margin-top:2px}
-.chip-opt.on{border-color:var(--gold);background:#FFF3E2;color:#C46A12;box-shadow:0 2px 8px rgba(255,154,61,.18)}
-.chip-opt.on small{color:#C98A45}
-.m-acts{display:flex;gap:10px;margin-top:18px}
-.m-acts button{flex:1;height:46px;border-radius:13px;border:none;font-size:15px;font-weight:700;cursor:pointer}
-.m-cancel{background:#F4EFE9;color:#9A8471}
-.m-ok{background:linear-gradient(135deg,#FFB65C,#F98B2B);color:#fff;box-shadow:0 8px 18px rgba(249,139,43,.32)}
-.elder-opt{
-  display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:14px;margin-bottom:9px;
-  border:1px solid rgba(255,170,90,.24);background:#FFFDFA;cursor:pointer;transition:.15s;
-}
-.elder-opt:hover{border-color:var(--gold);background:#fff}
-.elder-opt .ea{
-  width:40px;height:40px;border-radius:12px;flex-shrink:0;font-size:16px;font-weight:800;color:#C56A12;
-  background:linear-gradient(145deg,#FFE3B8,#FFC97A);display:flex;align-items:center;justify-content:center;
-}
-.elder-opt .eb{flex:1;min-width:0}
-.elder-opt .eb b{font-size:14.5px}
-.elder-opt .eb span{display:block;font-size:11px;color:var(--sub);margin-top:2px}
-.tag-pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700;white-space:nowrap}
-.tag-pill.home{background:#E8F7EE;color:#1A9B5C}
-.tag-pill.inst{background:#EEF2FF;color:#4C5BD1}
-.m-empty{font-size:12.5px;color:var(--sub);text-align:center;padding:12px 0}
-
-/* =====================================================
- * 商业化设计规范 v3：科技蓝 / 浅灰底 / 纯白卡片
- * ===================================================== */
-:root{--ink:#1F2329;--sub:#8C8C8C;--gold:#1890FF;--gold-deep:#0958D9;--line:#EBEEF5;--radius:8px}
-body{background:#F5F7FA;background-image:none}
-.device{background:#fff;background-image:none;border-radius:16px;
-  box-shadow:0 2px 8px rgba(0,0,0,.05),0 0 0 1px #EBEEF5}
-.device::before,.device::after{display:none}
-@media (max-width:520px){
-  body{background:#F5F7FA}
-  .device{border-radius:0;box-shadow:none}
-}
-.brand{padding-top:calc(52px + env(safe-area-inset-top));padding-bottom:18px}
-.logo{width:64px;height:64px;border-radius:14px;background:#1890FF;background-image:none;
-  box-shadow:0 6px 16px rgba(24,144,255,.24)}
 .logo svg{width:34px;height:34px}
-.brand h1{font-size:18px;font-weight:700;letter-spacing:0;background:none;
-  color:#1F2329;-webkit-text-fill-color:#1F2329}
-.brand .subtitle{font-size:12px;color:#8C8C8C}
-.session-tip{background:#fff;border:1px solid #EBEEF5;border-radius:8px;
-  box-shadow:0 2px 8px rgba(0,0,0,.05);color:#595959;font-size:12px}
-.session-tip .st-dot{background:#1890FF;box-shadow:0 0 0 3px rgba(24,144,255,.15)}
-.session-tip button{color:#1890FF;font-size:12px}
-.role-card{background:#fff;border:1px solid #EBEEF5;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.role-card:hover{transform:none;box-shadow:0 4px 14px rgba(0,0,0,.08);border-color:#BAE0FF;background:#fff}
-.role-card:active{transform:none}
-.role-card.chosen{transform:none;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.r-icon{border-radius:8px;box-shadow:none}
-.role-card.elder  .r-icon{background:#E6F4FF;color:#1890FF}
-.role-card.family .r-icon{background:#E8F7EE;color:#00A870}
-.role-card.admin  .r-icon{background:#F0F5FF;color:#2F54EB}
-.r-body h2{font-size:15px;font-weight:600}
-.r-body p{font-size:12px;color:#8C8C8C}
-.reg-entry{border-radius:8px;border:1px dashed #91CAFF;background:#fff;color:#1890FF;font-size:13px}
-.reg-entry:hover{background:#F7FAFF;border-color:#1890FF;transform:none}
-.reg-entry .plus{background:#1890FF;background-image:none}
-.reg-entry .t small{color:#8C8C8C;font-size:12px}
-.modal-box{border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
-.modal-box h3{font-size:18px;font-weight:700}
-.modal-box .m-sub{font-size:12px;color:#8C8C8C}
-.chip-opt{border-radius:8px;border-color:#E5E6EB;background:#F7F8FA;color:#4E5969}
-.chip-opt.on{border-color:#1890FF;background:#E6F4FF;color:#0958D9;box-shadow:none}
-.chip-opt small{color:#8C8C8C}
-.chip-opt.on small{color:#4096FF}
-.m-ok{background:#1890FF;background-image:none;box-shadow:none}
-.m-ok:active{background:#0958D9}
-.m-cancel{border-radius:8px}
-.foot{color:#8C8C8C;font-size:12px}
-.statusbar{background:#fff;border-bottom:1px solid #EBEEF5}
-.elder-opt{border-radius:8px;border-color:#EBEEF5;background:#fff}
-.elder-opt:hover{border-color:#91CAFF;background:#F7FAFF}
-.elder-opt .ea{background:#E6F4FF;background-image:none;color:#1890FF}
-.m-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 0;font-size:12px;color:#8C8C8C}
-.m-empty::before{content:'';width:84px;height:62px;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Crect x='20' y='24' width='80' height='46' rx='8' fill='%23F0F5FF' stroke='%23C6D9FF'/%3E%3Cpath d='M20 38h80' stroke='%23C6D9FF'/%3E%3Ccircle cx='54' cy='58' r='11' fill='none' stroke='%238FA8D8' stroke-width='2'/%3E%3Cpath d='M62 66l8 8' stroke='%238FA8D8' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes logoIn{from{transform:scale(.7) translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.brand h1{font-size:22px;font-weight:800;letter-spacing:1px;color:#1F2329}
+.brand .subtitle{font-size:12.5px;color:var(--sub);margin-top:5px}
 
-/* 骨架屏 */
-.skel{height:12px;border-radius:6px;margin:12px 0;
-  background:linear-gradient(90deg,#F0F2F5 25%,#F7F8FA 37%,#F0F2F5 63%);
-  background-size:400% 100%;animation:shimmer 1.3s infinite}
-@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+/* ========== 会话恢复提示 ========== */
+.session-tip{
+  display:none;align-items:center;gap:8px;
+  margin:0 20px 10px;padding:9px 12px;border-radius:10px;
+  background:#F7FAFF;border:1px solid #D6E8FF;
+  font-size:11.5px;color:#3A5B8C;
+}
+.session-tip.show{display:flex;animation:fadeUp .4s ease both}
+.session-tip .st-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);flex-shrink:0;
+  box-shadow:0 0 0 3px rgba(24,144,255,.15)}
+.session-tip #sessionText{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.session-tip button{font-size:11.5px;font-weight:600;color:var(--blue);padding:2px 6px;border-radius:7px}
+.session-tip .st-clear{color:#8C9BB3;font-weight:500}
+
+/* ========== 角色选择卡片 ========== */
+.roles{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6px 22px 10px}
+.role-card{
+  display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+  padding:16px;border-radius:14px;cursor:pointer;
+  background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s;
+  animation:fadeUp .45s ease both;
+}
+.role-card:nth-child(1){animation-delay:.05s}
+.role-card:nth-child(2){animation-delay:.12s}
+.role-card:nth-child(3){animation-delay:.19s}
+@media (hover:hover){
+  .role-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.09);border-color:#BAE0FF}
+}
+.role-card:active{transform:scale(.985)}
+.r-icon{width:46px;height:46px;border-radius:12px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center}
+.r-icon svg{width:23px;height:23px}
+.role-card.elder  .r-icon{background:#FFF3E6;color:#F5871F}
+.role-card.family .r-icon{background:#E8F7EE;color:#00A870}
+.role-card.org    .r-icon{background:#E6F4FF;color:#1890FF}
+.r-body{flex:1;min-width:0}
+.r-body h2{font-size:15.5px;font-weight:700;color:#1F2329}
+.r-body p{font-size:12px;color:var(--sub);margin-top:3px}
+.r-tag{font-size:10px;font-weight:700;border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:1px}
+.r-tag.free{background:#FFF3E6;color:#E8801F}
+.r-tag.fast{background:#E8F7EE;color:#00A870}
+.chev{color:#C9CDD4;flex-shrink:0}
+
+.demo-hint{font-size:11px;color:#B08A5A;background:#FFF9EE;border:1px dashed #F3DDBB;
+  border-radius:8px;padding:7px 10px;margin:10px 22px 0;line-height:1.65}
+.foot{padding:12px 0 18px;text-align:center;font-size:11px;color:var(--sub)}
+
+/* ========== 子视图通用头部 ========== */
+.sub-head{display:flex;align-items:center;gap:10px;padding:12px 18px 0}
+.back-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:#fff;
+  color:#4E5969;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.back-btn:hover{border-color:#91CAFF;color:var(--blue)}
+.sub-head h2{font-size:16px;font-weight:700}
+
+/* ========== 家属快捷登录 ========== */
+.fam-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 22px 14px}
+.fam-hero{text-align:center;margin-bottom:22px}
+.fam-hero .mini-logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(145deg,#4DA8FF,#1890FF);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;
+  margin:0 auto 12px;box-shadow:0 8px 18px rgba(24,144,255,.26)}
+.fam-hero h1{font-size:19px;font-weight:800;color:#1F2329}
+.fam-hero p{font-size:12px;color:var(--sub);margin-top:5px}
+.login-methods{display:flex;flex-direction:column;gap:12px}
+.lm-btn{
+  width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;
+  border-radius:13px;border:none;cursor:pointer;text-align:left;
+  transition:transform .15s,box-shadow .15s,filter .15s;color:#fff;
+}
+.lm-btn:active{transform:scale(.98)}
+.lm-ico{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.22);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lm-ico svg{width:20px;height:20px}
+.lm-body{flex:1;min-width:0}
+.lm-body b{display:block;font-size:15px;font-weight:700}
+.lm-body small{display:block;font-size:11px;opacity:.85;margin-top:2px}
+.lm-chev{opacity:.85}
+.lm-carrier{background:linear-gradient(135deg,#3D8BFF,#1867E0);box-shadow:0 8px 18px rgba(24,103,224,.28)}
+.lm-wechat{background:linear-gradient(135deg,#12C961,#07B152);box-shadow:0 8px 18px rgba(7,177,82,.28)}
+.fam-fine{font-size:11px;color:var(--sub);text-align:center;line-height:1.7;margin-top:16px}
+.fam-fine a{color:var(--blue);text-decoration:none;font-weight:600}
+
+/* ========== 机构登录 ========== */
+.org-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 22px 14px}
+.org-hero{text-align:center;margin-bottom:18px}
+.org-hero .mini-logo{width:52px;height:52px;border-radius:14px;background:#E6F4FF;color:var(--blue);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 8px 18px rgba(24,144,255,.18)}
+.org-hero .mini-logo svg{width:26px;height:26px}
+.org-hero h1{font-size:19px;font-weight:800}
+.org-hero p{font-size:12px;color:var(--sub);margin-top:5px}
+.org-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px 16px}
+.fld{margin-bottom:13px}
+.fld label{display:block;font-size:12px;font-weight:600;color:#4E5969;margin-bottom:7px}
+.fld input,.fld select{
+  width:100%;height:46px;border:1px solid #D9D9D9;border-radius:10px;padding:0 13px;
+  font-size:14.5px;color:#1F2329;background:#FAFBFC;outline:none;font-family:inherit;
+  transition:border-color .18s,box-shadow .18s,background .18s;appearance:none;
+}
+.fld input::placeholder{color:#B4BBC6}
+.fld input:focus,.fld select:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(24,144,255,.12)}
+.fld input.err{border-color:var(--danger);background:#FFF7F7;animation:shakeX .3s}
+@keyframes shakeX{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386909C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:15px;padding-right:36px}
+/* 面容 ID 开关 */
+.face-row{display:flex;align-items:center;gap:10px;padding:4px 2px 2px}
+.face-row .f-ico{width:34px;height:34px;border-radius:9px;background:#F0F5FF;color:#2F54EB;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.face-row .f-ico svg{width:18px;height:18px}
+.face-row .f-txt{flex:1;min-width:0}
+.face-row .f-txt b{display:block;font-size:13.5px;font-weight:700;color:#1F2329}
+.face-row .f-txt small{display:block;font-size:11px;color:var(--sub);margin-top:1px}
+.ios-switch{position:relative;width:48px;height:28px;border-radius:999px;background:#E5E6EB;
+  border:none;cursor:pointer;transition:background .2s;flex-shrink:0}
+.ios-switch::after{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:left .2s cubic-bezier(.2,.8,.2,1)}
+.ios-switch.on{background:#34C759}
+.ios-switch.on::after{left:22px}
+.primary-btn{
+  width:100%;height:48px;border:none;border-radius:11px;background:var(--blue);color:#fff;
+  font-size:15.5px;font-weight:700;margin-top:14px;transition:background .18s,transform .1s;
+  box-shadow:0 6px 14px rgba(24,144,255,.24);
+}
+.primary-btn:hover{background:var(--blue-d)}
+.primary-btn:active{transform:scale(.985)}
+.primary-btn:disabled{background:#B9D4FF;box-shadow:none;cursor:not-allowed}
+
+/* ========== 底部抽屉（完善身份） ========== */
+.sheet-mask{
+  position:absolute;inset:0;z-index:80;display:none;align-items:flex-end;
+  background:rgba(11,15,20,.5);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+}
+.sheet-mask.show{display:flex;animation:fadeIn .2s ease}
+.sheet{
+  width:100%;max-height:86%;overflow-y:auto;background:#fff;
+  border-radius:22px 22px 0 0;padding:16px 20px calc(20px + env(safe-area-inset-bottom));
+  animation:sheetUp .32s cubic-bezier(.2,.9,.25,1.02);
+}
+@keyframes sheetUp{from{transform:translateY(52px);opacity:.5}to{transform:none;opacity:1}}
+.sheet-grip{width:40px;height:4.5px;border-radius:99px;background:#E0E3E8;margin:0 auto 13px}
+.sheet-head h3{font-size:17px;font-weight:800;color:#1F2329}
+.sheet-head p{font-size:12px;color:var(--sub);margin:5px 0 15px;line-height:1.5}
+.sheet-head p b{color:var(--blue)}
+/* 扫码绑定按钮 */
+.scan-btn{
+  width:100%;display:flex;align-items:center;gap:12px;padding:14px 15px;margin-bottom:12px;
+  border:1.6px dashed #91CAFF;border-radius:13px;background:#F7FBFF;cursor:pointer;
+  transition:border-color .18s,background .18s;text-align:left;
+}
+.scan-btn:hover{border-color:var(--blue);background:#F0F7FF}
+.scan-btn .s-ico{width:40px;height:40px;border-radius:11px;background:var(--blue-soft);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.scan-btn .s-ico svg{width:21px;height:21px}
+.scan-btn .s-body{flex:1;min-width:0}
+.scan-btn .s-body b{display:block;font-size:14px;font-weight:700;color:var(--blue)}
+.scan-btn .s-body small{display:block;font-size:11px;color:var(--sub);margin-top:2px}
+.bound-chip{
+  display:none;align-items:center;gap:9px;padding:11px 13px;margin-bottom:12px;
+  background:#F0FFF4;border:1px solid #B7EB8F;border-radius:12px;
+}
+.bound-chip.show{display:flex;animation:fadeUp .25s ease}
+.bound-chip .b-ico{width:30px;height:30px;border-radius:50%;background:#E8F7EE;color:#00A870;
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0}
+.bound-chip .b-txt{flex:1;min-width:0}
+.bound-chip .b-txt b{display:block;font-size:13px;color:#0E7A3C}
+.bound-chip .b-txt small{display:block;font-size:11px;color:#4E9E68;margin-top:1px}
+.bound-chip button{font-size:11.5px;font-weight:600;color:var(--blue);background:none;flex-shrink:0}
+.manual-row{display:none;gap:8px;margin-bottom:12px}
+.manual-row.show{display:flex}
+.manual-row input{flex:1;min-width:0;height:42px;border:1px solid #D9D9D9;border-radius:10px;
+  padding:0 12px;font-size:13.5px;outline:none;font-family:inherit;background:#FAFBFC}
+.manual-row input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(24,144,255,.12)}
+.manual-row button{flex-shrink:0;height:42px;padding:0 15px;border-radius:10px;border:1px solid #BAE0FF;
+  background:var(--blue-soft);color:var(--blue-d);font-size:13px;font-weight:700}
+.sheet-alt{text-align:center;font-size:11.5px;color:var(--sub);margin:2px 0 12px}
+.sheet-alt button{color:var(--blue);font-weight:600;background:none;font-size:11.5px}
+
+/* ========== 模拟相机取景（扫码绑定） ========== */
+.cam-mask{
+  position:absolute;inset:0;z-index:90;display:none;flex-direction:column;
+  background:#0B0F14;color:#fff;
+}
+.cam-mask.show{display:flex;animation:fadeIn .18s ease}
+.cam-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}
+.cam-top span{font-size:14px;font-weight:700}
+.cam-close{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;
+  font-size:15px;border:none;display:flex;align-items:center;justify-content:center}
+.cam-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:20px}
+.cam-frame{
+  position:relative;width:238px;height:238px;border-radius:18px;
+  box-shadow:0 0 0 2000px rgba(11,15,20,.55);
+}
+.cam-frame::before{content:'';position:absolute;inset:0;border-radius:18px;
+  background:
+    linear-gradient(#1890FF,#1890FF) top left/34px 3.5px no-repeat,
+    linear-gradient(#1890FF,#1890FF) top left/3.5px 34px no-repeat,
+    linear-gradient(#1890FF,#1890FF) top right/34px 3.5px no-repeat,
+    linear-gradient(#1890FF,#1890FF) top right/3.5px 34px no-repeat,
+    linear-gradient(#1890FF,#1890FF) bottom left/34px 3.5px no-repeat,
+    linear-gradient(#1890FF,#1890FF) bottom left/3.5px 34px no-repeat,
+    linear-gradient(#1890FF,#1890FF) bottom right/34px 3.5px no-repeat,
+    linear-gradient(#1890FF,#1890FF) bottom right/3.5px 34px no-repeat;
+}
+.cam-frame .cam-inner{
+  position:absolute;inset:8px;border-radius:12px;background:#fff;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.cam-scanline{position:absolute;left:6px;right:6px;height:2.5px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(24,144,255,0),#4DA8FF 30%,#4DA8FF 70%,rgba(24,144,255,0));
+  box-shadow:0 0 10px rgba(77,168,255,.8);animation:scanMove 1.9s ease-in-out infinite}
+@keyframes scanMove{0%{top:10px}50%{top:calc(100% - 14px)}100%{top:10px}}
+.cam-frame.ok .cam-scanline{display:none}
+.cam-frame.ok::before{background:
+    linear-gradient(#34C759,#34C759) top left/34px 3.5px no-repeat,
+    linear-gradient(#34C759,#34C759) top left/3.5px 34px no-repeat,
+    linear-gradient(#34C759,#34C759) top right/34px 3.5px no-repeat,
+    linear-gradient(#34C759,#34C759) top right/3.5px 34px no-repeat,
+    linear-gradient(#34C759,#34C759) bottom left/34px 3.5px no-repeat,
+    linear-gradient(#34C759,#34C759) bottom left/3.5px 34px no-repeat,
+    linear-gradient(#34C759,#34C759) bottom right/34px 3.5px no-repeat,
+    linear-gradient(#34C759,#34C759) bottom right/3.5px 34px no-repeat}
+.cam-ok-badge{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;
+  background:rgba(240,255,244,.92);border-radius:12px;color:#0E7A3C;font-size:13px;font-weight:800}
+.cam-frame.ok .cam-ok-badge{display:flex;animation:fadeIn .25s ease}
+.cam-ok-badge svg{width:34px;height:34px}
+.cam-qr-mini{width:64px;height:64px}
+.cam-tip{font-size:12.5px;color:rgba(255,255,255,.85);text-align:center;line-height:1.7}
+.cam-tip b{color:#fff}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(14px);
+  background:rgba(31,35,41,.9);color:#fff;font-size:13px;font-weight:600;
+  padding:10px 20px;border-radius:9px;opacity:0;pointer-events:none;transition:.22s;z-index:99;
+  max-width:80vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
 <body>
 
 <div class="device" id="device">
+  <div class="notch" aria-hidden="true"></div>
 
   <!-- 手机状态栏 -->
   <div class="statusbar">
@@ -314,143 +341,232 @@ body{background:#F5F7FA;background-image:none}
     </span>
   </div>
 
-  <!-- 品牌区 -->
-  <header class="brand">
-    <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 10.6 12 3l9 7.6" />
-        <path d="M5 9.6V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.6" />
-        <path d="M12 16.8c-2.1-1.5-3.4-2.7-3.4-4.2A1.9 1.9 0 0 1 12 11a1.9 1.9 0 0 1 3.4 1.6c0 1.5-1.3 2.7-3.4 4.2Z" fill="currentColor" stroke="none"/>
-      </svg>
+  <!-- ===== 视图：首页（角色选择） ===== -->
+  <section class="view on" id="viewHome">
+    <header class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.6 12 3l9 7.6" />
+          <path d="M5 9.6V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.6" />
+          <path d="M12 16.8c-2.1-1.5-3.4-2.7-3.4-4.2A1.9 1.9 0 0 1 12 11a1.9 1.9 0 0 1 3.4 1.6c0 1.5-1.3 2.7-3.4 4.2Z" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <h1>暖阳伴</h1>
+      <div class="subtitle">智慧养老陪伴系统 · App 演示版</div>
+    </header>
+
+    <!-- 会话恢复提示（有历史身份时才显示） -->
+    <div class="session-tip" id="sessionTip">
+      <span class="st-dot"></span>
+      <span id="sessionText"></span>
+      <button id="sessionGo">继续</button>
+      <button class="st-clear" id="sessionClear">切换</button>
     </div>
-    <h1>暖阳伴</h1>
-    <div class="subtitle">AI 驱动的智慧养老陪伴系统</div>
-  </header>
 
-  <!-- 会话恢复提示（有历史身份时才显示） -->
-  <div class="session-tip" id="sessionTip">
-    <span class="st-dot"></span>
-    <span id="sessionText"></span>
-    <button id="sessionGo">继续</button>
-    <button class="st-clear" id="sessionClear">切换</button>
-  </div>
+    <main class="roles">
+      <button class="role-card elder" data-role="elder" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>老人版<span class="r-tag free">免登录</span></h2>
+          <p>大字语音界面 · 一键呼救 · 设备扫码绑定家属</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
 
-  <!-- 角色选择 -->
-  <main class="roles">
-    <button class="role-card elder" data-role="elder" type="button">
-      <span class="r-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" fill="currentColor" stroke="none"/>
-          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-          <path d="M18.5 5.5a9.5 9.5 0 0 1 0 13" />
-        </svg>
-      </span>
-      <span class="r-body">
-        <h2>老人专属版</h2>
-        <p>极简语音陪伴 · 一键紧急呼救</p>
-      </span>
-      <span class="chev">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </span>
-    </button>
+      <button class="role-card family" data-role="family" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.3 5.6a5 5 0 0 0-7.1 0L12 6.8l-1.2-1.2a5 5 0 1 0-7.1 7.1L12 21l8.3-8.3a5 5 0 0 0 0-7.1Z"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>家属版<span class="r-tag fast">一键登录</span></h2>
+          <p>本机号码 / 微信快捷授权 · 扫码绑定老人设备</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
 
-    <button class="role-card family" data-role="family" type="button">
-      <span class="r-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20.3 5.6a5 5 0 0 0-7.1 0L12 6.8l-1.2-1.2a5 5 0 1 0-7.1 7.1L12 21l8.3-8.3a5 5 0 0 0 0-7.1Z"/>
-          <path d="M6.5 13h2.4l1.3-2.4 1.9 4.3 1.3-2.6h2.1" stroke-width="1.8"/>
-        </svg>
-      </span>
-      <span class="r-body">
-        <h2>家属关怀端</h2>
-        <p>实时体征同步 · AI 健康建议</p>
-      </span>
-      <span class="chev">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </span>
-    </button>
+      <button class="role-card org" data-role="org" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 21h7M12 17v4"/><path d="M12 7.2v6.4M8.8 10.4h6.4" stroke-width="2"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>机构版</h2>
+          <p>护理大屏 · SOS 全链路响应 · 员工工作台</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </main>
 
-    <button class="role-card admin" data-role="admin" type="button">
-      <span class="r-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2.5" y="4" width="19" height="13" rx="2.2"/>
-          <path d="M8.5 21h7M12 17v4"/>
-          <path d="M12 7.2v6.4M8.8 10.4h6.4" stroke-width="2"/>
-        </svg>
-      </span>
-      <span class="r-body">
-        <h2>机构管理端</h2>
-        <p>护士大屏预警 · 老人档案管理</p>
-      </span>
-      <span class="chev">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </span>
-    </button>
-  </main>
+    <div class="demo-hint">* 演示环境：老人版免登录直接进入；家属版用「一键登录」或「微信授权」模拟；机构版账号 <b>admin</b> / 密码 <b>123456</b></div>
+    <footer class="foot">暖阳伴 · 让每一位老人都被温柔以待</footer>
+  </section>
 
-  <!-- 新用户注册 / 添加老人 -->
-  <div class="reg-entry" id="regEntry" role="button" tabindex="0" aria-label="新用户注册或添加老人">
-    <span class="plus">＋</span>
-    <span class="t">新用户注册 / 添加老人<small>录入能力标签与养老模式，生成专属看板</small></span>
-  </div>
+  <!-- ===== 视图：家属快捷登录 ===== -->
+  <section class="view" id="viewFamily">
+    <div class="sub-head">
+      <button class="back-btn" data-back="home" type="button">←</button>
+      <h2>家属登录</h2>
+    </div>
+    <div class="fam-wrap">
+      <div class="fam-hero">
+        <div class="mini-logo">暖</div>
+        <h1>欢迎使用暖阳伴</h1>
+        <p>选择以下任一方式，即可快捷登录</p>
+      </div>
+      <div class="login-methods">
+        <button class="lm-btn lm-carrier" id="carrierBtn" type="button">
+          <span class="lm-ico">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h3v-7H2zm5.5 0h3V9h-3zM13 22h3V4h-3zm5.5 0h3V12h-3z" opacity=".95"/></svg>
+          </span>
+          <span class="lm-body">
+            <b>本机号码一键登录</b>
+            <small>中国移动 · 139****9999（演示）</small>
+          </span>
+          <svg class="lm-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="lm-btn lm-wechat" id="wechatBtn" type="button">
+          <span class="lm-ico">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 4.2C5.4 4.2 2.2 6.9 2.2 10.2c0 1.9 1 3.5 2.7 4.7l-.7 2.3 2.6-1.4c.8.2 1.6.4 2.5.4h.4a5.5 5.5 0 0 1-.2-1.5c0-3.3 3.1-5.9 6.8-5.9h.5c-.6-2.7-3.5-4.6-7.5-4.6Zm-2.4 3a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm4.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/><path d="M21.8 14.8c0-2.8-2.8-5-6-5s-6 2.2-6 5 2.8 5 6 5c.7 0 1.4-.1 2-.3l2.3 1.2-.6-2a4.9 4.9 0 0 0 2.3-3.9Zm-7.7-1.1a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6Zm3.6 0a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6Z"/></svg>
+          </span>
+          <span class="lm-body">
+            <b>微信快捷授权登录</b>
+            <small>使用微信身份一键授权（演示）</small>
+          </span>
+          <svg class="lm-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+      <div class="fam-fine">登录即代表同意<a href="javascript:void(0)" id="famUser">《用户协议》</a>和<a href="javascript:void(0)" id="famPrivacy">《隐私政策》</a><br>仅可查看已绑定亲属的数据</div>
+    </div>
+  </section>
 
-  <!-- 底部协议 -->
-  <footer class="foot">继续即表示同意《隐私协议》</footer>
+  <!-- ===== 视图：机构员工登录 ===== -->
+  <section class="view" id="viewOrg">
+    <div class="sub-head">
+      <button class="back-btn" data-back="home" type="button">←</button>
+      <h2>机构员工登录</h2>
+    </div>
+    <div class="org-wrap">
+      <div class="org-hero">
+        <div class="mini-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 21h7M12 17v4"/><path d="M12 7.2v6.4M8.8 10.4h6.4" stroke-width="2"/></svg>
+        </div>
+        <h1>机构工作台登录</h1>
+        <p>养老院 / 社区服务中心员工专用入口</p>
+      </div>
+      <div class="org-card">
+        <div class="fld">
+          <label for="orgAcc">账号</label>
+          <input id="orgAcc" type="text" autocomplete="off" placeholder="请输入员工账号">
+        </div>
+        <div class="fld">
+          <label for="orgPwd">密码</label>
+          <input id="orgPwd" type="password" autocomplete="off" placeholder="请输入密码">
+        </div>
+        <div class="face-row">
+          <span class="f-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/><path d="M8.5 9.5v1M15.5 9.5v1"/><path d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/></svg>
+          </span>
+          <span class="f-txt">
+            <b>开启面容 ID 快捷登录</b>
+            <small>下次登录可通过面容识别一键进入（演示）</small>
+          </span>
+          <button class="ios-switch" id="faceSwitch" type="button" role="switch" aria-checked="false" aria-label="面容 ID 快捷登录开关"></button>
+        </div>
+        <button class="primary-btn" id="orgLoginBtn" type="button">登 录</button>
+      </div>
+      <div class="demo-hint" style="margin:12px 0 0">* 演示账号：<b>admin</b> · 密码：<b>123456</b></div>
+    </div>
+  </section>
 </div>
 
-<!-- 弹窗：新用户注册 / 建档 -->
-<div class="modal-mask" id="regModal">
-  <div class="modal-box">
-    <h3>新用户注册 / 添加老人</h3>
-    <div class="m-sub">按所选养老模式生成差异化看板：居家重生活陪伴，机构重响应照护</div>
-    <div class="fld"><label>老人姓名 *</label><input id="regName" placeholder="如：王奶奶" autocomplete="off"></div>
-    <div class="fld"><label>年龄 *</label><input id="regAge" type="number" min="60" max="110" placeholder="如：78"></div>
+<!-- ===== 底部抽屉：授权成功，完善身份（家属端） ===== -->
+<div class="sheet-mask" id="sheetMask">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h3>授权成功，请完善您的身份</h3>
+      <p id="authMethodTip">本机号码 139****9999 · 中国移动</p>
+    </div>
     <div class="fld">
-      <label>能力标签</label>
-      <div class="chip-group" id="regAbility">
-        <div class="chip-opt on" data-v="完全自理">完全自理<small>可独立生活</small></div>
-        <div class="chip-opt" data-v="半失能">半失能<small>需部分协助</small></div>
+      <label for="fName">您的姓名</label>
+      <input id="fName" placeholder="如：王小某" autocomplete="off">
+    </div>
+    <div class="fld">
+      <label for="fRel">与老人的关系</label>
+      <select id="fRel">
+        <option value="子女" selected>子女</option>
+        <option value="配偶">配偶</option>
+        <option value="其他">其他</option>
+      </select>
+    </div>
+    <button class="scan-btn" id="scanBtn" type="button">
+      <span class="s-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+      </span>
+      <span class="s-body">
+        <b>📸 扫一扫，绑定老人设备</b>
+        <small>扫描老人端「设备专属二维码」· 设备编号 DEV-8801</small>
+      </span>
+    </button>
+    <div class="bound-chip" id="boundChip">
+      <span class="b-ico">✓</span>
+      <span class="b-txt">
+        <b id="boundName">已成功绑定：王建国</b>
+        <small id="boundMeta">父亲 · 82 岁 · 居家养老（阳光社区）</small>
+      </span>
+      <button id="rebindBtn" type="button">重扫</button>
+    </div>
+    <div class="manual-row" id="manualRow">
+      <input id="manualInput" placeholder="输入 6 位授权码，如 202601" maxlength="6">
+      <button id="manualUse" type="button">使用</button>
+    </div>
+    <div class="sheet-alt">扫不了码？<button id="manualToggle" type="button">手动输入授权码绑定</button></div>
+    <button class="primary-btn" id="famDoneBtn" type="button" disabled>完成注册，进入家属看板</button>
+  </div>
+</div>
+
+<!-- ===== 模拟相机取景（扫老人设备二维码） ===== -->
+<div class="cam-mask" id="camMask">
+  <div class="cam-top">
+    <span>扫一扫 · 绑定老人设备</span>
+    <button class="cam-close" id="camClose" type="button" aria-label="关闭扫码">✕</button>
+  </div>
+  <div class="cam-stage">
+    <div class="cam-frame" id="camFrame">
+      <div class="cam-inner">
+        <svg class="cam-qr-mini" viewBox="0 0 21 21" id="camQrMini"></svg>
+        <div class="cam-scanline" id="camLine"></div>
+        <div class="cam-ok-badge" id="camOk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0E7A3C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          绑定成功
+        </div>
       </div>
     </div>
-    <div class="fld">
-      <label>养老模式</label>
-      <div class="chip-group" id="regMode">
-        <div class="chip-opt on" data-v="居家养老">居家养老<small>绑定社区与子女</small></div>
-        <div class="chip-opt" data-v="机构养老">机构养老<small>绑定机构与护工</small></div>
-      </div>
-    </div>
-    <div class="m-acts">
-      <button class="m-cancel" id="regCancel">取消</button>
-      <button class="m-ok" id="regSave">完成注册</button>
-    </div>
+    <div class="cam-tip">将二维码放入框内，即可自动扫描<br><b>老人设备编号：DEV-8801</b></div>
   </div>
 </div>
 
-<!-- 弹窗：选择老人（多用户演示） -->
-<div class="modal-mask" id="pickModal">
-  <div class="modal-box">
-    <h3 id="pickTitle">选择老人</h3>
-    <div class="m-sub">演示多用户：选择任意老人进入对应端</div>
-    <div id="pickList"></div>
-    <div class="m-acts">
-      <button class="m-cancel" id="pickCancel">取消</button>
-      <button class="m-ok" id="pickNew">＋ 新用户注册</button>
-    </div>
-  </div>
-</div>
+<div class="toast" id="toast"></div>
 
 <script>
   const $ = id => document.getElementById(id);
-  const PAGES = { elder:'elder.html', family:'family.html#/bind', admin:'admin.html' };
-  const ROLE_LABEL = { elder:'老人端', family:'家属端', admin:'机构端' };
   const ELDERS_KEY = 'ylh_elders_v1';
+  const BIND_KEY = 'ylh_family_bind_v1';
+  const AUTH6 = { e1:'202601', e2:'202602' };   // 与家属端 family.html 保持一致
 
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function loadJSON(key, def){
+    try{ const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? def : v; }
+    catch(e){ return def; }
+  }
   function loadElders(){
-    try{ const v = JSON.parse(localStorage.getItem(ELDERS_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+    const v = loadJSON(ELDERS_KEY, []);
+    return Array.isArray(v) ? v : [];
   }
   function saveElders(list){ localStorage.setItem(ELDERS_KEY, JSON.stringify(list)); }
 
-  /* 无档案时写入两位演示老人（居家 / 机构各一位），保证一进系统即可演示 */
+  /* ========== 演示种子数据 ========== */
   function ensureSeed(){
     if(loadElders().length) return;
     saveElders([
@@ -466,12 +582,13 @@ body{background:#F5F7FA;background-image:none}
        status:'需部分协助', mood:'平稳', alert:false, careSent:false},
     ]);
   }
-  /* 旧演示数据迁移：补全真实姓名与健康档案字段 */
+  /* 旧演示数据迁移：补全真实姓名 / 健康档案 / 真实手机号 */
   function migrateElders(){
     const list = loadElders();
     if(!list.length) return;
     const NAMES = {e1:'王建国（王爷爷）', e2:'李秀兰（李奶奶）', e3:'张卫东（张爷爷）', e4:'赵桂芳（赵奶奶）', e5:'孙德明（孙爷爷）'};
     const CARE = {e1:'二级护理', e2:'一级护理', e3:'二级护理', e4:'一级护理', e5:'二级护理'};
+    const PHONES = {e1:'13800005678', e2:'13900002211', e3:'13600003344', e4:'13500007788', e5:'13300009911'};
     let changed = false;
     list.forEach(e => {
       if(NAMES[e.id] && e.name !== NAMES[e.id] && !/（/.test(e.name || '')){ e.name = NAMES[e.id]; changed = true; }
@@ -479,153 +596,227 @@ body{background:#F5F7FA;background-image:none}
       if(!e.allergy){ e.allergy = e.id === 'e1' ? '青霉素过敏' : '无已知过敏'; changed = true; }
       if(CARE[e.id]){ if(e.careLevel !== CARE[e.id]){ e.careLevel = CARE[e.id]; changed = true; } }
       else if(!e.careLevel){ e.careLevel = (e.ability === '半失能') ? '一级护理' : '二级护理'; changed = true; }
+      if(PHONES[e.id] && (!e.phone || /\*/.test(String(e.phone)))){ e.phone = PHONES[e.id]; changed = true; }
     });
     if(changed) saveElders(list);
   }
   ensureSeed();
   migrateElders();
 
-  /* ========== 弹窗工具 ========== */
-  let regTargetRole = 'elder';
-  let pickRole = 'elder';
-  function openReg(role){
-    regTargetRole = role || 'elder';
-    $('regName').value = ''; $('regAge').value = '';
-    $('regName').classList.remove('err'); $('regAge').classList.remove('err');
-    $('regAbility').querySelectorAll('.chip-opt').forEach((c,i) => c.classList.toggle('on', i === 0));
-    $('regMode').querySelectorAll('.chip-opt').forEach((c,i) => c.classList.toggle('on', i === 0));
-    $('regModal').classList.add('show');
-    setTimeout(() => $('regName').focus(), 120);
+  /* ========== Toast ========== */
+  let toastTimer = null;
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
   }
-  function closeReg(){ $('regModal').classList.remove('show'); }
 
-  function renderPickList(role){
-    pickRole = role;
-    $('pickTitle').textContent = role === 'family' ? '选择要查看的老人' : '选择老人身份';
-    $('pickModal').classList.add('show');
-    // 加载态：骨架屏，数据就绪后替换
-    $('pickList').innerHTML = '<div class="skel" style="width:82%"></div><div class="skel" style="width:94%"></div><div class="skel" style="width:76%"></div>';
-    setTimeout(() => paintPickList(role), 600);
+  /* ========== 视图切换 ========== */
+  function showView(v){
+    document.querySelectorAll('.view').forEach(x => x.classList.remove('on'));
+    $('view' + v).classList.add('on');
+    window.scrollTo(0, 0);
   }
-  function paintPickList(role){
-    if(!$('pickModal').classList.contains('show')) return;
-    const list = loadElders();
-    $('pickList').innerHTML = list.length ? list.map(e => {
-      const home = e.living === '居家养老';
-      return `<div class="elder-opt" data-id="${e.id}">
-        <div class="ea">${esc(e.name || '老')[0]}</div>
-        <div class="eb"><b>${esc(e.name || '未命名')}</b>
-          <span>${e.age || '--'}岁 · ${esc(e.ability || '完全自理')} · ${esc(e.living || '机构养老')}</span></div>
-        <span class="tag-pill ${home ? 'home' : 'inst'}">${home ? '居家' : '机构'}</span>
-      </div>`;
-    }).join('') : '<div class="m-empty">暂无老人档案，请先注册一位老人</div>';
-    $('pickList').querySelectorAll('.elder-opt').forEach(el => el.addEventListener('click', () => {
-      const e = loadElders().find(x => x.id === el.dataset.id);
-      if(e){ closePick(); go(role, e); }
-    }));
+  document.querySelectorAll('[data-back]').forEach(b =>
+    b.addEventListener('click', () => showView(b.dataset.back.charAt(0).toUpperCase() + b.dataset.back.slice(1))));
+
+  /* ========== 路由跳转 ========== */
+  function getBinding(){
+    const b = loadJSON(BIND_KEY, null);
+    return (b && Array.isArray(b.elders) && b.elders.length) ? b : null;
   }
-  function closePick(){ $('pickModal').classList.remove('show'); }
-
-  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-
-  /* ========== 注册提交 ========== */
-  function submitReg(){
-    const name = $('regName').value.trim();
-    const age = parseInt($('regAge').value, 10);
-    let bad = false;
-    if(!name){ $('regName').classList.add('err'); bad = true; } else $('regName').classList.remove('err');
-    if(!age || age < 60 || age > 110){ $('regAge').classList.add('err'); bad = true; } else $('regAge').classList.remove('err');
-    if(bad){ if(!name) $('regName').focus(); else $('regAge').focus(); return; }
-
-    const ability = ($('regAbility').querySelector('.chip-opt.on') || {}).dataset?.v || '完全自理';
-    const mode = ($('regMode').querySelector('.chip-opt.on') || {}).dataset?.v || '居家养老';
-    const home = mode === '居家养老';
-    const list = loadElders();
-    const elder = {
-      id: 'e' + Date.now(),
-      name, age,
-      room: home ? '居家' : String(200 + list.length * 7),
-      ability, living: mode,
-      history: home ? '高血压、2型糖尿病' : '冠心病、骨质疏松',
-      allergy: '无已知过敏',
-      careLevel: ability === '半失能' ? '一级护理' : '二级护理',
-      responder: home ? '社区网格员' : '院内护士',
-      community: home ? '阳光社区' : '',
-      caregiver: home ? '社区网格员 小李' : '护工 小李',
-      family: '家属（待绑定）', phone: '',
-      hr: ability === '半失能' ? 92 : 76, bp: '128/82',
-      status: ability === '半失能' ? '需部分协助' : '良好',
-      mood: ability === '半失能' ? '平稳' : '平静',
-      alert: false, careSent: false, regTs: Date.now(),
-    };
-    list.push(elder);
-    saveElders(list);
-    closeReg();
-    go(regTargetRole, elder);
+  function navTo(page, delay){
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){ location.href = page; return; }
+    $('device').classList.add('leaving');
+    setTimeout(() => { location.href = page; }, delay || 260);
   }
+
+  /* ========== 首页：角色入口 ========== */
+  document.querySelectorAll('.role-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const role = card.dataset.role;
+      if(role === 'elder'){
+        /* 老人版：去账号化，直接进入设备端（elder.html 未绑定时会展示专属二维码） */
+        const old = loadJSON('ylh_session_v1', null);
+        if(!(old && old.role === 'elder')){
+          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
+        }
+        toast('正在进入老人设备端…');
+        navTo('elder.html', 420);
+      } else if(role === 'family'){
+        showView('Family');
+      } else {
+        showView('Org');
+      }
+    });
+  });
 
   /* ========== 会话恢复提示 ========== */
-  const session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
-  if(session && session.role){
+  (function(){
+    const session = loadJSON('ylh_session_v1', null);
+    if(!session || !session.role) return;
     const bound = session.elderId ? loadElders().find(e => e.id === session.elderId) : null;
-    const label = session.role === 'admin' ? '护士站管理员（机构端）'
+    const ROLE_LABEL = { elder:'老人端', family:'家属端', admin:'机构端' };
+    const label = session.role === 'admin'
+      ? (session.name || '机构管理员')
       : (bound ? bound.name + '（' + ROLE_LABEL[session.role] + '）' : ROLE_LABEL[session.role]);
     $('sessionText').textContent = '上次身份：' + (label || '未知');
     $('sessionTip').classList.add('show');
     $('sessionGo').addEventListener('click', () => {
-      const e = session.elderId ? loadElders().find(x => x.id === session.elderId) : null;
-      go(session.role, e);
+      localStorage.setItem('ylh_session_v1', JSON.stringify(session));
+      if(session.role === 'admin'){ location.href = 'admin.html'; return; }
+      if(session.role === 'family'){
+        navTo(getBinding() ? 'family.html#/dashboard' : 'family.html#/bind');
+        return;
+      }
+      navTo('elder.html');
     });
     $('sessionClear').addEventListener('click', () => {
       localStorage.removeItem('ylh_session_v1');
       $('sessionTip').classList.remove('show');
     });
-  }
+  })();
 
-  /* ========== 进入系统：写入会话 + 平滑过渡 ========== */
-  function go(role, elder){
-    if(!PAGES[role]) return;
-    const sess = { role, ts: Date.now() };
-    if(elder){
-      sess.elderId = elder.id;
-      sess.name = role === 'elder'
-        ? (elder.name + '（老人端）')
-        : ((elder.family && elder.family !== '家属（待绑定）' ? elder.family.replace(/（.*?）/g, '') : '家属') + '（家属端）');
-    } else {
-      sess.name = role === 'admin' ? '护士站管理员（机构端）' : ROLE_LABEL[role];
-    }
-    localStorage.setItem('ylh_session_v1', JSON.stringify(sess));
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(reduce){ location.href = PAGES[role]; return; }
-    const card = document.querySelector('.role-card[data-role="' + role + '"]');
-    if(card) card.classList.add('chosen');
-    $('device').classList.add('leaving');
-    setTimeout(() => { location.href = PAGES[role]; }, 260);
+  /* ========== 家属：模拟授权登录 → 完善身份抽屉 ========== */
+  let authMethod = 'carrier';
+  let boundElder = null;
+  function openAuthSheet(method){
+    authMethod = method;
+    boundElder = null;
+    $('authMethodTip').innerHTML = method === 'carrier'
+      ? '本机号码 <b>139****9999</b> · 中国移动'
+      : '微信用户 <b>WX-8888</b> · 授权成功';
+    $('fName').value = ''; $('fName').classList.remove('err');
+    $('fRel').value = '子女';
+    $('boundChip').classList.remove('show');
+    $('manualRow').classList.remove('show');
+    $('manualInput').value = '';
+    $('famDoneBtn').disabled = true;
+    $('sheetMask').classList.add('show');
+    setTimeout(() => $('fName').focus(), 200);
   }
-
-  /* ========== 事件绑定 ========== */
-  document.querySelectorAll('.role-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const role = card.dataset.role;
-      if(role === 'admin'){ go('admin'); return; }
-      if(!loadElders().length){ openReg(role); return; }
-      if(role === 'family'){ go('family'); return; }   // 家属端必须先完成身份绑定
-      renderPickList(role);
-    });
+  $('carrierBtn').addEventListener('click', () => {
+    toast('运营商一键登录成功（演示）');
+    setTimeout(() => openAuthSheet('carrier'), 350);
   });
-  $('regEntry').addEventListener('click', () => openReg('elder'));
-  $('regEntry').addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openReg('elder'); } });
-  $('regCancel').addEventListener('click', closeReg);
-  $('regSave').addEventListener('click', submitReg);
-  $('regModal').addEventListener('click', e => { if(e.target === $('regModal')) closeReg(); });
-  $('pickCancel').addEventListener('click', closePick);
-  $('pickModal').addEventListener('click', e => { if(e.target === $('pickModal')) closePick(); });
-  $('pickNew').addEventListener('click', () => { closePick(); openReg(pickRole); });
-  document.querySelectorAll('#regAbility .chip-opt, #regMode .chip-opt').forEach(opt => {
-    opt.addEventListener('click', () => {
-      opt.parentElement.querySelectorAll('.chip-opt').forEach(x => x.classList.remove('on'));
-      opt.classList.add('on');
-    });
+  $('wechatBtn').addEventListener('click', () => {
+    toast('微信授权成功（演示）');
+    setTimeout(() => openAuthSheet('wechat'), 350);
+  });
+  $('famUser').addEventListener('click', () => toast('《用户协议》：本演示版本仅供学习使用'));
+  $('famPrivacy').addEventListener('click', () => toast('《隐私政策》：演示数据仅存储在本机浏览器'));
+  $('sheetMask').addEventListener('click', e => { if(e.target === $('sheetMask')) $('sheetMask').classList.remove('show'); });
+
+  /* 扫码绑定：模拟相机取景 2 秒完成识别 */
+  let camTimer = null;
+  function renderMiniQR(svg){
+    let s = 8801; const n = 11;
+    const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    let rects = '';
+    for(let r = 0; r < n; r++) for(let c = 0; c < n; c++){
+      if(rnd() > 0.5) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#1F2329"/>`;
+    }
+    svg.innerHTML = rects;
+  }
+  renderMiniQR($('camQrMini'));
+  function openCamera(){
+    $('camFrame').classList.remove('ok');
+    $('camMask').classList.add('show');
+    clearTimeout(camTimer);
+    camTimer = setTimeout(() => {
+      $('camFrame').classList.add('ok');
+      boundElder = loadElders().find(x => x.id === 'e1') || loadElders()[0] || null;
+      if(boundElder){
+        const rel = $('fRel').value || '子女';
+        $('boundName').textContent = '已成功扫描并绑定：' + (boundElder.name || '王建国').replace(/（.*?）/g, '');
+        $('boundMeta').textContent = rel + ' · ' + (boundElder.age || '--') + ' 岁 · ' + (boundElder.living || '居家养老') + (boundElder.community ? '（' + boundElder.community + '）' : '');
+        $('boundChip').classList.add('show');
+      }
+      toast('✅ 已成功扫描并绑定：王建国');
+      $('famDoneBtn').disabled = !($('fName').value.trim() && boundElder);
+      setTimeout(() => $('camMask').classList.remove('show'), 850);
+    }, 2000);
+  }
+  $('scanBtn').addEventListener('click', openCamera);
+  $('rebindBtn').addEventListener('click', openCamera);
+  $('camClose').addEventListener('click', () => { $('camMask').classList.remove('show'); clearTimeout(camTimer); });
+
+  /* 手动输入授权码（兼容无相机场景） */
+  $('manualToggle').addEventListener('click', () => {
+    $('manualRow').classList.toggle('show');
+    if($('manualRow').classList.contains('show')) $('manualInput').focus();
+  });
+  function useManualCode(){
+    const code = $('manualInput').value.trim();
+    const list = loadElders();
+    const e = list.find(x => String(AUTH6[x.id] || '') === code)
+      || list.find(x => String(x.phone || '').replace(/\D/g, '') === code);
+    if(!e){ toast('授权码不正确，可尝试 202601'); return; }
+    boundElder = e;
+    $('boundName').textContent = '已成功绑定：' + (e.name || '').replace(/（.*?）/g, '');
+    $('boundMeta').textContent = ($('fRel').value || '子女') + ' · ' + (e.age || '--') + ' 岁 · ' + (e.living || '居家养老');
+    $('boundChip').classList.add('show');
+    toast('绑定成功：' + (e.name || '老人'));
+    $('famDoneBtn').disabled = !$('fName').value.trim();
+  }
+  $('manualUse').addEventListener('click', useManualCode);
+  $('manualInput').addEventListener('keydown', e => { if(e.key === 'Enter') useManualCode(); });
+
+  $('fName').addEventListener('input', () => {
+    $('fName').classList.remove('err');
+    $('famDoneBtn').disabled = !($('fName').value.trim() && boundElder);
+  });
+
+  /* 完成注册：写入绑定关系 → 家属看板 */
+  $('famDoneBtn').addEventListener('click', () => {
+    const name = $('fName').value.trim();
+    if(!name){ $('fName').classList.add('err'); setTimeout(() => $('fName').classList.remove('err'), 600); toast('请填写您的姓名'); return; }
+    if(!boundElder){ toast('请先扫码或手动输入授权码绑定老人'); return; }
+    const rel = $('fRel').value;
+    const b = getBinding() || { elders:[], activeId:null };
+    if(!b.elders.some(x => x.id === boundElder.id)) b.elders.push({ id:boundElder.id, relation:rel, ts:Date.now() });
+    b.activeId = boundElder.id; b.ts = Date.now();
+    localStorage.setItem(BIND_KEY, JSON.stringify(b));
+    /* 回写家属称呼到老人档案 */
+    const full = loadElders();
+    const idx = full.findIndex(x => x.id === boundElder.id);
+    if(idx > -1){ full[idx].family = name + '（' + rel + '）'; saveElders(full); }
+    localStorage.setItem('ylh_session_v1', JSON.stringify({
+      role:'family', elderId:boundElder.id, name:name + '（家属端）', ts:Date.now()
+    }));
+    $('sheetMask').classList.remove('show');
+    toast('注册成功，正在进入家属看板…');
+    navTo('family.html#/dashboard', 480);
+  });
+
+  /* ========== 机构：账号密码 + 面容 ID 开关 ========== */
+  const faceSwitch = $('faceSwitch');
+  let faceOn = false;
+  faceSwitch.addEventListener('click', () => {
+    faceOn = !faceOn;
+    faceSwitch.classList.toggle('on', faceOn);
+    faceSwitch.setAttribute('aria-checked', faceOn ? 'true' : 'false');
+    toast(faceOn ? '面容 ID 快捷登录已开启（演示）' : '已关闭面容 ID 快捷登录');
+  });
+  $('orgLoginBtn').addEventListener('click', () => {
+    const acc = $('orgAcc').value.trim();
+    const pwd = $('orgPwd').value;
+    let bad = false;
+    if(!acc){ $('orgAcc').classList.add('err'); bad = true; } else $('orgAcc').classList.remove('err');
+    if(!pwd){ $('orgPwd').classList.add('err'); bad = true; } else $('orgPwd').classList.remove('err');
+    if(bad){ toast('请输入账号和密码'); return; }
+    if(acc !== 'admin' || pwd !== '123456'){
+      $('orgPwd').classList.add('err');
+      setTimeout(() => $('orgPwd').classList.remove('err'), 800);
+      toast('账号或密码错误，请使用演示账号 admin / 123456');
+      return;
+    }
+    if(faceOn) toast('面容 ID 验证通过（演示）');
+    localStorage.setItem('ylh_session_v1', JSON.stringify({
+      role:'admin', name:'机构管理员（机构端）', ts:Date.now()
+    }));
+    toast('登录成功，正在进入机构管理端…');
+    navTo('admin.html', 520);
   });
 
   // 顶部状态栏时间实时刷新

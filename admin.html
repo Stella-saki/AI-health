@@ -374,6 +374,134 @@
   .inv-foot{font-size:11px;color:#8C8C8C;margin-top:3px}
   .med-cell{font-size:12px;color:#4E5969;line-height:1.5;max-width:200px}
   .med-cell b{font-size:11px;color:#8C8C8C;font-weight:600;margin-right:4px}
+
+  /* ===== 员工移动工作台（居中手机容器） ===== */
+  .staff-phone{max-width:480px;margin:0 auto;background:#F5F7FA;border:1px solid var(--line);
+    border-radius:16px;box-shadow:var(--card-shadow);overflow:hidden;min-height:560px;display:flex;flex-direction:column}
+  .sp-top{background:linear-gradient(135deg,#1677FF,#0958D9);color:#fff;padding:16px 18px 14px;display:flex;align-items:center;gap:12px}
+  .sp-ava{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+  .sp-info{flex:1;min-width:0}
+  .sp-info b{font-size:16px;font-weight:700;display:block}
+  .sp-info small{font-size:12px;opacity:.85;display:block;margin-top:2px}
+  .sp-chip{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.2);border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .sp-body{flex:1;padding:12px;overflow-y:auto}
+  .sp-title{font-size:12.5px;font-weight:700;color:var(--sub);margin:2px 2px 8px}
+  .task-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 13px;margin-bottom:10px;
+    box-shadow:0 1px 3px rgba(0,0,0,.04);animation:fadeIn .25s ease}
+  .task-card.done{opacity:.62}
+  .tk-head{display:flex;align-items:center;gap:8px}
+  .tk-lv{font-size:11px;font-weight:800;border-radius:5px;padding:2px 7px;white-space:nowrap}
+  .tk-lv.high{background:var(--danger-soft);color:var(--danger);border:1px solid #FFCCC7}
+  .tk-lv.normal{background:var(--warn-soft);color:var(--warn);border:1px solid #FFD591}
+  .tk-type{font-size:13.5px;font-weight:700;color:#1F2329}
+  .tk-time{margin-left:auto;font-size:11px;color:var(--sub);flex-shrink:0}
+  .tk-elder{font-size:12.5px;color:#4E5969;margin-top:6px}
+  .tk-text{font-size:12px;color:var(--sub);margin-top:3px;line-height:1.55}
+  .tk-acts{display:flex;gap:8px;margin-top:10px}
+  .tk-btn{flex:1;height:36px;border-radius:8px;border:none;font-size:13px;font-weight:700;transition:.15s}
+  .tk-btn.primary{background:var(--blue);color:#fff}
+  .tk-btn.primary:hover{background:var(--blue-d)}
+  .tk-btn.primary:disabled{background:#91CAFF;color:#fff;cursor:not-allowed}
+  .tk-btn.ghost{background:#F2F3F5;color:#4E5969}
+  .tk-btn.ok{background:var(--ok-soft);color:var(--ok);border:1px solid #B7EB8F;cursor:default}
+  .tk-note{font-size:11.5px;color:var(--ok);font-weight:700;margin-top:8px}
+  .sp-empty{text-align:center;color:var(--sub);font-size:12.5px;padding:44px 16px;line-height:1.8}
+  .dt-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .dt-back{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#4E5969;font-size:15px}
+  .dt-back:hover{border-color:#91CAFF;color:var(--blue)}
+  .dt-head b{font-size:15px}
+  .dt-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin-bottom:10px}
+  .dt-row{display:flex;font-size:12.5px;padding:9px 0;border-bottom:1px dashed #F0F0F0}
+  .dt-row:last-child{border-bottom:none}
+  .dt-row .k{width:76px;color:var(--sub);flex-shrink:0}
+  .dt-row .v{flex:1;color:#1F2329;font-weight:600;line-height:1.5}
+  .voice-mask{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.45);padding:24px}
+  .voice-mask.show{display:flex;animation:fadeIn .2s ease}
+  .voice-box{width:100%;max-width:320px;background:#fff;border-radius:14px;padding:22px 20px 16px;text-align:center}
+  .voice-box h3{font-size:15.5px;font-weight:700}
+  .voice-box .v-sub{font-size:12px;color:var(--sub);margin:6px 0 16px;line-height:1.6}
+  .mic-btn{width:74px;height:74px;border-radius:50%;border:none;background:var(--blue-soft);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;margin:0 auto;transition:.2s;cursor:pointer}
+  .mic-btn svg{width:30px;height:30px}
+  .mic-btn:hover{background:#D8EBFF}
+  .mic-btn.rec{background:var(--danger-soft);color:var(--danger);animation:micPulse 1.1s infinite}
+  @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(226,58,46,.35)}55%{box-shadow:0 0 0 16px rgba(226,58,46,0)}}
+  .v-status{font-size:12.5px;color:#4E5969;margin:12px 0 16px;font-weight:600;line-height:1.55}
+  .v-acts{display:flex;gap:10px}
+  .v-acts button{flex:1;height:40px;border-radius:9px;border:none;font-size:13.5px;font-weight:600;cursor:pointer}
+  .v-cancel{background:#F2F3F5;color:#4E5969}
+  .v-ok{background:var(--blue);color:#fff}
+  .v-ok:disabled{background:#B9D4FF;cursor:not-allowed}
+
+  /* ===== AI 今日简报抽屉（公开透明分发） ===== */
+  .card-btns{display:flex;gap:8px;margin-top:12px}
+  .card-btns .care-btn{margin-top:0;flex:1}
+  .care-btn.brief{background:#fff;color:var(--blue);border:1px solid #91CAFF}
+  .care-btn.brief:hover{background:#F0F7FF}
+  .drawer-mask{position:fixed;inset:0;z-index:110;background:rgba(11,15,20,.45);
+    opacity:0;pointer-events:none;transition:opacity .25s}
+  .drawer-mask.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:470px;max-width:94vw;background:#fff;
+    box-shadow:-12px 0 40px rgba(0,0,0,.16);transform:translateX(100%);
+    transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;z-index:111}
+  .drawer-mask.show .drawer{transform:none}
+  .dw-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .dw-head .e-ava{width:44px;height:44px}
+  .dw-head .h-body{flex:1;min-width:0}
+  .dw-head .h-body b{font-size:16px}
+  .dw-head .h-body small{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+  .dw-close{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;color:#4E5969;font-size:15px}
+  .dw-body{flex:1;overflow-y:auto;padding:18px 20px}
+  .dw-gen{width:100%;height:44px;border:none;border-radius:9px;background:var(--blue);color:#fff;
+    font-size:14.5px;font-weight:700;cursor:pointer}
+  .dw-gen:hover{background:var(--blue-d)}
+  .dw-gen:disabled{background:#B9D4FF;cursor:not-allowed}
+  .dw-gen.regenerate{background:#fff;color:var(--blue);border:1px solid #91CAFF}
+  .dw-loading{display:none;padding:26px 4px;text-align:center}
+  .dw-loading.show{display:block}
+  .dw-loading .ai-dots{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+  .dw-loading .ai-dots i{width:8px;height:8px;border-radius:50%;background:var(--blue);animation:aiDot 1s infinite}
+  .dw-loading .ai-dots i:nth-child(2){animation-delay:.18s}
+  .dw-loading .ai-dots i:nth-child(3){animation-delay:.36s}
+  @keyframes aiDot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
+  .dw-loading .lg-title{font-size:13.5px;font-weight:700;color:#4E5969;margin-bottom:14px}
+  .sk-line{height:12px;border-radius:6px;margin:9px auto;max-width:360px;
+    background:linear-gradient(90deg,#EEF0F3 25%,#F6F7F9 37%,#EEF0F3 63%);
+    background-size:400% 100%;animation:skMove 1.4s infinite}
+  @keyframes skMove{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  .dw-tabs{display:none;gap:8px;margin:16px 0 12px}
+  .dw-tabs.show{display:flex}
+  .dw-tab{flex:1;height:40px;border-radius:9px;border:1px solid var(--line);background:#fff;color:#4E5969;
+    font-size:13px;font-weight:600;cursor:pointer}
+  .dw-tab.on{background:var(--blue-soft);border-color:#91CAFF;color:var(--blue-d)}
+  .dw-tab.family.on{background:#E8F7EE;border-color:#8FE0B0;color:#0E7A3C}
+  .report{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .report .rp-head{padding:12px 16px;background:#FAFBFC;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:8px}
+  .report .rp-head b{font-size:13.5px;flex:1}
+  .report .rp-head .rchip{font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px}
+  .report .rp-head .rchip.g{background:#E8F7EE;color:#0E7A3C}
+  .report .rp-head .rchip.b{background:var(--blue-soft);color:var(--blue-d)}
+  .rp-para{padding:12px 16px 4px;font-size:13.5px;line-height:1.9;color:#333}
+  .rp-para p{margin-bottom:10px}
+  .report .rp-note-wrap{padding:0 16px 14px}
+  .rp-note{background:#FFF9EE;border:1px dashed #F3DDBB;border-radius:9px;
+    padding:9px 12px;font-size:12.5px;color:#8C6B3F;font-weight:600;line-height:1.6}
+  .report .rp-body{padding:6px 16px 10px}
+  .rp-row{display:flex;padding:10px 0;border-bottom:1px dashed #F0F0F0;font-size:13px;line-height:1.7}
+  .rp-row:last-child{border-bottom:none}
+  .rp-row .k{width:92px;flex-shrink:0;color:var(--sub);font-weight:600;font-size:12px}
+  .rp-row .v{flex:1;color:#1F2329}
+  .dw-acts{display:flex;gap:10px;margin-top:16px}
+  .dw-acts button{flex:1;height:42px;border-radius:9px;border:none;font-size:13.5px;font-weight:700;cursor:pointer}
+  .dw-acts .to-wx{background:#07C160;color:#fff}
+  .dw-acts .to-wx:hover{background:#06AD56}
+  .dw-acts .to-wx:disabled{background:#9EE6BC;cursor:not-allowed}
+  .dw-acts .to-doc{background:#fff;color:var(--blue);border:1px solid #91CAFF}
+  .dw-acts .to-doc:disabled{color:#B4BBC6;border-color:var(--line);cursor:not-allowed}
+  .dw-meta{font-size:11px;color:var(--sub);margin-top:10px;text-align:center;line-height:1.6}
 </style>
 </head>
 <body>
@@ -432,6 +560,11 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       <span class="mi-label">工单池</span>
       <span class="badge" id="orderBadge">0</span>
+    </div>
+    <div class="menu-item" data-page="staff" title="员工移动工作台">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="10" y1="19" x2="14" y2="19"/></svg>
+      <span class="mi-label">员工工作台</span>
+      <span class="badge" id="staffBadge">0</span>
     </div>
     <div class="menu-item" data-page="brief" title="AI 每日简报">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/><path d="M8 9h2"/></svg>
@@ -572,7 +705,54 @@
       <div class="brief-hist-title">历史简报</div>
       <div id="briefHistory"></div>
     </section>
+
+    <!-- 员工移动工作台：护工/社区网格员的手机端任务视图 -->
+    <section class="page" id="page-staff">
+      <div class="page-head">
+        <h2>员工移动工作台</h2>
+        <span class="sub">护工 / 社区网格员的手机端视图，与大屏报警中心、工单池实时联动</span>
+      </div>
+      <div class="staff-phone">
+        <div class="sp-top">
+          <div class="sp-ava">张</div>
+          <div class="sp-info"><b>张护工 · 社区网格员</b><small>阳光社区服务站 · 工号 YG-026</small></div>
+          <span class="sp-chip">今日已服务 <span id="staffServed">3</span> 单</span>
+        </div>
+        <div class="sp-body">
+          <!-- 待办列表视图 -->
+          <div id="staffListWrap">
+            <div class="sp-title">待办任务（<span id="staffPending">0</span>）</div>
+            <div id="staffList"></div>
+          </div>
+          <!-- 任务详情视图 -->
+          <div id="staffDetailWrap" hidden>
+            <div class="dt-head"><button class="dt-back" id="dtBack" type="button">←</button><b>任务详情</b></div>
+            <div class="dt-card" id="dtInfo"></div>
+            <div class="dt-card">
+              <div class="dt-row"><span class="k">服务要求</span><span class="v">进门先问候并说明来意；完成后录制语音报告同步机构与家属。</span></div>
+            </div>
+            <button class="tk-btn primary" id="dtVoiceBtn" type="button" style="width:100%;height:44px">确认完成并上传语音报告</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- 弹窗：语音报告录制（员工工作台） -->
+  <div class="voice-mask" id="voiceMask">
+    <div class="voice-box">
+      <h3>上传语音报告</h3>
+      <p class="v-sub">简短描述服务过程与老人状态，<br>完成后同步至机构大屏与家属端</p>
+      <button class="mic-btn" id="micBtn" type="button" aria-label="开始录音">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      </button>
+      <div class="v-status" id="voiceStatus">点击麦克风开始录音</div>
+      <div class="v-acts">
+        <button class="v-cancel" id="voiceCancel" type="button">取消</button>
+        <button class="v-ok" id="voiceDone" type="button" disabled>上传报告</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 弹窗：新增老人账号 -->
   <div class="modal" id="addElderModal">
@@ -656,7 +836,47 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- AI 今日简报抽屉：生成 → 双视角报告 → 公开透明分发 -->
+<div class="drawer-mask" id="briefDrawer">
+  <aside class="drawer" role="dialog" aria-modal="true">
+    <div class="dw-head">
+      <div class="e-ava" id="dwAva">王</div>
+      <div class="h-body"><b id="dwName">--</b><small id="dwMeta">--</small></div>
+      <button class="dw-close" id="dwClose" type="button">✕</button>
+    </div>
+    <div class="dw-body">
+      <button class="dw-gen" id="dwGenBtn" type="button">✨ AI 生成今日简报</button>
+      <div class="dw-loading" id="dwLoading">
+        <div class="ai-dots"><i></i><i></i><i></i></div>
+        <div class="lg-title">AI 正在汇总今日体征、饮食与活动记录…</div>
+        <div class="sk-line" style="width:92%"></div>
+        <div class="sk-line" style="width:78%"></div>
+        <div class="sk-line" style="width:86%"></div>
+        <div class="sk-line" style="width:64%"></div>
+      </div>
+      <div class="dw-tabs" id="dwTabs">
+        <button class="dw-tab family on" data-btab="family" type="button">家属版（温和关怀）</button>
+        <button class="dw-tab doctor" data-btab="doctor" type="button">医生版（精准辅助）</button>
+      </div>
+      <div id="dwReportFamily" class="report" hidden>
+        <div class="rp-head"><b id="dwFamTitle">家属版简报</b><span class="rchip g">温和关怀</span></div>
+        <div class="rp-para" id="dwFamBody"></div>
+        <div class="rp-note-wrap"><div class="rp-note" id="dwFamNote"></div></div>
+      </div>
+      <div id="dwReportDoctor" class="report" hidden>
+        <div class="rp-head"><b id="dwDocTitle">医生版简报</b><span class="rchip b">精准辅助</span></div>
+        <div class="rp-body" id="dwDocBody"></div>
+      </div>
+      <div class="dw-acts">
+        <button class="to-wx" id="dwToWx" type="button" disabled>同步至家属微信</button>
+        <button class="to-doc" id="dwToDoc" type="button" disabled>发送至医生工作站</button>
+      </div>
+      <div class="dw-meta">家属经微信服务号接收简报，医生在工作站审阅完整体征与建议</div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <!-- Socket.IO 客户端：CDN 优先，失败自动改从自建服务器加载 -->
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
@@ -713,11 +933,11 @@
       : { text:'院内护士', advice:'请立即通知院内护士前往查看' };
   }
   const SEED_ELDER = [
-    {id:'e1', name:'王建国（王爷爷）', room:'301', age:82, ability:'完全自理', history:'高血压、2型糖尿病', allergy:'青霉素过敏', careLevel:'二级护理', community:'阳光社区', family:'王小某（儿子）', phone:'138****5678', hr:115, bp:'138/86', status:'心率异常', mood:'焦躁不安', alert:true,  careSent:false, living:'居家养老', responder:'社区网格员'},
-    {id:'e2', name:'李秀兰（李奶奶）', room:'203', age:79, ability:'半失能', history:'冠心病、骨质疏松', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'李小红（女儿）', phone:'139****2211', hr:78,  bp:'128/82', status:'良好',     mood:'心情不错', alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
-    {id:'e3', name:'张卫东（张爷爷）', room:'105', age:85, ability:'完全自理', history:'慢性支气管炎', allergy:'磺胺类过敏', careLevel:'二级护理', community:'', family:'张小强（儿子）', phone:'136****3344', hr:84,  bp:'132/84', status:'午休中',   mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
-    {id:'e4', name:'赵桂芳（赵奶奶）', room:'208', age:81, ability:'半失能', history:'2型糖尿病、白内障术后', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'赵小梅（女儿）', phone:'135****7788', hr:76,  bp:'126/80', status:'良好',     mood:'平静',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
-    {id:'e5', name:'孙德明（孙爷爷）', room:'112', age:80, ability:'完全自理', history:'高血压、高血脂', allergy:'无已知过敏', careLevel:'二级护理', community:'', family:'孙小刚（儿子）', phone:'133****9911', hr:92,  bp:'140/90', status:'偏高关注', mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
+    {id:'e1', name:'王建国（王爷爷）', room:'301', age:82, ability:'完全自理', history:'高血压、2型糖尿病', allergy:'青霉素过敏', careLevel:'二级护理', community:'阳光社区', family:'王小某（儿子）', phone:'13800005678', hr:115, bp:'138/86', status:'心率异常', mood:'焦躁不安', alert:true,  careSent:false, living:'居家养老', responder:'社区网格员'},
+    {id:'e2', name:'李秀兰（李奶奶）', room:'203', age:79, ability:'半失能', history:'冠心病、骨质疏松', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'李小红（女儿）', phone:'13900002211', hr:78,  bp:'128/82', status:'良好',     mood:'心情不错', alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
+    {id:'e3', name:'张卫东（张爷爷）', room:'105', age:85, ability:'完全自理', history:'慢性支气管炎', allergy:'磺胺类过敏', careLevel:'二级护理', community:'', family:'张小强（儿子）', phone:'13600003344', hr:84,  bp:'132/84', status:'午休中',   mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
+    {id:'e4', name:'赵桂芳（赵奶奶）', room:'208', age:81, ability:'半失能', history:'2型糖尿病、白内障术后', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'赵小梅（女儿）', phone:'13500007788', hr:76,  bp:'126/80', status:'良好',     mood:'平静',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
+    {id:'e5', name:'孙德明（孙爷爷）', room:'112', age:80, ability:'完全自理', history:'高血压、高血脂', allergy:'无已知过敏', careLevel:'二级护理', community:'', family:'孙小刚（儿子）', phone:'13300009911', hr:92,  bp:'140/90', status:'偏高关注', mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
   ];
   const SEED_BIND = [
     {id:'b1', elder:'王建国（王爷爷）', family:'王小某', rel:'儿子', phone:'138****5678', status:'已授权'},
@@ -736,6 +956,7 @@
   /* 数据迁移：补全真实姓名 / 健康档案字段 / 居住状态 */
   const REAL_NAMES = {e1:'王建国（王爷爷）', e2:'李秀兰（李奶奶）', e3:'张卫东（张爷爷）', e4:'赵桂芳（赵奶奶）', e5:'孙德明（孙爷爷）'};
   const CARE_LEVELS = {e1:'二级护理', e2:'一级护理', e3:'二级护理', e4:'一级护理', e5:'二级护理'};
+  const REAL_PHONES = {e1:'13800005678', e2:'13900002211', e3:'13600003344', e4:'13500007788', e5:'13300009911'};
   state.elders = (state.elders || []).map(e => {
     const base = Object.assign({ability:'完全自理', living:'机构养老', responder:'院内护士'}, e);
     if(base.living === '院内照护') base.living = '机构养老';   // 旧值归一
@@ -744,6 +965,8 @@
     if(!base.allergy) base.allergy = (base.id === 'e1') ? '青霉素过敏' : '无已知过敏';
     base.careLevel = CARE_LEVELS[base.id] || base.careLevel || ((base.ability === '半失能') ? '一级护理' : '二级护理');
     if(base.id === 'e1'){ base.living = '居家养老'; base.responder = '社区网格员'; }  // 演示强制：王建国 = 居家
+    /* 旧演示数据曾把手机号存成掩码（138****5678），纠正为真实号码以便手机号登录 */
+    if(REAL_PHONES[base.id] && (!base.phone || /\*/.test(String(base.phone)))) base.phone = REAL_PHONES[base.id];
     return base;
   });
   saveElders();
@@ -786,14 +1009,18 @@
           <div class="v-box"><div class="k">今日情绪</div><div class="v" style="font-size:14px">${esc(e.mood)}</div></div>
         </div>
         ${e.alert
-          ? `<div class="alert-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>模拟手表报警：心率持续偏高</div>
-             <button class="care-btn" data-care="${e.id}">一键下发语音关怀</button>`
+          ? `<div class="alert-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>模拟手表报警：心率持续偏高</div>`
           : (e.careSent
              ? `<div class="alert-banner calm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>心率已回落 · 语音关怀生效中</div>`
              : `<div class="alert-banner calm" style="background:#EDF2F7;color:var(--sub)">${esc(e.name)}今日体征平稳 · 持续监测中</div>`)}
+        <div class="card-btns">
+          ${e.alert ? `<button class="care-btn" data-care="${e.id}">一键下发语音关怀</button>` : ''}
+          <button class="care-btn brief" data-brief="${e.id}">✨ AI 今日简报</button>
+        </div>
         <button class="detail-btn" data-detail="${e.id}">查看健康详情 →</button>
       </div>`).join('');
     document.querySelectorAll('[data-care]').forEach(b => b.addEventListener('click', () => pushCare(b.dataset.care)));
+    document.querySelectorAll('[data-brief]').forEach(b => b.addEventListener('click', () => openBriefDrawer(b.dataset.brief)));
     document.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.detail)));
     renderStats();
   }
@@ -945,13 +1172,14 @@
         <td class="advice-cell"><b>${adv.text}</b><br><span>${adv.advice}</span></td>
         <td>${esc(ev.text || '（未附文字）')}</td>
         <td><span class="status-chip ${acked ? 'ok' : 'bad'}">${acked ? '已处理' : '未处理'}</span></td>
-        <td>${acked ? '' : `<button class="sm-btn primary" data-ack="${ev.id}">标记已处理</button>`}</td>
+        <td>${acked ? '' : `<button class="sm-btn primary" data-dispatch="${ev.id}" style="margin-right:6px">派单</button><button class="sm-btn" data-ack="${ev.id}">标记已处理</button>`}</td>
       </tr>`;}).join('')
       : `<tr class="empty-row"><td colspan="9">${emptyHTML('暂无报警记录', '老人端 SOS / 语音呼救会实时推送到这里')}</td></tr>`);
     document.querySelectorAll('[data-ack]').forEach(btn => btn.addEventListener('click', () => {
       state.ack[btn.dataset.ack] = true; saveAck(); renderAlarms(); renderAlarmBadge();
       toast('已标记为已处理，并通知发起人（模拟）');
     }));
+    document.querySelectorAll('[data-dispatch]').forEach(btn => btn.addEventListener('click', () => dispatchAlarm(btn.dataset.dispatch)));
     renderAlarmBadge();
   }
   function renderAlarmBadge(){
@@ -1101,6 +1329,352 @@
     }));
   }
 
+  /* ===== 员工移动工作台：护工/网格员任务闭环（ylh_tasks_v1 单一状态源） ===== */
+  const TASKS_KEY = 'ylh_tasks_v1';
+  const STAFF_NAME = '张护工';
+  let curTaskId = null;
+  function loadTasks(){ return load(TASKS_KEY, []); }
+  function saveTasks(l){ localStorage.setItem(TASKS_KEY, JSON.stringify(l)); }
+  function hhmm(ts){ const d = new Date(ts); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+
+  /* 演示种子：未处理 SOS 报警 + 待办任务（报警中心 ⇄ 工作台联动）；已有人工报警时直接挂到最新未处理报警上 */
+    (function seedStaffDemo(){
+    const emgs = load('ylh_emergency_v1', []);
+    let tasks = loadTasks();
+    const repairSeedAlarm = () => {
+      /* 兼容旧数据：t-seed-sos 已存在但引用的报警记录缺失时，补一条对应报警 */
+      if(tasks.some(t => t.id === 't-seed-sos') && !emgs.some(x => x.id === 'emg-seed-1')){
+        const ts = Date.now() - 12*60000, d = new Date(ts);
+        emgs.unshift({ id:'emg-seed-1', ts, time:p2(d.getHours()) + ':' + p2(d.getMinutes()),
+          code:'SOS-8842', source:'button', elderId:'e1', elderName:'王建国（王爷爷）',
+          living:'居家养老', text:'按下床头 SOS 紧急呼叫按钮', hr:115 });
+        localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgs));
+      }
+    };
+    if(!tasks.length){
+      const unacked = emgs.find(ev => !state.ack[ev.id]);
+      let sosTask;
+      if(unacked){
+        sosTask = { id:'t-seed-sos', level:'high', tag:'紧急', elderId:unacked.elderId || 'e1',
+          elderName:unacked.elderName || '王建国（王爷爷）', living:unacked.living || '居家养老',
+          type:'SOS 紧急呼叫', text:unacked.text || '触发 SOS 报警，需立即上门查看老人情况',
+          status:'pending', alarmId:unacked.id, ts:unacked.ts || Date.now()-4*60000, src:'sos' };
+      } else {
+        const ts = Date.now() - 12*60000, d = new Date(ts);
+        emgs.unshift({ id:'emg-seed-1', ts, time:p2(d.getHours()) + ':' + p2(d.getMinutes()),
+          code:'SOS-8842', source:'button', elderId:'e1', elderName:'王建国（王爷爷）',
+          living:'居家养老', text:'按下床头 SOS 紧急呼叫按钮', hr:115 });
+        localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgs));
+        sosTask = { id:'t-seed-sos', level:'high', tag:'紧急', elderId:'e1', elderName:'王建国（王爷爷）', living:'居家养老',
+          type:'SOS 紧急呼叫', text:'触发 SOS 报警，需立即上门查看老人情况', status:'pending',
+          alarmId:'emg-seed-1', ts:Date.now()-4*60000, src:'sos' };
+      }
+      tasks = [sosTask, { id:'t-seed-clean', level:'normal', tag:'普通', elderId:'e2', elderName:'李秀兰（李奶奶）', living:'机构养老',
+        place:'203 室', type:'保洁服务', text:'预约打扫卫生（房间保洁 + 阳台清理）', status:'pending',
+        ts:Date.now()-30*60000, src:'booking' }];
+      saveTasks(tasks);
+    } else {
+      repairSeedAlarm();
+    }
+  })();
+
+  function staffServedCount(){ return 3 + loadTasks().filter(t => t.status === 'done').length; }
+  function renderStaffBadge(){
+    const n = loadTasks().filter(t => t.status !== 'done').length;
+    const b = $('staffBadge');
+    if(b){ b.textContent = n; b.classList.toggle('show', n > 0); }
+  }
+  function renderStaffView(){
+    renderStaffBadge();
+    if(!$('staffList')) return;
+    $('staffServed').textContent = staffServedCount();
+    if($('staffDetailWrap') && !$('staffDetailWrap').hidden) return;   // 详情视图打开时不重绘列表
+    const list = loadTasks().slice().sort((a,b) => b.ts - a.ts);
+    $('staffPending').textContent = list.filter(t => t.status !== 'done').length;
+    $('staffList').innerHTML = list.length ? list.map(t => {
+      const high = t.level === 'high';
+      let acts = '';
+      if(t.status === 'pending'){
+        acts = high
+          ? `<button class="tk-btn primary" data-accept-sos="${t.id}">一键接单并呼叫</button>`
+          : `<button class="tk-btn primary" data-accept-book="${t.id}">接单</button>`;
+      } else if(t.status === 'processing'){
+        acts = t.readyFinish
+          ? `<button class="tk-btn primary" data-finish-sos="${t.id}">完成处理</button>`
+          : `<button class="tk-btn primary" disabled>处理中...</button>`;
+      } else if(t.status === 'accepted'){
+        acts = `<button class="tk-btn ghost" data-open-task="${t.id}">进入任务详情</button>`;
+      } else {
+        acts = `<button class="tk-btn ok" disabled>已完成</button>`;
+      }
+      const st = t.status === 'done' ? '已完成' : (t.status === 'processing' ? '处理中' : (t.status === 'accepted' ? '已接单' : '待接单'));
+      const stColor = t.status === 'done' ? 'var(--ok)' : 'var(--warn)';
+      return `<div class="task-card ${t.status === 'done' ? 'done' : ''}">
+        <div class="tk-head">
+          <span class="tk-lv ${high ? 'high' : 'normal'}">[${high ? '🔴 紧急' : '🟡 普通'}] ${esc(t.tag || '')}</span>
+          <span class="tk-type">${esc(t.type)}</span>
+          <span class="tk-time">${hhmm(t.ts)}</span>
+        </div>
+        <div class="tk-elder">${esc(t.elderName)}（${esc((t.living || '').replace('养老', ''))}）· <span style="color:${stColor}">${st}</span></div>
+        <div class="tk-text">${esc(t.text)}</div>
+        ${t.status === 'processing' ? '<div class="tk-note">📞 已通知老人，正在赶往现场</div>' : ''}
+        ${t.status === 'done' && t.voice ? '<div class="tk-note">🎙 语音报告已上传（同步机构与家属）</div>' : ''}
+        ${t.status === 'done' && t.alarmId ? '<div class="tk-note">🔗 大屏报警状态已同步为「已处理」</div>' : ''}
+        <div class="tk-acts">${acts}</div>
+      </div>`;
+    }).join('')
+    : '<div class="sp-empty">太棒了，所有任务都已完成<br>大屏「报警中心」点击派单后，任务会实时出现在这里</div>';
+    bindStaffActions();
+  }
+  function bindStaffActions(){
+    document.querySelectorAll('[data-accept-sos]').forEach(b => b.addEventListener('click', () => acceptSos(b.dataset.acceptSos)));
+    document.querySelectorAll('[data-accept-book]').forEach(b => b.addEventListener('click', () => acceptBooking(b.dataset.acceptBook)));
+    document.querySelectorAll('[data-finish-sos]').forEach(b => b.addEventListener('click', () => finishSos(b.dataset.finishSos)));
+    document.querySelectorAll('[data-open-task]').forEach(b => b.addEventListener('click', () => showTaskDetail(b.dataset.openTask)));
+  }
+  /* SOS：一键接单并呼叫 → 处理中... → 已通知老人 → 完成处理 */
+  function acceptSos(id){
+    const list = loadTasks(); const t = list.find(x => x.id === id);
+    if(!t || t.status !== 'pending') return;
+    t.status = 'processing'; t.readyFinish = false; t.acceptTs = Date.now();
+    saveTasks(list); renderStaffView();
+    toast('已通知老人，正在呼叫 ' + STAFF_NAME.split('')[0] + '护工赶往现场');
+    setTimeout(() => {
+      const cur = loadTasks().find(x => x.id === id);
+      if(cur && cur.status === 'processing'){
+        const list = loadTasks();
+        const t2 = list.find(x => x.id === id);
+        if(t2){ t2.readyFinish = true; saveTasks(list); renderStaffView(); }
+      }
+    }, 1400);
+  }
+  /* SOS 完成处理：同步大屏报警状态为「已处理」 */
+  function finishSos(id){
+    const list = loadTasks(); const t = list.find(x => x.id === id);
+    if(!t || t.status === 'done') return;
+    t.status = 'done'; t.doneTs = Date.now();
+    if(t.alarmId && !state.ack[t.alarmId]){
+      state.ack[t.alarmId] = true; saveAck(); renderAlarms(); renderAlarmBadge();
+    }
+    saveTasks(list); renderStaffView();
+    toast('任务已完成，大屏报警状态已更新为「已处理」');
+  }
+  /* 常规工单：接单 → 任务详情 → 语音报告完成 */
+  function acceptBooking(id){
+    const list = loadTasks(); const t = list.find(x => x.id === id);
+    if(!t || t.status !== 'pending') return;
+    t.status = 'accepted'; t.acceptTs = Date.now();
+    saveTasks(list); renderStaffView();
+    showTaskDetail(id);
+    toast('已接单，请按预约时间上门服务');
+  }
+  function showTaskDetail(id){
+    const t = loadTasks().find(x => x.id === id);
+    if(!t) return;
+    curTaskId = id;
+    $('staffListWrap').hidden = true; $('staffDetailWrap').hidden = false;
+    $('dtInfo').innerHTML = `
+      <div class="dt-row"><span class="k">老人</span><span class="v">${esc(t.elderName)}</span></div>
+      <div class="dt-row"><span class="k">居住/位置</span><span class="v">${esc(t.living || '—')}${t.place ? ' · ' + esc(t.place) : ''}</span></div>
+      <div class="dt-row"><span class="k">服务类型</span><span class="v">${esc(t.type)}</span></div>
+      <div class="dt-row"><span class="k">预约时间</span><span class="v">今天 ${hhmm(t.ts)}</span></div>
+      <div class="dt-row"><span class="k">任务描述</span><span class="v">${esc(t.text)}</span></div>`;
+    $('staffDetailWrap').scrollTop = 0;
+  }
+  function backToStaffList(){
+    $('staffDetailWrap').hidden = true; $('staffListWrap').hidden = false;
+    curTaskId = null; renderStaffView();
+  }
+  $('dtBack').addEventListener('click', backToStaffList);
+
+  /* ===== 语音报告：麦克风模拟录音 → 上传完成 ===== */
+  let recTimer = null, recSec = 0;
+  function resetVoice(){
+    clearInterval(recTimer); recSec = 0;
+    $('micBtn').classList.remove('rec');
+    $('voiceStatus').textContent = '点击麦克风开始录音';
+    $('voiceDone').disabled = true;
+  }
+  $('dtVoiceBtn').addEventListener('click', () => {
+    if(!curTaskId) return;
+    resetVoice();
+    $('voiceMask').classList.add('show');
+  });
+  $('micBtn').addEventListener('click', () => {
+    if($('micBtn').classList.contains('rec')){ stopRec(); return; }
+    $('micBtn').classList.add('rec'); recSec = 0;
+    $('voiceStatus').textContent = '录音中 0s…（再次点击停止）';
+    clearInterval(recTimer);
+    recTimer = setInterval(() => {
+      recSec++;
+      $('voiceStatus').textContent = '录音中 ' + recSec + 's…';
+      if(recSec >= 3) stopRec();
+    }, 1000);
+  });
+  function stopRec(){
+    clearInterval(recTimer);
+    $('micBtn').classList.remove('rec');
+    $('voiceStatus').textContent = '已录制 ' + recSec + 's 语音（演示）：「服务已完成，老人状态良好。」';
+    $('voiceDone').disabled = false;
+  }
+  $('voiceCancel').addEventListener('click', () => { $('voiceMask').classList.remove('show'); resetVoice(); });
+  $('voiceMask').addEventListener('click', e => { if(e.target === $('voiceMask')){ $('voiceMask').classList.remove('show'); resetVoice(); } });
+  $('voiceDone').addEventListener('click', () => {
+    const list = loadTasks(); const t = list.find(x => x.id === curTaskId);
+    if(t && t.status !== 'done'){
+      t.status = 'done'; t.voice = '已录制 ' + recSec + 's 语音报告'; t.doneTs = Date.now();
+      /* 写入护理记录：简报统计与家属端可见 */
+      const nursing = load(NURSING_KEY, []);
+      nursing.unshift({ ts: Date.now(), elderId: t.elderId, elderName: t.elderName, text: t.type + '已完成（附语音报告）' });
+      localStorage.setItem(NURSING_KEY, JSON.stringify(nursing.slice(0, 30)));
+      saveTasks(list);
+    }
+    $('voiceMask').classList.remove('show'); resetVoice();
+    backToStaffList();
+    toast('任务完成，语音报告已上传并同步大屏');
+  });
+
+  /* 大屏报警中心【派单】：把报警推送到员工工作台待办列表 */
+  function dispatchAlarm(alarmId){
+    const ev = load('ylh_emergency_v1', []).find(x => x.id === alarmId);
+    if(!ev) return;
+    const tasks = loadTasks();
+    if(tasks.some(t => t.alarmId === alarmId && t.status !== 'done')){
+      toast('该报警已在工作台待办中，等待员工处理');
+      return;
+    }
+    tasks.push({
+      id: 't' + Date.now(), level: 'high', tag: '紧急',
+      elderId: ev.elderId || '', elderName: ev.elderName || '老人',
+      living: ev.living || '居家养老', place: ev.living === '居家养老' ? '老人家中' : '',
+      type: TYPE_LABEL[ev.source] || 'SOS 紧急呼叫',
+      text: ev.text || '触发 SOS 报警，需立即上门查看老人情况',
+      status: 'pending', alarmId, ts: Date.now(), src: 'sos',
+    });
+    saveTasks(tasks);
+    renderStaffView();
+    toast('已派单给 ' + STAFF_NAME + '，员工工作台已收到任务');
+  }
+
+  /* ===== AI 今日简报抽屉：生成 → 双视角报告 → 公开透明分发 ===== */
+  let curBriefElder = null, curBriefReport = null;
+  function nowHM2(){ const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function openBriefDrawer(id){
+    const e = state.elders.find(x => x.id === id); if(!e) return;
+    curBriefElder = e; curBriefReport = null;
+    $('dwAva').textContent = (e.name || '老')[0];
+    $('dwName').textContent = e.name;
+    $('dwMeta').textContent = (e.living === '居家养老'
+        ? (e.community || '居家') + ' · 居家养老'
+        : (e.room || '--') + ' 室 · 机构养老')
+      + ' · ' + e.age + ' 岁 · ' + (e.careLevel || '二级护理');
+    $('dwGenBtn').textContent = '✨ AI 生成今日简报';
+    $('dwGenBtn').disabled = false;
+    $('dwGenBtn').classList.remove('regenerate');
+    $('dwLoading').classList.remove('show');
+    $('dwTabs').classList.remove('show');
+    $('dwReportFamily').hidden = true;
+    $('dwReportDoctor').hidden = true;
+    $('dwToWx').disabled = true; $('dwToDoc').disabled = true;
+    /* 默认选中家属版 Tab */
+    document.querySelectorAll('.dw-tab').forEach(x => x.classList.toggle('on', x.dataset.btab === 'family'));
+    $('briefDrawer').classList.add('show');
+  }
+  function closeBriefDrawer(){ $('briefDrawer').classList.remove('show'); }
+  $('dwClose').addEventListener('click', closeBriefDrawer);
+  $('briefDrawer').addEventListener('click', e => { if(e.target === $('briefDrawer')) closeBriefDrawer(); });
+  function buildBriefReport(e){
+    const nm = (e.name || '老人').replace(/（.*?）/g, '');
+    const rel = /奶奶|婆婆|兰|芳/.test(e.name || '') ? '母亲' : '父亲';
+    const anom = !!(e.alert || e.hr > 100);
+    const peak = Math.max(e.hr || 82, anom ? 115 : 88);
+    const bp = e.bp || '135/85';
+    const family = [
+      '今天是 ' + fmtDate(new Date()) + '，' + nm + '今日三餐正常'
+        + (e.living === '居家养老'
+          ? '，午餐摄入 350g 面条（碳水偏高，AI 已建议增加蛋白质）。'
+          : '，均在机构食堂就餐，午餐碳水偏高，已建议增加蛋白质。'),
+      '上午参与了半小时听曲活动，情绪平稳' + (anom ? '，午后稍感疲惫，已安排午休。' : '，精神不错。'),
+      anom
+        ? '手环监测到心率短暂升高（峰值 ' + peak + ' bpm），机构已第一时间处理，目前心率回落，请放心。'
+        : '生命体征整体平稳，当前心率 ' + (e.hr || 82) + ' bpm、血压 ' + bp + ' mmHg。',
+    ];
+    const doctor = [
+      '【生命体征】心率早高峰 ' + peak + ' bpm（已服药），当前 ' + (e.hr || 82) + ' bpm；血压 ' + bp + ' mmHg。',
+      '【异常事件】' + (anom ? '手环心率异常 1 次（已处理，心率回落）。' : '今日无异常事件记录。'),
+      '【饮食营养】三餐正常，碳水摄入偏高，建议增加优质蛋白与膳食纤维。',
+      '【情绪行为】参与听曲活动 30 分钟，情绪平稳，稍感疲惫，午后小憩 40 分钟。',
+      '【用药情况】按时按量服药，无漏服记录。',
+      '【护理建议】注意夜间血压监测；维持低盐低脂饮食；明晨复测空腹血压与心率。',
+    ];
+    return { family, doctor, rel, nm };
+  }
+  function renderBriefPanels(e, rep){
+    const nm = (e.name || '').replace(/（.*?）/g, '');
+    $('dwFamTitle').textContent = nm + ' · 今日健康简报';
+    $('dwFamBody').innerHTML = rep.family.map(p => '<p>' + esc(p) + '</p>').join('');
+    $('dwFamNote').textContent = 'AI 关怀：建议家属今晚打个视频问候。';
+    $('dwDocTitle').textContent = nm + ' · 医生版简报';
+    $('dwDocBody').innerHTML = rep.doctor.map(line => {
+      const m = line.match(/^【(.*?)】([\s\S]*)$/);
+      return '<div class="rp-row"><span class="k">' + esc(m ? m[1] : '') + '</span><span class="v">' + esc(m ? m[2] : line) + '</span></div>';
+    }).join('');
+    $('dwReportFamily').hidden = false;
+    $('dwReportDoctor').hidden = true;
+  }
+  $('dwGenBtn').addEventListener('click', () => {
+    if(!curBriefElder) return;
+    const e = curBriefElder;
+    $('dwGenBtn').disabled = true;
+    $('dwLoading').classList.add('show');
+    $('dwTabs').classList.remove('show');
+    $('dwReportFamily').hidden = true; $('dwReportDoctor').hidden = true;
+    setTimeout(() => {
+      const now = new Date();
+      curBriefReport = buildBriefReport(e);
+      /* 与既有简报中心同库：家属端「AI 关怀」同步可见 */
+      const report = {
+        id: 'r' + Date.now(), ts: now.getTime(), date: fmtDate(now),
+        time: p2(now.getHours()) + ':' + p2(now.getMinutes()),
+        elderId: e.id, elderName: e.name, living: e.living, ability: e.ability,
+        doctor: curBriefReport.doctor.join('\n'), family: curBriefReport.family.join('\n'),
+      };
+      const list = load(REPORTS_KEY, []);
+      list.unshift(report);
+      localStorage.setItem(REPORTS_KEY, JSON.stringify(list.slice(0, 30)));
+      renderBriefHistory();
+      $('dwLoading').classList.remove('show');
+      $('dwTabs').classList.add('show');
+      renderBriefPanels(e, curBriefReport);
+      $('dwToWx').disabled = false; $('dwToDoc').disabled = false;
+      $('dwGenBtn').textContent = '🔄 重新生成简报';
+      $('dwGenBtn').classList.add('regenerate');
+      $('dwGenBtn').disabled = false;
+      toast('AI 简报已生成');
+    }, 1600);
+  });
+  document.querySelectorAll('.dw-tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.dw-tab').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    $('dwReportFamily').hidden = t.dataset.btab !== 'family';
+    $('dwReportDoctor').hidden = t.dataset.btab !== 'doctor';
+  }));
+  /* 分发：同步至家属微信（写入家属端微信消息中心）/ 发送至医生工作站 */
+  $('dwToWx').addEventListener('click', () => {
+    if(!curBriefReport || !curBriefElder) return;
+    const nm = (curBriefElder.name || '老人').replace(/（.*?）/g, '');
+    const list = load('ylh_wxmsg_v1', []);
+    list.unshift({
+      id: 'w' + Date.now(), ts: Date.now(), time: nowHM2(),
+      elderId: curBriefElder.id, elderName: nm, rel: curBriefReport.rel, famName: '家属',
+      text: '【暖阳伴】机构已发送「' + nm + '」的今日健康简报：三餐正常、参与听曲活动，建议今晚视频问候。',
+      kind: 'brief', unread: true,
+    });
+    localStorage.setItem('ylh_wxmsg_v1', JSON.stringify(list.slice(0, 30)));
+    toast('发送成功：已同步至家属微信（演示）');
+  });
+  $('dwToDoc').addEventListener('click', () => toast('发送成功：已推送至医生工作站（演示）'));
+
   /* ===== 菜单切换 ===== */
   document.querySelectorAll('.menu-item').forEach(mi => mi.addEventListener('click', () => {
     document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('on'));
@@ -1112,6 +1686,7 @@
     if(p === 'archives'){ $('archiveTbl').innerHTML = skeletonRows(4, 8); setTimeout(renderArchives, 650); }
     else if(p === 'orders'){ $('orderTbl').innerHTML = skeletonRows(3, 9); setTimeout(renderOrders, 650); }
     else if(p === 'brief'){ $('briefHistory').innerHTML = skeletonList(3); setTimeout(() => { renderBriefElders(); renderBriefHistory(); }, 650); }
+    else if(p === 'staff'){ $('staffList').innerHTML = '<div class="skel" style="width:88%"></div><div class="skel" style="width:72%"></div>'; setTimeout(renderStaffView, 400); }
   }));
 
   /* ===== 侧边栏折叠 & 顶部用户下拉 ===== */
@@ -1289,6 +1864,8 @@
       state.bindings = load('ylh_bindings_v1', SEED_BIND); renderBindings(); renderStats();
     } else if(e.key === ORDERS_KEY){
       renderOrders();
+    } else if(e.key === 'ylh_tasks_v1'){
+      renderStaffView();   // 危机干预等紧急工单实时进入员工工作台
     } else if(e.key === REPORTS_KEY || e.key === NURSING_KEY){
       renderBriefHistory();
     }
@@ -1319,7 +1896,7 @@
     $('orderTbl').innerHTML = skeletonRows(3, 9);
     $('briefHistory').innerHTML = skeletonList(3);
     setTimeout(() => {
-      renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats(); renderOrders(); renderBriefHistory();
+      renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats(); renderOrders(); renderBriefHistory(); renderStaffView();
       renderOverviewHrChart();
     }, 650);
     // 加载时若存在 10 分钟内未处理的报警，直接全屏提醒
