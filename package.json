@@ -4,9 +4,13 @@
   "private": true,
   "description": "养老院健康陪伴系统 - 跨设备 Socket.IO 紧急警报推送服务",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build": "node -e \"const fs=require('fs'),p=require('path');const d='dist';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});['index.html','elder.html','family.html','admin.html','safetyRules.js','echarts.min.js'].forEach(f=>fs.copyFileSync(f,p.join(d,f)));console.log('Web assets copied to dist/')\""
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "express": "^4.22.3",
     "socket.io": "^4.8.4"
   }

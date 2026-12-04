@@ -29,6 +29,7 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   background:#EDE1CB;color:var(--ink);
   font-size:21px;line-height:1.55; /* 所有文字至少 20px */
+  overscroll-behavior-y:contain;
 }
 button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
 button, [role="button"]{user-select:none;-webkit-user-select:none}
@@ -39,6 +40,7 @@ svg{display:block;flex-shrink:0}
   max-width:430px;margin:0 auto;min-height:100dvh;
   background:var(--bg);position:relative;display:flex;flex-direction:column;
   box-shadow:0 0 46px rgba(90,55,10,.28);
+  padding-top:env(safe-area-inset-top);
 }
 @media (min-width:600px){
   body{padding:26px 0}
@@ -573,19 +575,6 @@ svg{display:block;flex-shrink:0}
 .mic-btn.small{width:150px;height:150px}
 .mic-btn.small svg{width:62px;height:62px}
 
-/* 手机顶部状态栏 */
-.statusbar{
-  position:sticky;top:0;z-index:40;
-  height:calc(30px + env(safe-area-inset-top));
-  padding:env(safe-area-inset-top) 20px 0;
-  display:flex;align-items:center;justify-content:space-between;
-  font-size:13px;font-weight:600;letter-spacing:.3px;color:var(--ink);
-  background:rgba(255,246,231,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border-bottom:1px solid rgba(201,111,26,.08);
-}
-.statusbar .sb-right{display:flex;align-items:center;gap:6px}
-.statusbar .sb-right svg{width:17px;height:17px}
-
 /* 底部安全区：避免内容被 home 指示条遮挡 */
 #phone{padding-bottom:env(safe-area-inset-bottom)}
 .scroll{padding-bottom:max(8px,env(safe-area-inset-bottom))}
@@ -634,16 +623,6 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 </head>
 <body>
 <div id="phone">
-
-  <!-- 手机状态栏 -->
-  <div class="statusbar">
-    <span class="sb-time" id="sbTime">09:41</span>
-    <span class="sb-right">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h2v-6H2zm4 0h2V12H6zm4 0h2V8h-2zm4 0h2V4h-2zm4 0h2V1h-2z"/></svg>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><rect x="4" y="9" width="12" height="6" fill="currentColor" stroke="none"/></svg>
-    </span>
-  </div>
 
   <!-- ============ 设备激活页（未绑定家属时显示专属二维码） ============ -->
   <section id="view-activate" class="view">
@@ -2071,12 +2050,6 @@ addBubble('ai', isHomeMode()
     const c = JSON.parse(localStorage.getItem('ylh_care_v1') || 'null');
     if(c && c.text && c.ts && Date.now() - c.ts < 3*60*1000){ receiveCare(c); }
   }catch(e){}
-})();
-
-// 顶部状态栏时间实时刷新
-(function(){
-  function tick(){ const d=new Date(),p=n=>String(n).padStart(2,'0'),el=document.getElementById('sbTime'); if(el) el.textContent=p(d.getHours())+':'+p(d.getMinutes()); }
-  tick(); setInterval(tick, 20000);
 })();
 </script>
 </body>
