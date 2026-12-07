@@ -22,8 +22,10 @@ const defaultRules = {
   dedupWindowMin: 5,
   fallFusion: { radarMin: 0.7, audioMin: 0.6, windowSec: 3 },
   vitalDeviation: { hrPct: 0.2, rrPct: 0.25 },
-  deviceOfflineMin: 10,
+  deviceOfflineMin: 30,
 };
+
+const SEED_VERSION = 2;
 
 const SUGGEST = {
   fall: '立即前往房间查看老人，必要时呼叫 120',
@@ -47,12 +49,24 @@ const TYPE_LABEL = {
 function seed(){
   const now = Date.now();
   const residents = [
-    { id:'r1', name:'王建国', gender:'男', age:82, careLevel:'一级护理', floorId:'3F', roomId:'302', bedId:'B302-1', zone:'东区', responsibleNurseId:'N201', riskTags:['跌倒史'], baseline:{ hr:76, rr:17 } },
-    { id:'r2', name:'李秀兰', gender:'女', age:79, careLevel:'二级护理', floorId:'3F', roomId:'305', bedId:'B305-2', zone:'东区', responsibleNurseId:'N201', riskTags:['夜起频繁'], baseline:{ hr:82, rr:18 } },
-    { id:'r3', name:'张明',   gender:'男', age:85, careLevel:'二级护理', floorId:'3F', roomId:'308', bedId:'B308-1', zone:'东区', responsibleNurseId:'N202', riskTags:[],         baseline:{ hr:70, rr:16 } },
-    { id:'r4', name:'陈桂英', gender:'女', age:88, careLevel:'三级护理', floorId:'3F', roomId:'311', bedId:'B311-2', zone:'东区', responsibleNurseId:'N202', riskTags:['认知症'],   baseline:{ hr:88, rr:19 } },
+    { id:'r5',  name:'赵德海', gender:'男', age:84, careLevel:'一级护理', floorId:'3F', roomId:'301', bedId:'B301-1', zone:'东区', responsibleNurseId:'N201', riskTags:['跌倒史'],   baseline:{ hr:74, rr:17 } },
+    { id:'r1',  name:'王建国', gender:'男', age:82, careLevel:'一级护理', floorId:'3F', roomId:'302', bedId:'B302-1', zone:'东区', responsibleNurseId:'N201', riskTags:['跌倒史'],   baseline:{ hr:76, rr:17 } },
+    { id:'r6',  name:'孙玉梅', gender:'女', age:81, careLevel:'二级护理', floorId:'3F', roomId:'303', bedId:'B303-1', zone:'东区', responsibleNurseId:'N201', riskTags:[],           baseline:{ hr:80, rr:18 } },
+    { id:'r7',  name:'周福生', gender:'男', age:87, careLevel:'三级护理', floorId:'3F', roomId:'304', bedId:'B304-1', zone:'东区', responsibleNurseId:'N201', riskTags:['认知症'],   baseline:{ hr:72, rr:16 } },
+    { id:'r2',  name:'李秀兰', gender:'女', age:79, careLevel:'二级护理', floorId:'3F', roomId:'305', bedId:'B305-2', zone:'东区', responsibleNurseId:'N201', riskTags:['夜起频繁'], baseline:{ hr:82, rr:18 } },
+    { id:'r8',  name:'吴秀英', gender:'女', age:83, careLevel:'二级护理', floorId:'3F', roomId:'306', bedId:'B306-1', zone:'东区', responsibleNurseId:'N202', riskTags:['夜起频繁','跌倒史'], baseline:{ hr:78, rr:17 } },
+    { id:'r9',  name:'郑国栋', gender:'男', age:80, careLevel:'一级护理', floorId:'3F', roomId:'307', bedId:'B307-1', zone:'东区', responsibleNurseId:'N202', riskTags:[],           baseline:{ hr:75, rr:16 } },
+    { id:'r3',  name:'张明',   gender:'男', age:85, careLevel:'二级护理', floorId:'3F', roomId:'308', bedId:'B308-1', zone:'东区', responsibleNurseId:'N202', riskTags:[],           baseline:{ hr:70, rr:16 } },
+    { id:'r10', name:'冯桂兰', gender:'女', age:86, careLevel:'二级护理', floorId:'3F', roomId:'309', bedId:'B309-2', zone:'东区', responsibleNurseId:'N202', riskTags:['跌倒史'],   baseline:{ hr:84, rr:19 } },
+    { id:'r11', name:'许长海', gender:'男', age:83, careLevel:'三级护理', floorId:'3F', roomId:'310', bedId:'B310-1', zone:'东区', responsibleNurseId:'N202', riskTags:['认知症'],   baseline:{ hr:71, rr:15 } },
+    { id:'r4',  name:'陈桂英', gender:'女', age:88, careLevel:'三级护理', floorId:'3F', roomId:'311', bedId:'B311-2', zone:'东区', responsibleNurseId:'N202', riskTags:['认知症'],   baseline:{ hr:88, rr:19 } },
+    { id:'r12', name:'刘淑芬', gender:'女', age:79, careLevel:'二级护理', floorId:'3F', roomId:'312', bedId:'B312-1', zone:'东区', responsibleNurseId:'N202', riskTags:['夜起频繁'], baseline:{ hr:79, rr:18 } },
   ];
-  const bedCoord = { '302':{x:12,y:18}, '305':{x:30,y:18}, '308':{x:48,y:18}, '311':{x:12,y:46} };
+  const bedCoord = {
+    '301':{x:10,y:12}, '302':{x:26,y:12}, '303':{x:42,y:12}, '304':{x:58,y:12},
+    '305':{x:10,y:34}, '306':{x:26,y:34}, '307':{x:42,y:34}, '308':{x:58,y:34},
+    '309':{x:10,y:56}, '310':{x:26,y:56}, '311':{x:42,y:56}, '312':{x:58,y:56},
+  };
   const beds = residents.map(r => ({ id:r.bedId, roomId:r.roomId, floorId:'3F', bedNo:r.bedId.split('-')[1], residentId:r.id, zone:'床头', coord:bedCoord[r.roomId] }));
   const devices = [];
   residents.forEach(r => {
@@ -62,7 +76,75 @@ function seed(){
     devices.push({ id:'BR-'+r.roomId, type:'mmwave_radar',   gatewayId:'GW-3F-01', roomId:r.roomId, bedId:r.bedId, zone:'卫生间', coord:{x:b.x+3,y:b.y+3}, status:'online', lastSeenAt:now, privacyMode:'no_camera', capabilities:['posture','presence'] });
     devices.push({ id:'BA-'+r.roomId, type:'acoustic_sensor',gatewayId:'GW-3F-01', roomId:r.roomId, bedId:r.bedId, zone:'卫生间', coord:{x:b.x+3,y:b.y+3}, status:'online', lastSeenAt:now, privacyMode:'no_camera', capabilities:['impact','cry'] });
   });
-  return { residents, beds, devices, alarms:[], records:[], signals:[], falls:[], rules: JSON.parse(JSON.stringify(defaultRules)) };
+  /* 预置 1 台离线设备，便于设备离线清单演示 */
+  const off = devices.find(d => d.id === 'R-307');
+  if(off){ off.status = 'offline'; off.lastSeenAt = now - 45 * 60000; }
+
+  /* ------- 预置历史与今日事件（护士站看板演示数据） ------- */
+  const alarms = [], records = [], falls = [], signals = [];
+  let seq = 0;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const DAY = 86400000;
+  const at = (daysAgo, h, m) => { const d = new Date(today.getTime() - daysAgo * DAY); d.setHours(h, m, 0, 0); return d.getTime(); };
+
+  function addAlarm(o){
+    seq += 1;
+    const r = residents.find(x => x.id === o.rid);
+    const c = bedCoord[r.roomId];
+    const alarm = {
+      id: 'seed-' + seq,
+      alarmNo: 'A' + ymd(o.ts) + '-' + String(seq).padStart(4, '0'),
+      residentId: r.id, residentName: r.name, bedId: r.bedId, roomId: r.roomId, floorId: '3F',
+      coord: { x: c.x, y: c.y },
+      type: o.type, typeLabel: TYPE_LABEL[o.type] || o.type,
+      level: o.level, source: o.source || (o.type === 'fall' ? 'fusion' : 'rule'),
+      triggerMode: o.mode || 'dual',
+      status: o.status, dedupKey: r.id + ':' + o.type,
+      firstTriggeredAt: o.ts, lastTriggeredAt: o.ts, count: o.count || 1,
+      suggestedAction: SUGGEST[o.type] || '请前往房间查看',
+      assignedTo: o.status === 'resolved' ? '张护工' : null,
+      evidence: o.evidence || {},
+      createdAt: o.ts, updatedAt: o.ts + (o.status === 'resolved' ? 60000 : 0),
+    };
+    alarms.push(alarm);
+    if(o.type === 'fall'){
+      falls.push({ id:'f' + alarm.id, residentId:r.id, roomId:r.roomId, coord:alarm.coord, ts:o.ts, nearFall:false,
+        radarScore:(o.evidence && o.evidence.radarScore) || 0.85, audioScore:(o.evidence && o.evidence.audioScore) || 0.72 });
+    }
+    if(o.status === 'resolved'){
+      records.push({
+        id:'seed-h' + seq, alarmId:alarm.id, alarmNo:alarm.alarmNo,
+        operatorId:'N201', operatorName:'张护工', action:o.action || 'assisted',
+        note:o.note || '已到房间查看，体征平稳', ts:o.ts + 60000, responseSeconds:60,
+        client:'pda', residentId:r.id, roomId:r.roomId, type:o.type,
+      });
+    }
+    return alarm;
+  }
+
+  /* 近 6 天历史跌倒（热力图数据源） */
+  addAlarm({ ts:at(1,2,15),  rid:'r1',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.90, audioScore:0.78 } });
+  addAlarm({ ts:at(2,23,40), rid:'r8',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.88, audioScore:0.70 } });
+  addAlarm({ ts:at(4,0,50),  rid:'r8',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.91, audioScore:0.75 } });
+  addAlarm({ ts:at(5,22,50), rid:'r8',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.86, audioScore:0.74 } });
+  addAlarm({ ts:at(3,1,20),  rid:'r10', type:'fall', level:'important', mode:'single', status:'resolved', action:'viewed', evidence:{ radarScore:0.82, audioScore:0.20 } });
+  addAlarm({ ts:at(2,4,10),  rid:'r10', type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.90, audioScore:0.76 } });
+  addAlarm({ ts:at(4,3,5),   rid:'r7',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.87, audioScore:0.71 } });
+  addAlarm({ ts:at(6,2,30),  rid:'r3',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.85, audioScore:0.69 } });
+  addAlarm({ ts:at(3,23,10), rid:'r4',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.89, audioScore:0.73 } });
+
+  /* 今日安全事件（混合状态，供告警中心/日报演示） */
+  addAlarm({ ts:at(0,1,10),  rid:'r1',  type:'fall', level:'critical', status:'resolved', evidence:{ radarScore:0.90, audioScore:0.76 } });
+  addAlarm({ ts:at(0,1,50),  rid:'r7',  type:'breathing_abnormal', level:'critical', status:'pending', source:'radar', evidence:{ rr:34, hr:126 } });
+  addAlarm({ ts:at(0,2,5),   rid:'r3',  type:'fall', level:'important', mode:'single', status:'pending_confirm', evidence:{ radarScore:0.81, audioScore:0.18 } });
+  addAlarm({ ts:at(0,2,20),  rid:'r8',  type:'out_of_bed_timeout', level:'important', status:'resolved', note:'已协助老人回床' });
+  addAlarm({ ts:at(0,2,35),  rid:'r11', type:'out_of_bed_timeout', level:'important', status:'pending' });
+  addAlarm({ ts:at(0,2,45),  rid:'r2',  type:'vital_deviation', level:'important', status:'pending', evidence:{ hr:104, rr:22 } });
+  addAlarm({ ts:at(0,3,10),  rid:'r12', type:'night_frequent_voiding', level:'info', status:'pending' });
+  addAlarm({ ts:at(0,0,40),  rid:'r9',  type:'device_offline', level:'info', status:'pending', source:'rule' });
+
+  alarms.sort((a, b) => b.createdAt - a.createdAt);
+  return { seedVersion: SEED_VERSION, residents, beds, devices, alarms, records, signals, falls, rules: JSON.parse(JSON.stringify(defaultRules)) };
 }
 
 /* ---------------- 持久化 ---------------- */
@@ -71,6 +153,7 @@ function load(){
   try{
     if(process.env.EDGE_RESET !== '1' && fs.existsSync(DB_FILE)){
       const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+      if(raw.seedVersion !== SEED_VERSION){ console.log('演示数据版本更新，重新生成模拟数据'); return seed(); }
       raw.rules = Object.assign({}, defaultRules, raw.rules || {});
       raw.alarms = raw.alarms || []; raw.records = raw.records || [];
       raw.signals = raw.signals || []; raw.falls = raw.falls || [];
@@ -81,6 +164,7 @@ function load(){
 }
 db = load();
 function save(){ try{ fs.writeFileSync(DB_FILE, JSON.stringify(db)); }catch(e){ /* 忽略落盘失败，内存仍可用 */ } }
+save();
 
 /* ---------------- HTTP / WebSocket ---------------- */
 const app = express();
@@ -281,7 +365,7 @@ app.get('/api/v1/heatmap', (req, res) => {
 
 /* ---------------- 夜间安全日报 ---------------- */
 app.get('/api/v1/reports/daily', (req, res) => {
-  const day = req.query.date || ymd(Date.now());
+  const day = (req.query.date || ymd(Date.now())).replace(/-/g, '');
   const inDay = ts => ymd(ts) === day;
   const alarms = db.alarms.filter(a => inDay(a.createdAt));
   const abnormalOutOfBed = [];
