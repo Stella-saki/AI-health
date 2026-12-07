@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E7C66">
+<title>照护打卡 · 暖阳伴</title>
+<style>
+  :root{ --ink:#0F2439; --sub:#68798D; --line:#E3E9F0; --bg:#EDF2F5; --brand:#0E9F6E; --brand2:#2ED3A3; --warn:#F79009; --danger:#F04438; --ok:#12B76A; --info:#2E90FA; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;overscroll-behavior-y:contain;display:flex;flex-direction:column;min-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .topbar{padding:12px 14px;background:linear-gradient(135deg,#0E5C4A,#0E9F6E);color:#fff;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;box-shadow:0 6px 18px rgba(14,92,74,.24)}
+  .tb-l{flex:1;min-width:0}
+  .tb-l b{display:block;font-size:16px;font-weight:800}
+  .tb-l small{display:flex;align-items:center;gap:7px;font-size:11px;color:#B8F0DE;margin-top:2px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);display:inline-block}
+  .dot.on{background:#3BE38B;box-shadow:0 0 0 3px rgba(59,227,139,.25)}
+  .dot.off{background:var(--danger)}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.12);color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .icon-btn:active{transform:scale(.95)}
+
+  .focus{margin:12px 14px 0;background:linear-gradient(135deg,#FFF7E6,#FFFBF2);border:1px solid #FEDF89;border-radius:14px;padding:12px 14px}
+  .focus-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#B54708;margin-bottom:8px}
+  .focus-h .n{margin-left:auto;background:#F79009;color:#fff;font-size:11px;padding:1px 8px;border-radius:10px}
+  .focus-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed #F5D48A;font-size:13px}
+  .focus-item .fi-name{font-weight:800}
+  .focus-item .fi-why{flex:1;min-width:0;color:#8A5A12;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .focus-item button{flex:0 0 auto;height:28px;padding:0 12px;border:none;border-radius:8px;background:#B54708;color:#fff;font-size:12px;font-weight:700}
+  .focus-item button.done{background:#E7F8EF;color:#067647}
+
+  main{flex:1;padding:12px 14px 20px;display:flex;flex-direction:column;gap:12px}
+  .sec-h{display:flex;align-items:center;font-size:13px;font-weight:800;color:var(--sub);margin:2px 2px -2px}
+  .sec-h .cnt{margin-left:6px;font-size:11px;color:var(--brand);background:#E6F7F1;padding:1px 7px;border-radius:8px}
+
+  .tasks{display:flex;flex-direction:column;gap:8px}
+  .task{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:flex;align-items:center;gap:10px;position:relative}
+  .task::before{content:'';position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--info)}
+  .task.done::before{background:var(--ok)}
+  .task.timeout::before{background:var(--danger)}
+  .task .t-time{font-size:12px;font-weight:800;color:var(--brand);width:44px;flex:0 0 auto}
+  .task .t-body{flex:1;min-width:0}
+  .task .t-title{font-size:14px;font-weight:800}
+  .task .t-meta{font-size:11px;color:var(--sub);margin-top:1px}
+  .task .t-st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#EAF1FB;color:#1560C4;flex:0 0 auto}
+  .task.done .t-st{background:#E7F8EF;color:#067647}
+  .task.timeout .t-st{background:#FEE4E2;color:#D92D20}
+  .task .t-btn{flex:0 0 auto;height:32px;padding:0 12px;border:none;border-radius:9px;background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;font-size:12px;font-weight:800}
+  .task .t-btn:active{transform:scale(.96)}
+
+  .talk{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 -6px 24px rgba(15,36,57,.08);backdrop-filter:blur(6px)}
+  .mic{width:100%;height:60px;border:none;border-radius:14px;background:linear-gradient(135deg,#2ED3A3,#0E9F6E);color:#fff;font-size:16px;font-weight:800;letter-spacing:1px;box-shadow:0 10px 22px rgba(14,159,110,.32);display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s}
+  .mic:active,.mic.rec{transform:scale(.985);background:linear-gradient(135deg,#F97066,#F04438);box-shadow:0 10px 22px rgba(240,68,56,.32)}
+  .mic small{font-size:11px;font-weight:600;opacity:.9}
+  .input-row{display:flex;gap:8px;margin-top:10px}
+  .input-row input{flex:1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:14px;background:#F7F9FC}
+  .input-row button{height:42px;padding:0 16px;border:none;border-radius:10px;background:var(--ink);color:#fff;font-weight:800;font-size:13px}
+  .tip{font-size:11px;color:var(--sub);margin-top:8px;text-align:center}
+
+  .offline-bar{background:#FEF3F2;color:#B42318;font-size:12px;font-weight:700;text-align:center;padding:6px;display:none}
+  .offline-bar.show{display:block}
+
+  /* 弹层 */
+  .sheet{position:fixed;inset:0;z-index:60;background:rgba(8,20,34,.5);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+  .sheet.show{display:flex}
+  .sheet-in{width:100%;max-width:480px;max-height:90dvh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));animation:up .25s ease}
+  @keyframes up{from{transform:translateY(36px)}to{transform:none}}
+  .grip{width:40px;height:4px;border-radius:4px;background:#D9E0E9;margin:0 auto 14px}
+  .sh-title{font-size:17px;font-weight:800;margin-bottom:4px}
+  .sh-sub{font-size:12px;color:var(--sub);margin-bottom:14px}
+  .conf{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#FFF4E5;color:#B54708;margin-bottom:10px}
+  .conf.ok{background:#E7F8EF;color:#067647}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:6px}
+  .fld select,.fld input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:15px;background:#F7F9FC}
+  .sh-acts{display:flex;gap:10px;margin-top:16px}
+  .sh-acts button{flex:1;height:48px;border:none;border-radius:12px;font-size:15px;font-weight:800}
+  .sh-acts .ok{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff}
+  .sh-acts .cancel{background:#EEF2F7;color:#475569}
+  .reasons{margin:10px 0;padding:12px;border-radius:12px;background:#FFFBF2;border:1px solid #FEDF89}
+  .reason{font-size:13px;color:#8A5A12;padding:4px 0;display:flex;gap:8px}
+  .reason .dotr{width:6px;height:6px;border-radius:50%;background:#F79009;margin-top:8px;flex:0 0 auto}
+
+  .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);background:rgba(15,36,57,.95);color:#fff;font-size:13px;padding:10px 18px;border-radius:11px;opacity:0;pointer-events:none;transition:all .24s;max-width:86vw;text-align:center;z-index:90}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-l">
+    <b>照护打卡 · 张护工</b>
+    <small><i class="dot" id="connDot"></i><span id="connText">连接中…</span> · <span id="shiftTip">3F 东区 · 白班</span></small>
+  </div>
+  <button class="icon-btn" id="gearBtn">⚙</button>
+</header>
+<div class="offline-bar" id="offlineBar">⚠ 网络不可用 · 语音记录已本地缓存，恢复后自动同步</div>
+
+<div class="focus" id="focusBox" style="display:none">
+  <div class="focus-h">🌙 今日重点关照对象 <span class="n" id="focusCount">0</span></div>
+  <div id="focusList"></div>
+</div>
+
+<main>
+  <div class="sec-h">今日任务<span class="cnt" id="taskCount">0</span></div>
+  <div class="tasks" id="taskList"></div>
+
+  <div class="talk">
+    <button class="mic" id="micBtn">🎙 按住说话 <small>（如：306房翻身完成）</small></button>
+    <div class="input-row">
+      <input id="voiceInput" placeholder="也可直接输入照护记录…">
+      <button id="sendBtn">识别打卡</button>
+    </div>
+    <div class="tip">说完即自动核销，无需再点完成 · 低置信会请你点选确认</div>
+  </div>
+</main>
+
+<!-- 解析确认 -->
+<div class="sheet" id="parseSheet">
+  <div class="sheet-in" id="parseBody"></div>
+</div>
+
+<!-- 重点对象详情 -->
+<div class="sheet" id="focusSheet">
+  <div class="sheet-in" id="focusBody"></div>
+</div>
+
+<!-- 设置 -->
+<div class="sheet" id="setSheet">
+  <div class="sheet-in">
+    <div class="grip"></div>
+    <div class="sh-title">连接设置</div>
+    <div class="sh-sub">护理员打卡页连接照护服务（默认端口 3200）。</div>
+    <div class="fld"><label>照护服务地址</label><input id="setUrl" placeholder="http://192.168.1.5:3200"></div>
+    <div class="sh-acts"><button class="cancel" id="setCancel">取消</button><button class="ok" id="setSave">保存并重连</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  const URL_KEY = 'ylh_care_url_v1';
+  const Q_KEY = 'ylh_care_queue_v1';
+  let baseUrl = localStorage.getItem(URL_KEY) || 'http://localhost:3200';
+  const STAFF = { id:'N201', name:'张护工' };
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TYPE_TEXT = { turn:'翻身', feed:'喂食', clean:'清洁', toilet:'如厕', patrol:'巡查', med:'服药', morning:'晨间护理' };
+  let tasks = [], residents = [], handover = null, online = false, parseCtx = null;
+
+  function today(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function hm(ts){ const d = new Date(ts); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+  function setConn(on, text){ online = on; $('#connDot').className = 'dot' + (on ? ' on' : ' off'); $('#connText').textContent = text; $('#offlineBar').classList.toggle('show', !on); }
+  async function api(path, opt){
+    const r = await fetch(baseUrl.replace(/\/+$/,'') + path, opt);
+    if(!r.ok) throw new Error(path + ' ' + r.status);
+    return r.json();
+  }
+
+  async function load(){
+    try{
+      const [t, res] = await Promise.all([ api('/api/v1/tasks?staffId=' + STAFF.id + '&date=' + today()), api('/api/v1/residents') ]);
+      tasks = t.items || []; residents = res || [];
+      setConn(true, '已连接照护服务');
+      renderTasks(); flushQueue();
+      try{ handover = await api('/api/v1/handover/current?floorId=3F&shift=day&date=' + today()); renderFocus(); }catch(e){}
+    }catch(e){ setConn(false, '连接中断'); }
+  }
+
+  function renderTasks(){
+    const pending = tasks.filter(t => t.status === 'pending');
+    $('#taskCount').textContent = pending.length;
+    const list = tasks.slice().sort((a,b) => a.scheduledAt - b.scheduledAt);
+    $('#taskList').innerHTML = list.length ? list.map(t => {
+      const timeout = t.status === 'pending' && Date.now() > t.windowEnd + 15*60000;
+      const cls = t.status === 'done' ? 'done' : (timeout ? 'timeout' : '');
+      const stText = t.status === 'done' ? (t.autoClosed ? '已自动核销' : '已完成') : (timeout ? '已超时' : '待完成');
+      return '<div class="task ' + cls + '">'
+        + '<div class="t-time">' + hm(t.scheduledAt) + '</div>'
+        + '<div class="t-body"><div class="t-title">' + esc(t.title || TYPE_TEXT[t.type] || t.type) + '</div>'
+        + '<div class="t-meta">' + esc(t.roomId) + '房 · ' + esc(t.residentName || '') + '</div></div>'
+        + '<span class="t-st">' + stText + '</span>'
+        + (t.status === 'pending' ? '<button class="t-btn" data-quick="' + esc(t.id) + '">打卡</button>' : '')
+        + '</div>';
+    }).join('') : '<div class="tip">今日暂无任务</div>';
+    document.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
+      const t = tasks.find(x => x.id === b.dataset.quick);
+      if(t) parseText(t.roomId + '房 ' + (t.title || TYPE_TEXT[t.type]) + '完成');
+    });
+  }
+
+  function renderFocus(){
+    if(!handover || !handover.focusItems || !handover.focusItems.length){ $('#focusBox').style.display = 'none'; return; }
+    $('#focusBox').style.display = 'block';
+    $('#focusCount').textContent = handover.focusItems.length;
+    $('#focusList').innerHTML = handover.focusItems.map(f =>
+      '<div class="focus-item"><span class="fi-name">' + esc(f.roomId) + '房 ' + esc(f.name) + '</span>'
+      + '<span class="fi-why">' + esc((f.reasons[0] || {}).text || '') + '</span>'
+      + '<button data-focus="' + esc(f.residentId) + '" class="' + (f.acknowledged ? 'done' : '') + '">' + (f.acknowledged ? '已知悉' : '查看') + '</button></div>'
+    ).join('');
+    document.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => openFocus(b.dataset.focus));
+  }
+  function openFocus(rid){
+    if(!handover) return;
+    const f = handover.focusItems.find(x => x.residentId === rid); if(!f) return;
+    $('#focusBody').innerHTML = '<div class="grip"></div>'
+      + '<div class="sh-title">' + esc(f.roomId) + '房 · ' + esc(f.name) + '</div>'
+      + '<div class="sh-sub">' + (f.severity === 'high' ? '高关注' : '重点关注') + ' · 系统自动汇总</div>'
+      + '<div class="reasons">' + f.reasons.map(r => '<div class="reason"><i class="dotr"></i><span>' + esc(r.text) + '</span></div>').join('') + '</div>'
+      + '<div class="fld"><label>备注（可选）</label><input id="focusNote" placeholder="如：已安排重点关注" value="' + esc(f.note || '') + '"></div>'
+      + '<div class="sh-acts"><button class="cancel" id="focusClose">关闭</button><button class="ok" id="focusAck">' + (f.acknowledged ? '再次确认知悉' : '已知悉') + '</button></div>';
+    $('#focusSheet').classList.add('show');
+    $('#focusClose').onclick = () => $('#focusSheet').classList.remove('show');
+    $('#focusAck').onclick = async () => {
+      try{
+        await api('/api/v1/handover/' + handover.id + '/acknowledge', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ staffId:STAFF.id, items:[{ residentId:rid, acknowledged:true, note:($('#focusNote').value||'').trim() }] }) });
+        f.acknowledged = true; renderFocus(); $('#focusSheet').classList.remove('show'); toast('已知悉，已记录');
+      }catch(e){ toast('网络异常，稍后重试'); }
+    };
+  }
+
+  /* -------- 语音/文字解析打卡 -------- */
+  async function parseText(text){
+    text = (text || '').trim();
+    if(!text) return;
+    $('#voiceInput').value = '';
+    try{
+      const p = await api('/api/v1/voice/parse', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, staffId:STAFF.id }) });
+      if(!p.needConfirm) { await submitCheckin(p.parseId); return; }
+      openParseConfirm(p, text);
+    }catch(e){
+      queueOffline(text); toast('网络不可用，已缓存，恢复后自动同步');
+    }
+  }
+  async function submitCheckin(parseId, corrections){
+    try{
+      const c = await api('/api/v1/voice/checkin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ parseId, staffId:STAFF.id, corrections:corrections || {}, clientId:'pda-' + STAFF.id + '-' + Date.now() }) });
+      toast(c.splitCount > 1 ? ('已自动核销 ' + c.splitCount + ' 条记录') : '已自动核销，无需再点完成');
+      await load();
+    }catch(e){ toast('提交失败，请重试'); }
+  }
+  function openParseConfirm(p, text){
+    parseCtx = p;
+    const svcOptions = Object.keys(TYPE_TEXT).map(k => '<option value="' + k + '"' + (p.parsed.serviceType === k ? ' selected' : '') + '>' + TYPE_TEXT[k] + '</option>').join('');
+    const resOptions = residents.map(r => '<option value="' + esc(r.id) + '"' + (p.parsed.residentId === r.id ? ' selected' : '') + '>' + esc(r.roomId) + '房 · ' + esc(r.name) + '</option>').join('');
+    $('#parseBody').innerHTML = '<div class="grip"></div>'
+      + '<div class="sh-title">请确认这条记录</div>'
+      + '<div class="sh-sub">识别："' + esc(text) + '"</div>'
+      + '<span class="conf ' + (p.voiceprintScore >= 0.8 ? 'ok' : '') + '">置信度 ' + Math.round(p.confidence*100) + '% · 声纹 ' + Math.round(p.voiceprintScore*100) + '%</span>'
+      + '<div class="fld"><label>老人</label><select id="pResident">' + resOptions + '</select></div>'
+      + '<div class="fld"><label>服务类型</label><select id="pService">' + svcOptions + '</select></div>'
+      + '<div class="fld"><label>数量 / 时长（可选）</label><input id="pAmount" placeholder="如：200 毫升" value="' + (p.parsed.amount != null ? esc(p.parsed.amount) : '') + '"></div>'
+      + '<div class="sh-acts"><button class="cancel" id="pCancel">取消</button><button class="ok" id="pOk">确认打卡</button></div>';
+    $('#parseSheet').classList.add('show');
+    $('#pCancel').onclick = () => $('#parseSheet').classList.remove('show');
+    $('#pOk').onclick = async () => {
+      const corrections = { residentId: $('#pResident').value, serviceType: $('#pService').value };
+      const amt = $('#pAmount').value.trim(); if(amt) corrections.amount = parseFloat(amt) || amt;
+      $('#parseSheet').classList.remove('show');
+      await submitCheckin(p.parseId, corrections);
+    };
+  }
+
+  /* -------- 语音识别 -------- */
+  let recog = null, recording = false;
+  function startRecog(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ toast('当前环境不支持语音识别，请直接输入文字'); $('#voiceInput').focus(); return; }
+    try{
+      recog = new SR(); recog.lang = 'zh-CN'; recog.interimResults = false; recog.maxAlternatives = 1;
+      recog.onresult = e => { const txt = e.results[0][0].transcript; $('#voiceInput').value = txt; parseText(txt); };
+      recog.onerror = () => toast('没听清，请再说一次或输入文字');
+      recog.onend = () => { recording = false; $('#micBtn').classList.remove('rec'); };
+      recog.start(); recording = true; $('#micBtn').classList.add('rec'); toast('正在听…');
+    }catch(e){ toast('语音识别不可用，请直接输入文字'); }
+  }
+  function stopRecog(){ if(recog && recording){ try{ recog.stop(); }catch(e){} } recording = false; $('#micBtn').classList.remove('rec'); }
+
+  const mic = $('#micBtn');
+  mic.addEventListener('pointerdown', e => { e.preventDefault(); startRecog(); });
+  mic.addEventListener('pointerup', e => { e.preventDefault(); stopRecog(); });
+  mic.addEventListener('pointerleave', stopRecog);
+  $('#sendBtn').onclick = () => parseText($('#voiceInput').value);
+  $('#voiceInput').addEventListener('keydown', e => { if(e.key === 'Enter') parseText($('#voiceInput').value); });
+
+  /* -------- 离线队列 -------- */
+  function queueOffline(text){
+    try{ const q = JSON.parse(localStorage.getItem(Q_KEY) || '[]'); q.push({ text, ts:Date.now() }); localStorage.setItem(Q_KEY, JSON.stringify(q)); }catch(e){}
+  }
+  let flushing = false;
+  async function flushQueue(){
+    if(flushing || !navigator.onLine) return;
+    let q = []; try{ q = JSON.parse(localStorage.getItem(Q_KEY) || '[]'); }catch(e){}
+    if(!q.length) return;
+    flushing = true;
+    const left = [];
+    for(const it of q){
+      try{
+        const p = await fetch(baseUrl.replace(/\/+$/,'') + '/api/v1/voice/parse', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text:it.text, staffId:STAFF.id }) }).then(r => r.json());
+        await fetch(baseUrl.replace(/\/+$/,'') + '/api/v1/voice/checkin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ parseId:p.parseId, staffId:STAFF.id, clientId:'pda-offline-' + it.ts, offlineTs:it.ts }) });
+      }catch(e){ left.push(it); }
+    }
+    localStorage.setItem(Q_KEY, JSON.stringify(left));
+    flushing = false;
+    if(left.length < q.length) { toast('离线记录已同步'); load(); }
+  }
+  window.addEventListener('online', () => { setConn(true,'网络已恢复'); flushQueue(); });
+  window.addEventListener('offline', () => setConn(false,'网络不可用'));
+
+  /* -------- 设置 -------- */
+  $('#gearBtn').onclick = () => { $('#setUrl').value = baseUrl; $('#setSheet').classList.add('show'); };
+  $('#setCancel').onclick = () => $('#setSheet').classList.remove('show');
+  $('#setSave').onclick = () => { baseUrl = ($('#setUrl').value.trim() || 'http://localhost:3200').replace(/\/+$/,''); localStorage.setItem(URL_KEY, baseUrl); $('#setSheet').classList.remove('show'); toast('已保存，正在连接…'); load(); };
+  $('#parseSheet').onclick = e => { if(e.target === $('#parseSheet')) $('#parseSheet').classList.remove('show'); };
+  $('#focusSheet').onclick = e => { if(e.target === $('#focusSheet')) $('#focusSheet').classList.remove('show'); };
+  $('#setSheet').onclick = e => { if(e.target === $('#setSheet')) $('#setSheet').classList.remove('show'); };
+
+  let toastTimer = null;
+  function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400); }
+
+  /* -------- 启动 -------- */
+  renderTasks(); load();
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

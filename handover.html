@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交接班 · 暖阳伴照护</title>
+<style>
+  :root{ --ink:#0F2439; --sub:#6B7C90; --line:#E4EAF1; --bg:#EEF2F7; --card:#fff; --brand:#0E9F6E; --brand2:#2ED3A3; --warn:#F79009; --danger:#F04438; --ok:#12B76A; --info:#2E90FA; --side:#0E2038; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;overscroll-behavior-y:contain;overflow:hidden}
+  .shell{display:flex;height:100dvh}
+  aside{width:210px;flex:0 0 210px;background:linear-gradient(180deg,#0E2038,#0F3B33);color:#DCE7F5;display:flex;flex-direction:column;padding:18px 12px}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2ED3A3,#0E9F6E);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .brand b{font-size:15px}.brand small{display:block;font-size:10px;color:#8FB0D6}
+  nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+  nav button{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border:none;background:transparent;color:#B9CCE4;border-radius:10px;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+  nav button.on{background:linear-gradient(135deg,rgba(46,211,163,.24),rgba(14,159,110,.2));color:#fff;box-shadow:inset 0 0 0 1px rgba(120,220,190,.3)}
+  .side-foot{margin-top:auto;padding:12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:11px;color:#9FB8D6}
+  .side-foot .row{display:flex;align-items:center;gap:7px;margin-bottom:6px;color:#CFE0F5;font-weight:700;font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}
+  .dot.on{background:#3BE38B;box-shadow:0 0 0 3px rgba(59,227,139,.22)}
+  .dot.off{background:var(--danger)}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+  header h1{font-size:19px;font-weight:800}
+  header p{font-size:12px;color:var(--sub);margin-top:1px}
+  .tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tools input,.tools select{height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:13px;background:#fff;color:#334155}
+  .btn{height:36px;padding:0 14px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:13px;font-weight:700;color:#334155;cursor:pointer}
+  .btn.primary{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;border:none;box-shadow:0 6px 14px rgba(14,159,110,.28)}
+  .btn:active{transform:scale(.98)}
+
+  .content{flex:1;min-height:0;overflow:auto;padding:18px 22px 28px}
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .panel-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .panel-h h3{font-size:15px;font-weight:800}
+  .panel-h .hint{font-size:11px;color:var(--sub)}
+  .panel-h .link{margin-left:auto;font-size:12px;font-weight:700;color:var(--brand);cursor:pointer}
+
+  .focus-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;position:relative;background:#fff}
+  .focus-card::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:4px;background:var(--warn)}
+  .focus-card.high{background:#FFFBF5;border-color:#FEDF89}
+  .focus-card.high::before{background:var(--danger)}
+  .focus-card.ack{opacity:.72}
+  .fc-top{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .fc-name{font-size:15px;font-weight:800}
+  .fc-loc{font-size:12px;color:var(--sub)}
+  .sev{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#FFF4E5;color:#B54708}
+  .sev.high{background:#FEE4E2;color:#D92D20}
+  .fc-ack{margin-left:auto;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#E7F8EF;color:#067647}
+  .reason{display:flex;gap:8px;font-size:13px;color:#334155;padding:4px 0}
+  .reason .r-dot{width:6px;height:6px;border-radius:50%;background:var(--warn);margin-top:8px;flex:0 0 auto}
+  .fc-acts{display:flex;gap:8px;margin-top:10px}
+  .sm-btn{height:30px;padding:0 12px;border:none;border-radius:8px;background:#EFF3F8;color:#334155;font-size:12px;font-weight:700;cursor:pointer}
+  .sm-btn.primary{background:var(--brand);color:#fff}
+  .note-input{flex:1;height:30px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:12px;background:#FAFCFE;min-width:0}
+
+  .stat{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F4F8}
+  .stat:last-child{border-bottom:none}
+  .stat .k{font-size:12px;color:var(--sub);width:96px;flex:0 0 auto}
+  .stat .v{font-weight:800;font-size:16px}
+  .bar{flex:1;height:8px;border-radius:5px;background:#EDF2F7;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--brand2),var(--brand))}
+  .stat .pct{font-size:12px;font-weight:800;color:var(--brand)}
+
+  .sug{border:1px solid #CDE9DF;background:#F3FCF8;border-radius:12px;padding:14px;margin-top:14px}
+  .sug h4{font-size:13px;font-weight:800;color:#0B6B4B;margin-bottom:8px;display:flex;gap:7px;align-items:center}
+  .sug .line{font-size:12px;color:#28604C;padding:3px 0}
+  .sug .big{font-size:14px;font-weight:800;color:#0B6B4B;margin:6px 0}
+  .sug-acts{display:flex;gap:8px;margin-top:10px}
+
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:30px 10px}
+
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:80;background:rgba(8,20,34,.5);display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px);padding:20px}
+  .modal.show{display:flex}
+  .modal-in{width:100%;max-width:520px;max-height:86dvh;overflow:auto;background:#fff;border-radius:16px;padding:20px;animation:pop .22s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+  .modal-in h3{font-size:17px;margin-bottom:6px}
+  .modal-in .sub{font-size:12px;color:var(--sub);margin-bottom:14px}
+  .tl{position:relative;padding-left:18px}
+  .tl::before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:#E4EAF1}
+  .tl-item{position:relative;padding:0 0 13px 4px}
+  .tl-item::before{content:'';position:absolute;left:-17px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--brand);border:2px solid #fff;box-shadow:0 0 0 1px #D6E5EF}
+  .tl-item.safety::before{background:var(--danger)}
+  .tl-item .tt{font-size:12px;font-weight:800}
+  .tl-item .td{font-size:11px;color:var(--sub)}
+  .m-close{width:100%;height:42px;margin-top:14px;border:none;border-radius:11px;background:#EEF2F7;color:#475569;font-weight:700}
+  .hist-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1F4F8;font-size:13px}
+  .hist-item .hi-main{flex:1}
+  .hist-item .hi-main b{font-weight:800}
+  .hist-item .hi-sub{font-size:11px;color:var(--sub)}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:6px}
+  .field input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:14px;background:#F7F9FC}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);background:rgba(15,36,57,.95);color:#fff;font-size:13px;padding:10px 18px;border-radius:11px;opacity:0;pointer-events:none;transition:all .24s;z-index:100}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="logo">📋</div><div><b>暖阳伴</b><small>照护流程 · 交接班</small></div></div>
+    <nav>
+      <button class="on"><span>☀</span>交接班重点</button>
+    </nav>
+    <div class="side-foot">
+      <div class="row"><i class="dot" id="connDot"></i><span id="connText">连接中…</span></div>
+      <div id="snapInfo" style="word-break:break-all;color:#7E9BC0"></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header>
+      <div><h1>护士长 · 交接班</h1><p>今日重点关照对象 · 自动汇总 · 一次知悉</p></div>
+      <div class="tools">
+        <input type="date" id="dateSel">
+        <select id="shiftSel"><option value="day">白班</option><option value="night" selected>夜班</option></select>
+        <button class="btn primary" id="genBtn">重新生成快照</button>
+        <button class="btn" id="histBtn">历史归档</button>
+        <button class="btn" id="gearBtn">⚙</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-h"><h3>今日重点关照对象</h3><span class="hint" id="focusHint">加载中…</span>
+            <a class="link" id="ackAll">全部知悉</a></div>
+          <div id="focusList"></div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-h"><h3>常规交接</h3><span class="hint">系统自动统计</span></div>
+            <div id="regularBox"></div>
+            <div id="sugBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 依据抽屉 -->
+<div class="modal" id="evModal">
+  <div class="modal-in">
+    <h3 id="evTitle">数据依据</h3>
+    <div class="sub" id="evSub"></div>
+    <div id="evBody"></div>
+    <button class="m-close" id="evClose">关闭</button>
+  </div>
+</div>
+
+<!-- 历史归档 -->
+<div class="modal" id="histModal">
+  <div class="modal-in">
+    <h3>交接班历史归档</h3>
+    <div class="sub">按日期 / 楼层检索某次交接班的重点对象与依据</div>
+    <div id="histBody"></div>
+    <button class="m-close" id="histClose">关闭</button>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="modal" id="setModal">
+  <div class="modal-in">
+    <h3>连接设置</h3>
+    <div class="sub">交接班页连接照护服务（默认端口 3200）。</div>
+    <div class="field"><label>照护服务地址</label><input id="setUrl" placeholder="http://192.168.1.5:3200"></div>
+    <button class="btn primary" id="setSave" style="width:100%;height:44px">保存并重连</button>
+    <button class="m-close" id="setCancel">取消</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  const URL_KEY = 'ylh_care_url_v1';
+  let baseUrl = localStorage.getItem(URL_KEY) || 'http://localhost:3200';
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let handover = null, suggestions = [];
+
+  function todayDash(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function setConn(on, text){ $('#connDot').className = 'dot' + (on ? ' on' : ' off'); $('#connText').textContent = text; }
+  async function api(path, opt){ const r = await fetch(baseUrl.replace(/\/+$/,'') + path, opt); if(!r.ok) throw new Error(path + ' ' + r.status); return r.json(); }
+
+  async function loadAll(){
+    const date = $('#dateSel').value || todayDash();
+    const shift = $('#shiftSel').value;
+    try{
+      handover = await api('/api/v1/handover/current?floorId=3F&shift=' + shift + '&date=' + date);
+      suggestions = (await api('/api/v1/staffing/suggestions?status=pending')).items || [];
+      setConn(true, '已连接照护服务');
+      renderFocus(); renderRegular(); renderSuggestion();
+      $('#snapInfo').textContent = '快照 v' + handover.version + ' · ' + new Date(handover.generatedAt).toLocaleTimeString('zh-CN');
+    }catch(e){ setConn(false, '连接中断'); }
+  }
+
+  function renderFocus(){
+    const list = handover.focusItems || [];
+    $('#focusHint').textContent = list.length + ' 位 · 自动判定';
+    if(!list.length){ $('#focusList').innerHTML = '<div class="empty">今日暂无重点关照对象，保持常规巡视即可</div>'; return; }
+    $('#focusList').innerHTML = list.map((f, i) =>
+      '<div class="focus-card ' + f.severity + (f.acknowledged ? ' ack' : '') + '">'
+      + '<div class="fc-top"><span class="fc-name">' + esc(f.name) + '</span><span class="fc-loc">' + esc(f.roomId) + ' 房</span>'
+      + '<span class="sev ' + f.severity + '">' + (f.severity === 'high' ? '高关注' : '重点关注') + '</span>'
+      + (f.acknowledged ? '<span class="fc-ack">已知悉</span>' : '')
+      + '</div>'
+      + f.reasons.map(r => '<div class="reason"><i class="r-dot"></i><span>' + esc(r.text) + '</span></div>').join('')
+      + '<div class="fc-acts">'
+      + '<input class="note-input" id="note-' + i + '" placeholder="备注（可选）" value="' + esc(f.note || '') + '">'
+      + '<button class="sm-btn" data-ev="' + esc(f.residentId) + '">查看依据</button>'
+      + '<button class="sm-btn primary" data-ack="' + esc(f.residentId) + '">' + (f.acknowledged ? '再次知悉' : '已知悉') + '</button>'
+      + '</div></div>'
+    ).join('');
+    $$('[data-ack]').forEach(b => b.onclick = () => acknowledge([b.dataset.ack]));
+    $$('[data-ev]').forEach(b => b.onclick = () => openEvidence(b.dataset.ev));
+  }
+  async function acknowledge(ids){
+    if(!handover) return;
+    const items = ids.map((rid, idx) => {
+      const f = handover.focusItems.find(x => x.residentId === rid);
+      const noteEl = document.getElementById('note-' + handover.focusItems.indexOf(f));
+      return { residentId: rid, acknowledged:true, note: noteEl ? noteEl.value.trim() : '' };
+    });
+    try{
+      await api('/api/v1/handover/' + handover.id + '/acknowledge', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ staffId:'N100', items }) });
+      ids.forEach(rid => { const f = handover.focusItems.find(x => x.residentId === rid); if(f) f.acknowledged = true; });
+      renderFocus(); toast('已知悉，已记录');
+    }catch(e){ toast('网络异常，稍后重试'); }
+  }
+
+  function renderRegular(){
+    const r = handover.regular || {};
+    const cr = Math.round((r.completionRate || 0) * 100);
+    $('#regularBox').innerHTML =
+      '<div class="stat"><span class="k">任务完成率</span><div class="bar"><i style="width:' + cr + '%"></i></div><span class="pct">' + cr + '%</span></div>'
+      + '<div class="stat"><span class="k">未响应告警</span><span class="v" style="color:var(--danger)">' + (r.unrespondedAlarms || 0) + '</span><span class="hint" style="margin-left:auto;font-size:11px;color:var(--sub)">已联动安全监护</span></div>'
+      + '<div class="stat"><span class="k">离线设备</span><span class="v">' + (r.offlineDevices || 0) + '</span></div>'
+      + '<div class="stat"><span class="k">耗材异常</span><span class="v" style="color:' + ((r.consumableAlerts || 0) ? 'var(--warn)' : 'var(--ok)') + '">' + (r.consumableAlerts || 0) + '</span></div>';
+  }
+
+  function renderSuggestion(){
+    if(!suggestions.length){ $('#sugBox').innerHTML = ''; return; }
+    const s = suggestions[0];
+    $('#sugBox').innerHTML = '<div class="sug"><h4>⚡ 人力建议</h4>'
+      + '<div class="line">' + esc(s.triggeredBy.residentName) + '（' + esc(s.triggeredBy.fromLevel) + ' → ' + esc(s.triggeredBy.toLevel) + '）照护等级变更</div>'
+      + s.newTasks.map(t => '<div class="line">· 新增' + esc(t.title) + ' ' + esc(t.freq) + '</div>').join('')
+      + '<div class="big">预计工时 +' + s.estMinutesDelta + ' 分钟 → 建议增派 ' + s.extraStaffCount + ' 名夜班护理员</div>'
+      + '<div class="sug-acts"><button class="sm-btn primary" id="acceptSug">生成排班草稿</button><span class="hint" style="font-size:11px;color:#28604C;align-self:center">不覆盖已发布排班</span></div>'
+      + '</div>';
+    $('#acceptSug').onclick = async () => {
+      try{
+        const r = await api('/api/v1/staffing/suggestions/' + s.id + '/accept', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ operator:'护士长' }) });
+        toast('已生成排班草稿 ' + r.draftId + '（待人工发布）');
+        suggestions = []; renderSuggestion();
+      }catch(e){ toast('操作失败'); }
+    };
+  }
+
+  async function openEvidence(rid){
+    const f = handover.focusItems.find(x => x.residentId === rid); if(!f) return;
+    $('#evTitle').textContent = f.name + ' · ' + f.roomId + '房';
+    $('#evSub').textContent = '数据依据可追溯：以下为判定原因与原始记录时间线';
+    $('#evBody').innerHTML = '<div style="margin-bottom:12px">' + f.reasons.map(r => '<div class="reason"><i class="r-dot"></i><span>' + esc(r.text) + '</span></div>').join('') + '</div><div id="evTl" class="tl"><div class="empty">加载原始记录…</div></div>';
+    $('#evModal').classList.add('show');
+    try{
+      const j = await api('/api/v1/timeline?residentId=' + encodeURIComponent(rid));
+      const items = (j.items || []).slice(0, 20);
+      $('#evTl').innerHTML = items.length ? items.map(it =>
+        '<div class="tl-item ' + (it.type === 'safety' ? 'safety' : '') + '"><div class="tt">' + esc(it.summary) + '</div><div class="td">' + new Date(it.ts).toLocaleString('zh-CN') + ' · ' + (it.type === 'safety' ? '安全事件' : '护理记录') + '</div></div>'
+      ).join('') : '<div class="empty">暂无时间线记录</div>';
+    }catch(e){ $('#evTl').innerHTML = '<div class="empty">原始记录加载失败</div>'; }
+  }
+
+  async function generate(){
+    const date = $('#dateSel').value || todayDash();
+    const shift = $('#shiftSel').value;
+    try{
+      await api('/api/v1/handover/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ floorId:'3F', shift, date }) });
+      toast('已生成新快照 v' + ((handover ? handover.version : 0) + 1)); loadAll();
+    }catch(e){ toast('生成失败，请检查服务'); }
+  }
+  async function openHistory(){
+    $('#histBody').innerHTML = '<div class="empty">加载中…</div>';
+    $('#histModal').classList.add('show');
+    try{
+      const j = await api('/api/v1/handover/history?floorId=3F');
+      $('#histBody').innerHTML = j.items.length ? j.items.map(h =>
+        '<div class="hist-item"><div class="hi-main"><b>' + esc(h.date) + ' · ' + (h.shift === 'night' ? '夜班' : '白班') + '</b><div class="hi-sub">v' + h.version + ' · 重点 ' + h.focusCount + ' 位 · 完成率 ' + Math.round((h.completionRate || 0) * 100) + '%</div></div>'
+        + '<button class="sm-btn" data-load="' + esc(h.id) + '">查看</button></div>'
+      ).join('') : '<div class="empty">暂无历史快照</div>';
+      $$('[data-load]').forEach(b => b.onclick = async () => {
+        try{ handover = await api('/api/v1/handover/' + b.dataset.load); renderFocus(); renderRegular(); $('#snapInfo').textContent = '历史快照 · ' + handover.date + ' · ' + (handover.shift === 'night' ? '夜班' : '白班'); $('#histModal').classList.remove('show'); toast('已加载历史快照'); }
+        catch(e){ toast('加载失败'); }
+      });
+    }catch(e){ $('#histBody').innerHTML = '<div class="empty">加载失败</div>'; }
+  }
+
+  $$('#ackAll').forEach(el => el.onclick = () => { if(handover) acknowledge((handover.focusItems || []).map(f => f.residentId)); });
+  $('#genBtn').onclick = generate;
+  $('#histBtn').onclick = openHistory;
+  $('#dateSel').onchange = loadAll;
+  $('#shiftSel').onchange = loadAll;
+  $('#evClose').onclick = () => $('#evModal').classList.remove('show');
+  $('#histClose').onclick = () => $('#histModal').classList.remove('show');
+  $('#evModal').onclick = e => { if(e.target === $('#evModal')) $('#evModal').classList.remove('show'); };
+  $('#histModal').onclick = e => { if(e.target === $('#histModal')) $('#histModal').classList.remove('show'); };
+  $('#gearBtn').onclick = () => { $('#setUrl').value = baseUrl; $('#setModal').classList.add('show'); };
+  $('#setCancel').onclick = () => $('#setModal').classList.remove('show');
+  $('#setModal').onclick = e => { if(e.target === $('#setModal')) $('#setModal').classList.remove('show'); };
+  $('#setSave').onclick = () => { baseUrl = ($('#setUrl').value.trim() || 'http://localhost:3200').replace(/\/+$/,''); localStorage.setItem(URL_KEY, baseUrl); $('#setModal').classList.remove('show'); toast('已保存，正在连接…'); loadAll(); };
+
+  let toastTimer = null;
+  function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
+
+  $('#dateSel').value = todayDash();
+  loadAll();
+})();
+</script>
+</body>
+</html>

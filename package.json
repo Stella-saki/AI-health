@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server/index.js",
     "start:edge": "node edge/index.js",
-    "build": "node -e \"const fs=require('fs'),p=require('path');const d='dist';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});['index.html','elder.html','family.html','admin.html','staff.html','pda.html','nurse.html','safetyRules.js','echarts.min.js'].forEach(f=>fs.copyFileSync(f,p.join(d,f)));console.log('Web assets copied to dist/')\""
+    "start:care": "node care/index.js",
+    "build": "node -e \"const fs=require('fs'),p=require('path');const d='dist';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});['index.html','elder.html','family.html','admin.html','staff.html','pda.html','nurse.html','care-pda.html','handover.html','consumables.html','safetyRules.js','echarts.min.js'].forEach(f=>fs.copyFileSync(f,p.join(d,f)));console.log('Web assets copied to dist/')\""
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

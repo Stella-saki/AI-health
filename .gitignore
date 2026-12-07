@@ -1,6 +1,7 @@
 node_modules/
 dist/
 edge/data.json
+care/data.json
 npm-debug.log*
 .env
 .env.local

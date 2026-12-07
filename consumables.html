@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>耗材偏差月报 · 暖阳伴</title>
+<style>
+  :root{ --ink:#0F2439; --sub:#6B7C90; --line:#E4EAF1; --bg:#EEF2F7; --card:#fff; --brand:#1677FF; --brand2:#4DA8FF; --warn:#F79009; --danger:#F04438; --ok:#12B76A; --info:#2E90FA; --side:#0E2038; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;overscroll-behavior-y:contain;overflow:hidden}
+  .shell{display:flex;height:100dvh}
+  aside{width:210px;flex:0 0 210px;background:linear-gradient(180deg,#0E2038,#123A5C);color:#DCE7F5;display:flex;flex-direction:column;padding:18px 12px}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4DA8FF,#1677FF);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .brand b{font-size:15px}.brand small{display:block;font-size:10px;color:#8FB0D6}
+  nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+  nav button{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border:none;background:transparent;color:#B9CCE4;border-radius:10px;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+  nav button.on{background:linear-gradient(135deg,rgba(77,168,255,.28),rgba(22,119,255,.2));color:#fff;box-shadow:inset 0 0 0 1px rgba(120,180,255,.3)}
+  .side-foot{margin-top:auto;padding:12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:11px;color:#9FB8D6}
+  .side-foot .row{display:flex;align-items:center;gap:7px;margin-bottom:6px;color:#CFE0F5;font-weight:700;font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}
+  .dot.on{background:#3BE38B;box-shadow:0 0 0 3px rgba(59,227,139,.22)}
+  .dot.off{background:var(--danger)}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:19px;font-weight:800}
+  header p{font-size:12px;color:var(--sub);margin-top:1px}
+  .tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tools input,.tools select{height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:13px;background:#fff;color:#334155}
+  .btn{height:36px;padding:0 14px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:13px;font-weight:700;color:#334155;cursor:pointer}
+  .btn.primary{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;border:none;box-shadow:0 6px 14px rgba(22,119,255,.28)}
+  .btn:active{transform:scale(.98)}
+
+  .content{flex:1;min-height:0;overflow:auto;padding:18px 22px 28px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .kpi .n{font-size:28px;font-weight:800;line-height:1.1}
+  .kpi .l{font-size:12px;color:var(--sub);margin-top:4px}
+  .kpi.warn .n{color:var(--warn)} .kpi.danger .n{color:var(--danger)} .kpi.brand .n{color:var(--brand)}
+
+  .grid{display:grid;grid-template-columns:1.1fr 1.9fr;gap:16px;align-items:start}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .panel-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .panel-h h3{font-size:15px;font-weight:800}
+  .panel-h .hint{font-size:11px;color:var(--sub)}
+
+  .trend{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:10px}
+  .tbar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .tbar i{display:block;width:70%;max-width:42px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#FDB022,#DC6803);min-height:4px;transition:height .3s}
+  .tbar .tv{font-size:11px;font-weight:800;color:#B54708}
+  .tbar .td{font-size:10px;color:var(--sub)}
+
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:11px;color:var(--sub);font-weight:700;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:10px 8px;border-bottom:1px solid #F1F4F8;vertical-align:middle}
+  tr:hover td{background:#FAFCFE}
+  .pill{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px}
+  .pill.alert{background:#FEE4E2;color:#D92D20}.pill.ok{background:#E7F8EF;color:#067647}
+  .dev{font-weight:800}
+  .dev.up{color:var(--danger)} .dev.down{color:#B54708}
+  .sm-btn{height:28px;padding:0 10px;border:none;border-radius:8px;background:#EFF3F8;color:#334155;font-size:12px;font-weight:700;cursor:pointer}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:40px 10px}
+  .note{margin-top:12px;padding:10px 14px;border-radius:10px;background:#EEF6FF;color:#0C4A9A;font-size:12px;font-weight:700}
+
+  .modal{position:fixed;inset:0;z-index:80;background:rgba(8,20,34,.5);display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px);padding:20px}
+  .modal.show{display:flex}
+  .modal-in{width:100%;max-width:560px;max-height:86dvh;overflow:auto;background:#fff;border-radius:16px;padding:20px;animation:pop .22s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+  .modal-in h3{font-size:17px;margin-bottom:6px}
+  .modal-in .sub{font-size:12px;color:var(--sub);margin-bottom:14px}
+  .m-close{width:100%;height:42px;margin-top:14px;border:none;border-radius:11px;background:#EEF2F7;color:#475569;font-weight:700}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:6px}
+  .field input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:14px;background:#F7F9FC}
+  .ev{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .ev span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;background:#F4F7FA;color:#3B5B80}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);background:rgba(15,36,57,.95);color:#fff;font-size:13px;padding:10px 18px;border-radius:11px;opacity:0;pointer-events:none;transition:all .24s;z-index:100}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="logo">📦</div><div><b>暖阳伴</b><small>耗材偏差 · 院长视图</small></div></div>
+    <nav><button class="on"><span>📊</span>耗材偏差月报</button></nav>
+    <div class="side-foot">
+      <div class="row"><i class="dot" id="connDot"></i><span id="connText">连接中…</span></div>
+      <div style="color:#7E9BC0">仅提示核查，用于培训与流程优化</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header>
+      <div><h1>耗材偏差月报</h1><p>实际领用 vs 任务理论消耗 · 偏差仅提示核查</p></div>
+      <div class="tools">
+        <input type="month" id="monthSel">
+        <select id="floorSel"><option value="3F">3F 东区</option></select>
+        <button class="btn primary" id="reconcileBtn">重新对账（今日）</button>
+        <button class="btn" id="refreshBtn">刷新</button>
+        <button class="btn" id="gearBtn">⚙</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid">
+        <div class="panel">
+          <div class="panel-h"><h3>偏差趋势</h3><span class="hint">按发生日期</span></div>
+          <div class="trend" id="trend"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h3>对账明细</h3><span class="hint" id="tblHint"></span></div>
+          <div style="overflow:auto"><table class="tbl" id="tbl"></table></div>
+          <div class="note">说明：偏差为「实际领用 − 理论消耗」的相对比例，超过 ±30% 生成提示；系统不自动扣减、不处罚，正常波动可忽略。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="detailModal">
+  <div class="modal-in">
+    <h3 id="dTitle">对账明细</h3>
+    <div class="sub" id="dSub"></div>
+    <div id="dBody"></div>
+    <button class="m-close" id="dClose">关闭</button>
+  </div>
+</div>
+
+<div class="modal" id="setModal">
+  <div class="modal-in">
+    <h3>连接设置</h3>
+    <div class="sub">耗材页连接照护服务（默认端口 3200）。</div>
+    <div class="field"><label>照护服务地址</label><input id="setUrl" placeholder="http://192.168.1.5:3200"></div>
+    <button class="btn primary" id="setSave" style="width:100%;height:44px">保存并重连</button>
+    <button class="m-close" id="setCancel">取消</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  const URL_KEY = 'ylh_care_url_v1';
+  let baseUrl = localStorage.getItem(URL_KEY) || 'http://localhost:3200';
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let report = null;
+
+  function monthNow(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+  function todayDash(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function setConn(on, text){ $('#connDot').className = 'dot' + (on ? ' on' : ' off'); $('#connText').textContent = text; }
+  async function api(path, opt){ const r = await fetch(baseUrl.replace(/\/+$/,'') + path, opt); if(!r.ok) throw new Error(path + ' ' + r.status); return r.json(); }
+
+  async function load(){
+    const month = $('#monthSel').value || monthNow();
+    try{
+      report = await api('/api/v1/consumables/report/monthly?month=' + month);
+      setConn(true, '已连接照护服务');
+      renderKpi(); renderTrend(); renderTable();
+    }catch(e){ setConn(false, '连接中断'); }
+  }
+
+  function renderKpi(){
+    const k = report.kpi || {};
+    $('#kpis').innerHTML =
+      '<div class="kpi danger"><div class="n">' + (k.alertEvents || 0) + '</div><div class="l">偏差提示事件</div></div>'
+      + '<div class="kpi warn"><div class="n">' + (k.shifts || 0) + '</div><div class="l">涉及班次</div></div>'
+      + '<div class="kpi brand"><div class="n" style="font-size:22px">' + esc(k.topSku || '—') + '</div><div class="l">Top 偏差耗材</div></div>'
+      + '<div class="kpi"><div class="n">' + (k.totalReconciliations || 0) + '</div><div class="l">本月对账次数</div></div>';
+  }
+
+  function renderTrend(){
+    const trend = report.trend || [];
+    const max = Math.max(1, ...trend.map(t => t.alerts));
+    $('#trend').innerHTML = trend.length ? trend.map(t => {
+      const h = Math.max(6, Math.round(t.alerts / max * 140));
+      return '<div class="tbar"><span class="tv">' + t.alerts + '</span><i style="height:' + h + 'px"></i><span class="td">' + t.date.slice(5) + '</span></div>';
+    }).join('') : '<div class="empty" style="width:100%">本月暂无偏差事件</div>';
+  }
+
+  function renderTable(){
+    const items = report.items || [];
+    $('#tblHint').textContent = '共 ' + items.length + ' 次';
+    const head = '<tr><th>日期</th><th>班次</th><th>偏差明细</th><th>状态</th><th>操作</th></tr>';
+    $('#tbl').innerHTML = head + (items.length ? items.map(r => {
+      const exceeded = r.items.filter(i => i.exceeded);
+      const detail = exceeded.length
+        ? exceeded.map(i => '<span class="dev ' + (i.deviationPct > 0 ? 'up' : 'down') + '">' + esc(i.name) + ' ' + (i.deviationPct > 0 ? '+' : '') + Math.round(i.deviationPct * 100) + '%</span>').join(' · ')
+        : '<span style="color:var(--sub)">无超阈值</span>';
+      return '<tr><td>' + esc(r.date) + '</td><td>' + (r.shift === 'night' ? '夜班' : '白班') + '</td><td>' + detail + '</td>'
+        + '<td><span class="pill ' + r.status + '">' + (r.status === 'alert' ? '提示核查' : '正常') + '</span></td>'
+        + '<td><button class="sm-btn" data-detail="' + esc(r.id) + '">查看</button></td></tr>';
+    }).join('') : '<tr><td colspan="5"><div class="empty">本月暂无对账记录，可点「重新对账」生成今日数据</div></td></tr>');
+    $$('[data-detail]').forEach(b => b.onclick = () => openDetail(b.dataset.detail));
+  }
+
+  function openDetail(id){
+    const r = (report.items || []).find(x => x.id === id); if(!r) return;
+    $('#dTitle').textContent = r.date + ' · ' + (r.shift === 'night' ? '夜班' : '白班');
+    $('#dSub').textContent = '对账阈值 ±' + Math.round(r.threshold * 100) + '% · 仅提示核查';
+    const rows = r.items.map(i =>
+      '<tr><td style="font-weight:700">' + esc(i.name) + '</td><td>' + i.theoretical + '</td><td>' + i.actual + '</td>'
+      + '<td class="dev ' + (i.deviationPct > 0 ? 'up' : 'down') + '">' + (i.deviationPct > 0 ? '+' : '') + Math.round(i.deviationPct * 100) + '%</td>'
+      + '<td>' + (i.exceeded ? '<span class="pill alert">超阈值</span>' : '<span class="pill ok">正常</span>') + '</td></tr>'
+    ).join('');
+    $('#dBody').innerHTML = '<table class="tbl"><tr><th>耗材</th><th>理论</th><th>实际</th><th>偏差</th><th>状态</th></tr>' + rows + '</table>'
+      + '<div style="margin-top:14px;font-size:12px;font-weight:800;color:#334155">当班任务清单（计算依据）</div>'
+      + '<div class="ev">' + Object.keys(r.evidence.taskCounts || {}).map(k => '<span>' + esc(k) + ' × ' + r.evidence.taskCounts[k] + '</span>').join('') + '</div>';
+    $('#detailModal').classList.add('show');
+  }
+
+  async function reconcile(){
+    $('#reconcileBtn').disabled = true;
+    try{
+      const r = await api('/api/v1/consumables/reconcile', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ floorId:'3F', shift:'night', date:todayDash() }) });
+      toast(r.status === 'alert' ? '已对账：发现偏差提示（仅提示核查）' : '已对账：无异常');
+      await load();
+    }catch(e){ toast('对账失败，请检查服务'); }
+    $('#reconcileBtn').disabled = false;
+  }
+
+  $('#reconcileBtn').onclick = reconcile;
+  $('#refreshBtn').onclick = load;
+  $('#monthSel').onchange = load;
+  $('#floorSel').onchange = load;
+  $('#dClose').onclick = () => $('#detailModal').classList.remove('show');
+  $('#detailModal').onclick = e => { if(e.target === $('#detailModal')) $('#detailModal').classList.remove('show'); };
+  $('#gearBtn').onclick = () => { $('#setUrl').value = baseUrl; $('#setModal').classList.add('show'); };
+  $('#setCancel').onclick = () => $('#setModal').classList.remove('show');
+  $('#setModal').onclick = e => { if(e.target === $('#setModal')) $('#setModal').classList.remove('show'); };
+  $('#setSave').onclick = () => { baseUrl = ($('#setUrl').value.trim() || 'http://localhost:3200').replace(/\/+$/,''); localStorage.setItem(URL_KEY, baseUrl); $('#setModal').classList.remove('show'); toast('已保存，正在连接…'); load(); };
+
+  let toastTimer = null;
+  function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
+
+  $('#monthSel').value = monthNow();
+  load();
+})();
+</script>
+</body>
+</html>

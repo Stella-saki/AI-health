@@ -85,7 +85,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 .session-tip .st-clear{color:#8C9BB3;font-weight:500}
 
 /* ========== 角色选择卡片 ========== */
-.roles{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6px 22px 10px}
+.roles{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;padding:14px 22px 16px;overflow-y:auto}
 .role-card{
   display:flex;align-items:center;gap:13px;width:100%;text-align:left;
   padding:16px;border-radius:14px;cursor:pointer;
@@ -108,6 +108,9 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 .role-card.org    .r-icon{background:#E6F4FF;color:#1890FF}
 .role-card.pda    .r-icon{background:#E6FFFB;color:#13A8A8}
 .role-card.nurse  .r-icon{background:#F4EDFF;color:#722ED1}
+.role-card.care   .r-icon{background:#E7F8F1;color:#0E9F6E}
+.role-card.handover .r-icon{background:#EEF0FF;color:#4F46E5}
+.role-card.consum .r-icon{background:#FFF4E5;color:#DC6803}
 .r-body{flex:1;min-width:0}
 .r-body h2{font-size:15.5px;font-weight:700;color:#1F2329}
 .r-body p{font-size:12px;color:var(--sub);margin-top:3px}
@@ -392,6 +395,39 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         </span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
+
+      <button class="role-card care" data-role="care" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>护理员打卡<span class="r-tag fast">一步</span></h2>
+          <p>语音即记录 · 自动核销 · 仅异常提醒</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+
+      <button class="role-card handover" data-role="handover" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 11h6M9 15h6"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>交接班重点<span class="r-tag free">自动</span></h2>
+          <p>重点对象自动汇总 · 一次知悉 · 人力建议</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+
+      <button class="role-card consum" data-role="consum" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5v9L12 22l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v9"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>耗材偏差月报<span class="r-tag free">院长</span></h2>
+          <p>理论 vs 实际 · 偏差提示核查 · 不处罚</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
     </main>
 
     <div class="demo-hint">* 演示环境：老人版免登录直接进入；家属版用「一键登录」或「微信授权」模拟；机构版账号 <b>admin</b> / 密码 <b>123456</b></div>
@@ -649,6 +685,15 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         /* 护士站安全看板：大屏看板，直接进入 */
         toast('正在进入护士站安全看板…');
         navTo('nurse.html', 320);
+      } else if(role === 'care'){
+        toast('正在进入护理员打卡…');
+        navTo('care-pda.html', 320);
+      } else if(role === 'handover'){
+        toast('正在进入交接班重点…');
+        navTo('handover.html', 320);
+      } else if(role === 'consum'){
+        toast('正在进入耗材偏差月报…');
+        navTo('consumables.html', 320);
       } else {
         /* 机构版：大屏看板仅支持电脑端，手机直接进入拦截提示页（不展示登录表单） */
         if(window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 768){
