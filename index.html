@@ -106,6 +106,8 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 .role-card.elder  .r-icon{background:#FFF3E6;color:#F5871F}
 .role-card.family .r-icon{background:#E8F7EE;color:#00A870}
 .role-card.org    .r-icon{background:#E6F4FF;color:#1890FF}
+.role-card.pda    .r-icon{background:#E6FFFB;color:#13A8A8}
+.role-card.nurse  .r-icon{background:#F4EDFF;color:#722ED1}
 .r-body{flex:1;min-width:0}
 .r-body h2{font-size:15.5px;font-weight:700;color:#1F2329}
 .r-body p{font-size:12px;color:var(--sub);margin-top:3px}
@@ -368,6 +370,28 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         </span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
+
+      <button class="role-card pda" data-role="pda" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 11h6M9 15h4"/><path d="m14.5 18 1.4 1.4L19 16" stroke-width="2.2"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>护理员安全终端<span class="r-tag fast">手持端</span></h2>
+          <p>跌倒/离床实时告警 · 分级强提醒 · 处置闭环</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+
+      <button class="role-card nurse" data-role="nurse" type="button">
+        <span class="r-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><polyline points="6 10 9 10 10.5 7.5 12.5 12 14 9.5 18 9.5"/></svg>
+        </span>
+        <span class="r-body">
+          <h2>护士站安全看板<span class="r-tag free">大屏</span></h2>
+          <p>楼层态势 · 告警中心 · 风险热力图 · 夜间日报</p>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
     </main>
 
     <div class="demo-hint">* 演示环境：老人版免登录直接进入；家属版用「一键登录」或「微信授权」模拟；机构版账号 <b>admin</b> / 密码 <b>123456</b></div>
@@ -617,6 +641,14 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         navTo('elder.html', 420);
       } else if(role === 'family'){
         showView('Family');
+      } else if(role === 'pda'){
+        /* 护理员安全终端：手持端直接进入 */
+        toast('正在进入护理员安全终端…');
+        navTo('pda.html', 320);
+      } else if(role === 'nurse'){
+        /* 护士站安全看板：大屏看板，直接进入 */
+        toast('正在进入护士站安全看板…');
+        navTo('nurse.html', 320);
       } else {
         /* 机构版：大屏看板仅支持电脑端，手机直接进入拦截提示页（不展示登录表单） */
         if(window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 768){
