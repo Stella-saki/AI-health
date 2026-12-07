@@ -132,6 +132,8 @@
     <div class="sh-title">连接设置</div>
     <div class="sh-sub">护理员打卡页连接照护服务（默认端口 3200）。</div>
     <div class="fld"><label>照护服务地址</label><input id="setUrl" placeholder="http://192.168.1.5:3200"></div>
+    <div class="fld"><label>声纹校验</label><div id="vpStatus" style="font-size:12px;font-weight:700;color:#0B6B4B;background:#F3FCF8;border:1px solid #CDE9DF;border-radius:10px;padding:10px 12px">读取中…</div></div>
+    <div class="fld"><label style="display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;color:#334155"><input type="checkbox" id="simOther" style="width:18px;height:18px"> 模拟他人声音（演示声纹拦截）</label><div style="font-size:11px;color:#8A94A6;margin-top:4px">开启后，文字/语音都会按“他人声纹”校验，用于演示代打卡拦截。</div></div>
     <div class="sh-acts"><button class="cancel" id="setCancel">取消</button><button class="ok" id="setSave">保存并重连</button></div>
   </div>
 </div>
@@ -143,7 +145,9 @@
   'use strict';
   const URL_KEY = 'ylh_care_url_v1';
   const Q_KEY = 'ylh_care_queue_v1';
+  const SIM_KEY = 'ylh_sim_other_v1';
   let baseUrl = localStorage.getItem(URL_KEY) || 'http://localhost:3200';
+  let simOther = localStorage.getItem(SIM_KEY) === '1';
   const STAFF = { id:'N201', name:'张护工' };
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -222,24 +226,54 @@
   }
 
   /* -------- 语音/文字解析打卡 -------- */
-  async function parseText(text){
+  async function parseText(text, mode){
     text = (text || '').trim();
     if(!text) return;
     $('#voiceInput').value = '';
+    const inputMode = (mode === 'voice' || simOther) ? 'voice' : 'text';
     try{
-      const p = await api('/api/v1/voice/parse', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, staffId:STAFF.id }) });
-      if(!p.needConfirm) { await submitCheckin(p.parseId); return; }
+      const body = { text, staffId:STAFF.id, inputMode };
+      if(inputMode === 'voice') body.voiceSession = simOther ? 'other' : 'own';
+      const p = await api('/api/v1/voice/parse', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      if(p.voiceprint && p.voiceprint.passed === false){ openVoiceprintFail(p, text); return; }
+      if(!p.needConfirm) { await submitCheckin(p.parseId, {}, null, p); return; }
       openParseConfirm(p, text);
     }catch(e){
       queueOffline(text); toast('网络不可用，已缓存，恢复后自动同步');
     }
   }
-  async function submitCheckin(parseId, corrections){
+  async function submitCheckin(parseId, corrections, override, parse){
     try{
-      const c = await api('/api/v1/voice/checkin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ parseId, staffId:STAFF.id, corrections:corrections || {}, clientId:'pda-' + STAFF.id + '-' + Date.now() }) });
-      toast(c.splitCount > 1 ? ('已自动核销 ' + c.splitCount + ' 条记录') : '已自动核销，无需再点完成');
+      const body = { parseId, staffId:STAFF.id, corrections:corrections || {}, clientId:'pda-' + STAFF.id + '-' + Date.now() };
+      if(override){ body.manualOverride = true; body.overrideReason = override.reason; }
+      const c = await api('/api/v1/voice/checkin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const vp = parse && parse.voiceprint;
+      toast(override ? '已人工确认并记录' : (vp && vp.passed ? '声纹通过 · 已自动核销' : (c.splitCount > 1 ? '已自动核销 ' + c.splitCount + ' 条记录' : '已自动核销，无需再点完成')));
       await load();
     }catch(e){ toast('提交失败，请重试'); }
+  }
+  function openVoiceprintFail(p, text){
+    const vp = p.voiceprint || {};
+    const sc = vp.score == null ? '—' : Math.round(vp.score * 100) + '%';
+    const th = Math.round((vp.threshold || 0.82) * 100) + '%';
+    $('#parseBody').innerHTML = '<div class="grip"></div>'
+      + '<div class="sh-title" style="color:#D92D20">声纹校验未通过</div>'
+      + '<div class="sh-sub">识别："' + esc(text) + '"</div>'
+      + '<div class="reasons" style="background:#FEF3F2;border-color:#FECDCA">'
+      + '<div class="reason"><i class="dotr" style="background:#F04438"></i><span>' + esc(vp.reason || '声纹不匹配') + '</span></div>'
+      + '<div class="reason"><i class="dotr" style="background:#F04438"></i><span>相似度 ' + sc + '，需达到 ' + th + ' 才可自动核销</span></div>'
+      + '</div>'
+      + '<div style="font-size:12px;color:#68798D;margin:6px 0 12px">为防止代打卡：请本人重新录制，或填写原因后人工确认。</div>'
+      + '<div class="fld"><label>人工确认原因（至少 2 个字）</label><input id="ovReason" placeholder="如：本人感冒声音变化，已当面确认"></div>'
+      + '<div class="sh-acts"><button class="cancel" id="vpRetry">重新录音</button><button class="ok" id="vpOverride" style="background:linear-gradient(135deg,#FDB022,#DC6803)">人工确认</button></div>';
+    $('#parseSheet').classList.add('show');
+    $('#vpRetry').onclick = () => { $('#parseSheet').classList.remove('show'); startRecog(); };
+    $('#vpOverride').onclick = async () => {
+      const reason = ($('#ovReason').value || '').trim();
+      if(reason.length < 2){ toast('请填写人工确认原因'); return; }
+      $('#parseSheet').classList.remove('show');
+      await submitCheckin(p.parseId, {}, { reason }, p);
+    };
   }
   function openParseConfirm(p, text){
     parseCtx = p;
@@ -248,7 +282,7 @@
     $('#parseBody').innerHTML = '<div class="grip"></div>'
       + '<div class="sh-title">请确认这条记录</div>'
       + '<div class="sh-sub">识别："' + esc(text) + '"</div>'
-      + '<span class="conf ' + (p.voiceprintScore >= 0.8 ? 'ok' : '') + '">置信度 ' + Math.round(p.confidence*100) + '% · 声纹 ' + Math.round(p.voiceprintScore*100) + '%</span>'
+      + '<span class="conf ' + ((p.voiceprint && p.voiceprint.passed) ? 'ok' : '') + '">置信度 ' + Math.round(p.confidence*100) + '% · ' + (p.voiceprint && p.voiceprint.score != null ? ('声纹 ' + Math.round(p.voiceprint.score*100) + '%') : '文字输入') + '</span>'
       + '<div class="fld"><label>老人</label><select id="pResident">' + resOptions + '</select></div>'
       + '<div class="fld"><label>服务类型</label><select id="pService">' + svcOptions + '</select></div>'
       + '<div class="fld"><label>数量 / 时长（可选）</label><input id="pAmount" placeholder="如：200 毫升" value="' + (p.parsed.amount != null ? esc(p.parsed.amount) : '') + '"></div>'
@@ -270,7 +304,7 @@
     if(!SR){ toast('当前环境不支持语音识别，请直接输入文字'); $('#voiceInput').focus(); return; }
     try{
       recog = new SR(); recog.lang = 'zh-CN'; recog.interimResults = false; recog.maxAlternatives = 1;
-      recog.onresult = e => { const txt = e.results[0][0].transcript; $('#voiceInput').value = txt; parseText(txt); };
+      recog.onresult = e => { const txt = e.results[0][0].transcript; $('#voiceInput').value = txt; parseText(txt, 'voice'); };
       recog.onerror = () => toast('没听清，请再说一次或输入文字');
       recog.onend = () => { recording = false; $('#micBtn').classList.remove('rec'); };
       recog.start(); recording = true; $('#micBtn').classList.add('rec'); toast('正在听…');
@@ -310,7 +344,15 @@
   window.addEventListener('offline', () => setConn(false,'网络不可用'));
 
   /* -------- 设置 -------- */
-  $('#gearBtn').onclick = () => { $('#setUrl').value = baseUrl; $('#setSheet').classList.add('show'); };
+  $('#gearBtn').onclick = () => { $('#setUrl').value = baseUrl; $('#simOther').checked = simOther; $('#setSheet').classList.add('show'); loadVpStatus(); };
+  $('#simOther').onchange = () => { simOther = $('#simOther').checked; localStorage.setItem(SIM_KEY, simOther ? '1' : '0'); toast(simOther ? '已开启：将模拟他人声纹' : '已关闭声纹模拟'); };
+  async function loadVpStatus(){
+    try{
+      const j = await api('/api/v1/voiceprints?staffId=' + STAFF.id);
+      const p = (j.items || [])[0];
+      $('#vpStatus').textContent = p ? ('已绑定 · 质量 ' + Math.round(p.quality*100) + '% · 样本 ' + p.sampleCount + ' 条 · 阈值 ' + Math.round((j.threshold||0.82)*100) + '%') : '未录入声纹，将无法自动核销';
+    }catch(e){ $('#vpStatus').textContent = '声纹状态读取失败'; }
+  }
   $('#setCancel').onclick = () => $('#setSheet').classList.remove('show');
   $('#setSave').onclick = () => { baseUrl = ($('#setUrl').value.trim() || 'http://localhost:3200').replace(/\/+$/,''); localStorage.setItem(URL_KEY, baseUrl); $('#setSheet').classList.remove('show'); toast('已保存，正在连接…'); load(); };
   $('#parseSheet').onclick = e => { if(e.target === $('#parseSheet')) $('#parseSheet').classList.remove('show'); };

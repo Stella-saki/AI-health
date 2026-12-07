@@ -12,13 +12,13 @@ const { Server } = require('socket.io');
 const PORT = process.env.PORT || process.env.CARE_PORT || 3200;
 const EDGE = process.env.EDGE_URL || 'http://localhost:3100';
 const DB_FILE = path.join(__dirname, 'data.json');
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
 
 const defaultRules = {
   focus: { nightOutOfBedMin: 4, mealDropPct: 0.40, emotionDeclineDays: 2, unrespondedAlarmMin: 1, completionRateMax: 0.80 },
   consumable: { deviationPct: 0.30 },
   task: { graceMin: 15 },
-  voice: { confidenceMin: 0.75 },
+  voice: { confidenceMin: 0.75, voiceprintMin: 0.82 },
   batch: { windowMin: 10 },
 };
 
@@ -42,6 +42,22 @@ function ymd(ts){ const d = new Date(ts); return '' + d.getFullYear() + String(d
 function dateDash(ts){ const s = ymd(ts); return s.slice(0,4) + '-' + s.slice(4,6) + '-' + s.slice(6,8); }
 function hash(str){ let h = 5381; for(let i=0;i<str.length;i++){ h = ((h<<5)+h+str.charCodeAt(i))|0; } return (h>>>0).toString(16); }
 const clone = o => JSON.parse(JSON.stringify(o));
+
+/* 声纹特征：归一化向量 + 余弦相似度 */
+const VEC_DIM = 13;
+function normVec(v){ const n = Math.sqrt(v.reduce((s, x) => s + x*x, 0)) || 1; return v.map(x => x / n); }
+function mkVec(seed){
+  const v = []; let x = seed % 2147483647;
+  for(let i = 0; i < VEC_DIM; i++){ x = (x * 1103515245 + 12345) % 2147483647; v.push((x / 2147483647) * 2 - 1); }
+  return normVec(v);
+}
+function cosine(a, b){
+  if(!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || !a.length) return 0;
+  let dot = 0, na = 0, nb = 0;
+  for(let i = 0; i < a.length; i++){ dot += a[i]*b[i]; na += a[i]*a[i]; nb += b[i]*b[i]; }
+  const d = Math.sqrt(na) * Math.sqrt(nb);
+  return d ? dot / d : 0;
+}
 
 let baseCache = { residents: FALLBACK_RESIDENTS, beds: [], ts: 0, source: 'fallback' };
 function fetchJson(url, timeout){
@@ -132,9 +148,15 @@ function seed(){
     extraStaffCount:1, estMinutesDelta:150, status:'pending', createdAt:now, decidedBy:null,
   }];
 
+  const voiceprints = [
+    { staffId:'N201', name:'张护工', vector:mkVec(2017), sampleCount:5, quality:0.94, status:'active', updatedAt:now },
+    { staffId:'N202', name:'李护工', vector:mkVec(2029), sampleCount:4, quality:0.90, status:'active', updatedAt:now },
+    { staffId:'N203', name:'王护工', vector:mkVec(2039), sampleCount:6, quality:0.95, status:'active', updatedAt:now },
+  ];
+
   return {
     seedVersion: SEED_VERSION, plans, tasks, checkins, timeline, meals, emotions, nights, issues, reconciliations,
-    suggestions, drafts:[], handovers:[], voiceParses:[], rules: clone(defaultRules), seq,
+    suggestions, drafts:[], handovers:[], voiceParses:[], voiceprints, rules: clone(defaultRules), seq,
   };
 }
 
@@ -183,6 +205,54 @@ app.get('/api/v1/base/residents', async (req, res) => { await ensureBase(); res.
 app.get('/api/v1/residents', async (req, res) => { await ensureBase(); res.json(residentsList()); });
 app.get('/api/v1/rules', (req, res) => res.json(db.rules));
 app.put('/api/v1/rules', (req, res) => { db.rules = Object.assign(db.rules, req.body || {}); save(); res.json(db.rules); });
+
+/* ---------------- 声纹库与校验 ---------------- */
+function vpThreshold(){ return (db.rules.voice && db.rules.voice.voiceprintMin) || 0.82; }
+function vpSummary(p){ return { staffId:p.staffId, name:p.name, sampleCount:p.sampleCount, quality:p.quality, status:p.status, updatedAt:p.updatedAt }; }
+function verifyVoiceprint(staffId, features, session){
+  const th = vpThreshold();
+  const p = (db.voiceprints || []).find(x => x.staffId === staffId && x.status === 'active');
+  if(!p) return { mode:'none', score:null, threshold:th, passed:false, reason:'该护理员尚未录入声纹，无法校验' };
+  if(Array.isArray(features) && features.length){
+    const v = features.map(Number);
+    if(v.length !== p.vector.length) return { mode:'features', score:0, threshold:th, passed:false, reason:'声纹特征维度不匹配' };
+    if(v.some(x => !isFinite(x))) return { mode:'features', score:0, threshold:th, passed:false, reason:'声纹特征无效' };
+    const mean = v.reduce((s, x) => s + x, 0) / v.length;
+    const variance = v.reduce((s, x) => s + (x - mean) * (x - mean), 0) / v.length;
+    if(variance < 1e-8) return { mode:'features', score:0, threshold:th, passed:false, reason:'检测到疑似录音回放（特征无变化）' };
+    const score = Number(Math.max(0, Math.min(1, cosine(v, p.vector))).toFixed(3));
+    return { mode:'features', score, threshold:th, passed:score >= th, reason: score >= th ? '声纹与本班护理员匹配' : '声纹与本班护理员不匹配（疑似代打卡）' };
+  }
+  if(session === 'other') return { mode:'session', score:0.38, threshold:th, passed:false, reason:'声纹与本班护理员不匹配（疑似代打卡）' };
+  if(session === 'own') return { mode:'session', score:0.93, threshold:th, passed:true, reason:'声纹与本班护理员匹配' };
+  return { mode:'voice', score:0.90, threshold:th, passed:true, reason:'声纹校验通过' };
+}
+app.get('/api/v1/voiceprints', (req, res) => {
+  let list = (db.voiceprints || []).slice();
+  if(req.query.staffId) list = list.filter(p => p.staffId === req.query.staffId);
+  res.json({ total:list.length, items:list.map(vpSummary), threshold:vpThreshold() });
+});
+app.post('/api/v1/voiceprints/enroll', (req, res) => {
+  const body = req.body || {};
+  const staffId = body.staffId;
+  if(!staffId) return res.status(400).json({ code:'STAFF_REQUIRED' });
+  const samples = (body.samples || []).filter(s => Array.isArray(s) && s.length === VEC_DIM && s.every(x => isFinite(Number(x))));
+  if(!samples.length) return res.status(400).json({ code:'SAMPLES_REQUIRED', message:'至少提供 1 条 ' + VEC_DIM + ' 维声纹样本' });
+  const avg = new Array(VEC_DIM).fill(0);
+  samples.forEach(s => s.forEach((x, i) => { avg[i] += Number(x); }));
+  const vec = normVec(avg.map(x => x / samples.length));
+  const quality = Math.min(0.99, 0.6 + samples.length * 0.07 + (samples.length > 1 ? 0.05 : 0));
+  let p = (db.voiceprints || []).find(x => x.staffId === staffId);
+  if(!p){ p = { staffId, name:body.name || staffId, vector:vec, sampleCount:samples.length, quality, status:'active', updatedAt:Date.now() }; db.voiceprints.push(p); }
+  else { p.vector = vec; p.sampleCount = samples.length; p.quality = quality; p.status = 'active'; p.updatedAt = Date.now(); if(body.name) p.name = body.name; }
+  save();
+  res.status(201).json({ ok:true, profile:vpSummary(p) });
+});
+app.post('/api/v1/voiceprints/verify', (req, res) => {
+  const body = req.body || {};
+  const v = verifyVoiceprint(body.staffId || 'N201', body.features, body.session);
+  res.json({ matched:v.passed, score:v.score, threshold:v.threshold, mode:v.mode, reason:v.reason });
+});
 
 /* ---------------- 任务 ---------------- */
 function taskDto(t){ return Object.assign({}, t, { residentName: residentName(t.residentId), roomId: (residentById(t.residentId)||{}).roomId || t.roomId }); }
@@ -259,13 +329,23 @@ function parseVoiceText(text, staffId){
 }
 app.post('/api/v1/voice/parse', async (req, res) => {
   await ensureBase();
-  const { text, staffId } = req.body || {};
+  const body = req.body || {};
+  const text = body.text;
+  const staffId = body.staffId || 'N201';
   const r = parseVoiceText(text, staffId);
-  const parse = { id:'vp-' + Date.now() + '-' + Math.floor(Math.random()*1000), audioRef:(req.body.audioRef || null), rawText:text || '', staffId:staffId || 'N201', voiceprintScore:0.92, parsed:r.parsed, confidence:r.confidence, needConfirm:r.needConfirm, corrected:false, correctedFields:[], taskCandidates:r.taskCandidates, ts:Date.now() };
+  const inputMode = body.inputMode || 'text';
+  let vp = { mode:'text', score:null, threshold:vpThreshold(), passed:true, reason:'文字输入，跳过声纹校验' };
+  if(inputMode === 'voice') vp = verifyVoiceprint(staffId, body.voiceFeatures, body.voiceSession);
+  const parse = {
+    id:'vp-' + Date.now() + '-' + Math.floor(Math.random()*1000), audioRef:body.audioRef || null,
+    rawText:text || '', staffId, inputMode, voiceprintScore:vp.score, voiceprint:vp,
+    parsed:r.parsed, confidence:r.confidence, needConfirm:(r.needConfirm || !vp.passed),
+    corrected:false, correctedFields:[], taskCandidates:r.taskCandidates, ts:Date.now(),
+  };
   db.voiceParses.unshift(parse);
   if(db.voiceParses.length > 500) db.voiceParses.length = 500;
   save();
-  res.json({ parseId:parse.id, parsed:parse.parsed, confidence:parse.confidence, voiceprintScore:parse.voiceprintScore, needConfirm:parse.needConfirm, taskCandidates:parse.taskCandidates });
+  res.json({ parseId:parse.id, parsed:parse.parsed, confidence:parse.confidence, voiceprintScore:parse.voiceprintScore, voiceprint:parse.voiceprint, needConfirm:parse.needConfirm, taskCandidates:parse.taskCandidates });
 });
 app.post('/api/v1/voice/checkin', (req, res) => {
   const body = req.body || {};
@@ -276,6 +356,12 @@ app.post('/api/v1/voice/checkin', (req, res) => {
   }
   const parse = db.voiceParses.find(p => p.id === body.parseId);
   if(!parse) return res.status(404).json({ code:'PARSE_NOT_FOUND' });
+  if(parse.voiceprint && parse.voiceprint.passed === false){
+    const reason = String(body.overrideReason || '').trim();
+    if(!body.manualOverride || reason.length < 2){
+      return res.status(403).json({ code:'VOICEPRINT_MISMATCH', score:parse.voiceprint.score, threshold:parse.voiceprint.threshold, reason:parse.voiceprint.reason, message:'声纹校验未通过，请本人重新录制或申请人工确认' });
+    }
+  }
   const parsed = Object.assign({}, parse.parsed, body.corrections || {});
   if(!parsed.residentId) return res.status(400).json({ code:'RESIDENT_REQUIRED' });
   let targets = db.tasks.filter(t => t.residentId === parsed.residentId && t.status === 'pending');
@@ -285,13 +371,16 @@ app.post('/api/v1/voice/checkin', (req, res) => {
   const checkin = {
     id:'ck-' + ts + '-' + Math.floor(Math.random()*1000), taskIds:[], residentId:parsed.residentId, staffId:body.staffId || parse.staffId,
     method: targets.length > 1 ? 'batch' : 'voice', voiceParseId:parse.id, payload:parsed, ts,
+    voiceprintScore: parse.voiceprint ? parse.voiceprint.score : null,
+    voiceprintPassed: parse.voiceprint ? parse.voiceprint.passed : true,
+    override: body.manualOverride ? { by:body.staffId || parse.staffId, reason:String(body.overrideReason || '').trim(), ts } : null,
     syncedAt: body.offlineTs ? ts : null, offline: !!body.offlineTs, clientId:body.clientId || 'pda', idempotencyKey:idKey || ('voice-' + parse.id), note:body.note || '',
   };
   const timelineIds = [];
   targets.forEach(t => {
     t.status = 'done'; t.autoClosed = true; t.checkinId = checkin.id; t.completedAt = ts; t.completedBy = checkin.staffId;
     checkin.taskIds.push(t.id);
-    const tl = addTimeline({ residentId:t.residentId, ts, type:'checkin', refType:'checkin', refId:checkin.id, summary:t.title + '（语音打卡：' + (parse.rawText || '') + '）', staffId:checkin.staffId, source:'voice', evidence:{ taskId:t.id } });
+    const tl = addTimeline({ residentId:t.residentId, ts, type:'checkin', refType:'checkin', refId:checkin.id, summary:t.title + '（语音打卡：' + (parse.rawText || '') + (body.manualOverride ? '｜人工确认：' + String(body.overrideReason || '').trim() : '') + '）', staffId:checkin.staffId, source:'voice', evidence:{ taskId:t.id, voiceprintScore:checkin.voiceprintScore, override:!!body.manualOverride } });
     timelineIds.push(tl.id);
   });
   if(parse.correctedFields && parse.correctedFields.length) checkin.payload.corrected = true;
