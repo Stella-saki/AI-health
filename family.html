@@ -1534,6 +1534,11 @@ function initCloud(retry){
   socket.on('order', () => { renderMyOrders(); renderTodayActivity(); });
   socket.on('report', r => { renderFamilyBrief(); toast('收到机构今日健康简报'); });
   socket.on('nursing', () => { renderTodayActivity(); });
+  socket.on('checkup', c => {
+    try{ const l = load('ylh_checkups_v1', []); if(!l.some(x => x.id === c.id)){ l.unshift(Object.assign({}, c, { time: new Date().toTimeString().slice(0,5) })); localStorage.setItem('ylh_checkups_v1', JSON.stringify(l.slice(0,30))); } }catch(e){}
+    toast('机构为 ' + (c.elderName || '老人') + ' 安排了体检' + (c.date ? '（' + c.date + '）' : ''));
+    renderTodayActivity();
+  });
 }
 
 /* ===== 全景家属看板：今日动态 / 代办服务 / SOS 红弹窗 ===== */
@@ -1592,6 +1597,7 @@ function renderTodayActivity(){
   myEmgs().forEach(ev => { if(isToday(ev.ts)) items.push({ts:ev.ts,time:ev.time,type:'sos',text:(ev.elderName||elderInfo.name)+' 触发'+(SOURCE_LABEL[ev.source]||'紧急求助')+(ev.text?'：'+ev.text:'')}); });
   myOrders().forEach(o => { if(isToday(o.ts)) items.push({ts:o.ts,time:o.time,type:'svc',text:'服务工单「'+(o.type||'生活服务')+'」'+(ORDER_STATUS_TEXT[o.status]||o.status)}); });
   load('ylh_nursing_v1', []).forEach(n => { if(isToday(n.ts) && (!n.elderId || n.elderId === elderInfo.id)) items.push({ts:n.ts,time:n.time,type:'care',text:(n.type||'护理')+' 已派单 · '+(n.note||'护士站已响应')}); });
+  load('ylh_checkups_v1', []).forEach(c => { if(!c.elderId || c.elderId === elderInfo.id) items.push({ts:c.ts||today.getTime(),time:c.time||'',type:'care',text:'体检安排 · '+(c.date?c.date+' ':'')+(c.text||'请准时参加')}); });
   (load('ylh_care_family_v1', [])).forEach(c => { if(isToday(c.ts)) items.push({ts:c.ts,time:new Date(c.ts).toTimeString().slice(0,5),type:'care',text:'收到机构语音关怀'}); });
   // 结构化的今日健康日志（按居家 / 机构模式取演示数据，保证演示时时间线始终充实）
   (DEMO_LOGS[isHome() ? 'home' : 'inst'] || []).forEach(l => {

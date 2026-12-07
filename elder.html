@@ -1952,7 +1952,7 @@ $('settingsModal').addEventListener('click', e => { if(e.target === $('settingsM
 
 /* =====================================================
  * 云端实时推送：Socket.IO（跨设备；断网/服务不可用时自动降级）
- * 服务端见项目内 server.js：npm install express socket.io && node server.js
+ * 服务端见项目内 server/index.js：cd server && npm install && npm start
  * ===================================================== */
 const ROOM_ID = 'wangyeye_001';   // 房间号：一位老人一个房间
 let socket = null, cloudConnected = false;
@@ -2000,6 +2000,11 @@ function initCloud(retry){
   // 老人端：收到护士站下发的语音关怀 → 心率回落 + 语音播报
   socket.on('care', p => receiveCare(p));
   socket.on('order', notifyOrderChange);
+  socket.on('checkup', c => {
+    const tip = c && c.text ? c.text : '机构已为您安排体检，请注意查看通知';
+    try{ toast(tip); }catch(e){}
+    try{ speak('您好，' + tip); }catch(e){}
+  });
 }
 function cloudPushEmergency(ev){
   if(cloudConnected && socket){

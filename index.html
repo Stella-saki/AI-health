@@ -618,6 +618,12 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       } else if(role === 'family'){
         showView('Family');
       } else {
+        /* 机构版：大屏看板仅支持电脑端，手机直接进入拦截提示页（不展示登录表单） */
+        if(window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 768){
+          toast('机构管理端需在电脑端体验');
+          navTo('admin.html');
+          return;
+        }
         showView('Org');
       }
     });

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E2A4A">
+<title>护理员移动工作台 · 暖阳伴</title>
+<style>
+  :root{
+    --ink:#0F2439; --sub:#6B7C90; --line:#E3E9F0; --bg:#EEF2F7;
+    --brand:#1677FF; --brand-2:#4DA8FF; --ok:#12B76A; --warn:#F79009; --danger:#F04438;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;overscroll-behavior-y:contain;
+    display:flex;flex-direction:column;min-height:100dvh;
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  }
+  .topbar{
+    position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:12px 14px;background:linear-gradient(135deg,#0E2A4A,#124E8C);color:#fff;
+    box-shadow:0 6px 18px rgba(14,42,74,.28);
+  }
+  .topbar .back,.topbar .gear{
+    width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.1);color:#fff;font-size:18px;line-height:1;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .topbar .ttl{flex:1;min-width:0}
+  .topbar .ttl b{font-size:16px;font-weight:800;letter-spacing:.3px;display:block}
+  .topbar .ttl small{display:flex;align-items:center;gap:6px;font-size:11px;color:#B9D4F5;margin-top:2px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#F79009;display:inline-block}
+  .dot.on{background:#3BE38B;box-shadow:0 0 0 3px rgba(59,227,139,.25)}
+  .dot.off{background:#F04438}
+
+  .staffbar{display:flex;align-items:center;gap:8px;margin:12px 14px 0;padding:10px 12px;
+    background:#fff;border:1px solid var(--line);border-radius:12px}
+  .staffbar span{color:var(--sub);font-size:12px;flex:0 0 auto}
+  .staffbar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;height:34px;padding:0 10px;font-size:14px;color:var(--ink);background:#F7F9FC}
+  .staffbar button{height:34px;padding:0 14px;border:none;border-radius:9px;background:var(--brand);color:#fff;font-weight:700;font-size:13px}
+
+  .tabs{display:flex;gap:8px;margin:12px 14px 4px;background:#E2E8F0;border-radius:12px;padding:4px}
+  .tabs button{flex:1;height:38px;border:none;background:transparent;border-radius:9px;font-size:14px;font-weight:700;color:var(--sub)}
+  .tabs button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(15,36,57,.08)}
+  .tabs button b{font-weight:800}
+
+  main{flex:1;padding:12px 14px 28px;display:flex;flex-direction:column;gap:10px}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:60px 20px;line-height:1.9}
+  .empty .big{font-size:38px;display:block;margin-bottom:10px;opacity:.7}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 4px 14px rgba(15,36,57,.05);animation:in .28s ease both}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card.high{border-left:4px solid var(--danger)}
+  .card.done{opacity:.62}
+  .c-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#EAF1FB;color:#1560C4}
+  .tag.hot{background:#FEE4E2;color:#D92D20}
+  .c-type{font-size:14px;font-weight:800;flex:1;min-width:0}
+  .c-time{font-size:11px;color:var(--sub)}
+  .c-elder{font-size:13px;color:#1D4ED8;font-weight:700;margin-bottom:4px}
+  .c-text{font-size:13px;color:#334155;line-height:1.7;margin-bottom:10px}
+  .c-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;background:#EEF2F7;color:var(--sub)}
+  .st.pending{background:#FFF4E5;color:#B54708}
+  .st.accepted{background:#E8F1FF;color:#1560C4}
+  .st.done{background:#E7F8EF;color:#067647}
+  .acts{display:flex;gap:8px}
+  .btn{height:36px;padding:0 16px;border:none;border-radius:10px;font-size:13px;font-weight:700}
+  .btn.primary{background:linear-gradient(135deg,var(--brand-2),var(--brand));color:#fff;box-shadow:0 6px 14px rgba(22,119,255,.32)}
+  .btn.ghost{background:#EFF3F8;color:#475569}
+  .btn:active{transform:scale(.97)}
+
+  .sheet{position:fixed;inset:0;z-index:50;background:rgba(8,20,34,.5);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+  .sheet.show{display:flex}
+  .sheet-in{width:100%;max-width:460px;background:#fff;border-radius:18px 18px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease}
+  @keyframes up{from{transform:translateY(30px)}to{transform:none}}
+  .sheet-in h3{font-size:16px;margin-bottom:6px}
+  .sheet-in p{font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:14px}
+  .sheet-in label{font-size:12px;font-weight:700;color:var(--sub);display:block;margin-bottom:6px}
+  .sheet-in input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:14px;background:#F7F9FC}
+  .sheet-btns{display:flex;gap:10px;margin-top:16px}
+  .sheet-btns button{flex:1;height:46px;border:none;border-radius:12px;font-size:15px;font-weight:700}
+  .sheet-btns .ok{background:var(--brand);color:#fff}
+  .sheet-btns .cancel{background:#EEF2F7;color:#475569}
+
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);
+    background:rgba(15,36,57,.94);color:#fff;font-size:13px;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;
+    transition:all .25s;max-width:86vw;text-align:center;z-index:80}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="back" id="backBtn" aria-label="返回">‹</button>
+  <div class="ttl">
+    <b>护理员移动工作台</b>
+    <small><i class="dot" id="connDot"></i><span id="connText">正在连接推送服务…</span></small>
+  </div>
+  <button class="gear" id="gearBtn" aria-label="设置">⚙</button>
+</header>
+
+<div class="staffbar">
+  <span>护理员</span>
+  <input id="staffName" placeholder="输入姓名" maxlength="12">
+  <button id="saveNameBtn">确定</button>
+</div>
+
+<nav class="tabs">
+  <button data-tab="todo" class="on">待办 <b id="todoCount">0</b></button>
+  <button data-tab="done">已完成 <b id="doneCount">0</b></button>
+</nav>
+
+<main id="list"></main>
+
+<!-- 推送服务设置 -->
+<div class="sheet" id="setSheet">
+  <div class="sheet-in">
+    <h3>推送服务地址</h3>
+    <p>填写机构端部署的推送服务地址，护理员手机与机构大屏需填写同一个地址才能实时接收派单。</p>
+    <label>服务器地址</label>
+    <input id="setPush" placeholder="https://xxx.onrender.com 或 http://192.168.1.5:3000">
+    <div class="sheet-btns">
+      <button class="cancel" id="setCancel">取消</button>
+      <button class="ok" id="setSave">保存并重连</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  const ROOM_ID = 'wangyeye_001';
+  const SETTINGS_KEY = 'ylh_settings_v1';
+  const INBOX_KEY = 'ylh_staff_inbox_v1';
+  const DEFAULT_PUSH = 'http://localhost:3000';
+
+  const $ = s => document.querySelector(s);
+  const load = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let settings = Object.assign({}, load(SETTINGS_KEY, {}));
+  let staffName = localStorage.getItem('ylh_staff_name') || '张护工';
+  let tab = 'todo';
+  let socket = null, cloudConnected = false;
+
+  /* ---------- 数据 ---------- */
+  function inbox(){ return load(INBOX_KEY, []); }
+  function saveInbox(l){ save(INBOX_KEY, l.slice(0, 80)); }
+  function upsert(item){
+    if(!item || !item.id) return;
+    const l = inbox();
+    const i = l.findIndex(x => x.id === item.id);
+    if(i >= 0){ l[i] = Object.assign(l[i], item); }
+    else { l.unshift(item); }
+    saveInbox(l);
+    render();
+  }
+
+  /* ---------- 渲染 ---------- */
+  const ST_TEXT = { pending:'待接单', accepted:'已接单', processing:'处理中', done:'已完成' };
+  function render(){
+    const l = inbox().slice().sort((a,b) => (b.ts||0) - (a.ts||0));
+    const todo = l.filter(x => x.status !== 'done');
+    const done = l.filter(x => x.status === 'done');
+    $('#todoCount').textContent = todo.length;
+    $('#doneCount').textContent = done.length;
+    const list = tab === 'todo' ? todo : done;
+    const el = $('#list');
+    if(!list.length){
+      el.innerHTML = '<div class="empty"><span class="big">' + (tab === 'todo' ? '✅' : '📋') + '</span>'
+        + (tab === 'todo' ? '暂时没有待办任务<br>大屏派单 / 工单 / 体检安排会实时出现在这里' : '还没有已完成的任务') + '</div>';
+      return;
+    }
+    el.innerHTML = list.map(x => {
+      const high = x.level === 'high';
+      const st = x.status === 'done' ? 'done' : (x.status === 'accepted' ? 'accepted' : (x.status === 'processing' ? 'accepted' : 'pending'));
+      let acts = '';
+      if(x.kind === 'checkup'){
+        acts = '<button class="btn ghost" disabled>已通知</button>';
+      } else if(x.status === 'done'){
+        acts = '<button class="btn ghost" disabled>已完成</button>';
+      } else if(x.status === 'pending'){
+        acts = '<button class="btn primary" data-accept="' + esc(x.id) + '">接单</button>';
+      } else {
+        acts = '<button class="btn primary" data-done="' + esc(x.id) + '">完成</button>';
+      }
+      return '<div class="card ' + (high ? 'high ' : '') + (x.status === 'done' ? 'done' : '') + '">'
+        + '<div class="c-head">'
+        +   '<span class="tag ' + (high ? 'hot' : '') + '">' + (high ? '紧急' : (x.kind === 'checkup' ? '体检' : (x.kind === 'order' ? '工单' : '任务'))) + '</span>'
+        +   '<span class="c-type">' + esc(x.type || '任务') + '</span>'
+        +   '<span class="c-time">' + esc(x.time || '') + '</span>'
+        + '</div>'
+        + (x.elderName ? '<div class="c-elder">' + esc(x.elderName) + (x.living ? ' · ' + esc(x.living) : '') + '</div>' : '')
+        + '<div class="c-text">' + esc(x.text || '') + '</div>'
+        + '<div class="c-foot"><span class="st ' + st + '">' + (ST_TEXT[x.status] || '待处理') + '</span>'
+        +   '<div class="acts">' + acts + '</div></div>'
+        + '</div>';
+    }).join('');
+    el.querySelectorAll('[data-accept]').forEach(b => b.onclick = () => setStatus(b.dataset.accept, 'accepted'));
+    el.querySelectorAll('[data-done]').forEach(b => b.onclick = () => setStatus(b.dataset.done, 'done'));
+  }
+
+  function setStatus(id, status){
+    const l = inbox(); const it = l.find(x => x.id === id); if(!it) return;
+    it.status = status;
+    saveInbox(l); render();
+    toast(status === 'done' ? '任务已完成，已同步机构' : '已接单，正在处理');
+    if(socket && cloudConnected){
+      const ev = it.kind === 'order' ? 'order' : 'task';
+      try{ socket.emit(ev, ROOM_ID, Object.assign({}, it, { status, staff: staffName })); }catch(e){}
+    }
+  }
+
+  /* ---------- 推送连接 ---------- */
+  function setConn(state, text){
+    const dot = $('#connDot'), t = $('#connText');
+    dot.className = 'dot' + (state === 'on' ? ' on' : (state === 'off' ? ' off' : ''));
+    t.textContent = text;
+  }
+  function connect(){
+    if(socket){ try{ socket.disconnect(); }catch(e){} socket = null; cloudConnected = false; }
+    const base = (settings.pushUrl || DEFAULT_PUSH).replace(/\/+$/, '');
+    setConn('', '正在连接推送服务…');
+
+    function start(){
+      try{
+        socket = io(base, { transports:['websocket','polling'], reconnectionAttempts: 8, timeout: 8000 });
+        socket.on('connect', () => { cloudConnected = true; setConn('on', '已连接 · 实时接收派单'); socket.emit('join', ROOM_ID); });
+        socket.on('disconnect', () => { cloudConnected = false; setConn('off', '连接已断开，正在重试…'); });
+        socket.on('connect_error', () => { if(cloudConnected){ cloudConnected = false; setConn('off', '无法连接推送服务'); } });
+        socket.on('reconnect_failed', () => setConn('off', '推送服务不可达（本地模式）'));
+        socket.on('task', t => { upsert(Object.assign({ kind:'task' }, t, { ts: t.ts || Date.now(), time: t.time || nowHM() })); toast('收到新派单：' + (t.type || '任务')); });
+        socket.on('order', o => { upsert(Object.assign({ kind:'order' }, o, { ts: o.ts || Date.now(), time: o.time || nowHM() })); });
+        socket.on('checkup', c => { upsert(Object.assign({ kind:'checkup', type:'体检安排', status:'accepted' }, c, { ts: c.ts || Date.now(), time: c.time || nowHM() })); toast('收到体检安排：' + (c.elderName || '')); });
+        socket.on('emergency', ev => { upsert({ id: ev.id || ('e'+Date.now()), kind:'task', level:'high', type:'SOS 紧急呼叫', elderName: ev.elderName, text: ev.text || '老人触发紧急求助，请立即上门', status:'pending', ts: ev.ts || Date.now(), time: ev.time || nowHM() }); toast('收到紧急求助！'); });
+      }catch(e){ setConn('off', '推送服务不可达（本地模式）'); }
+    }
+
+    if(window.io){ start(); return; }
+    const s = document.createElement('script');
+    s.src = base + '/socket.io/socket.io.min.js';
+    s.onload = start;
+    s.onerror = () => { if(window.io){ start(); } else { setConn('off', '无法加载推送脚本（本地模式）'); } };
+    document.head.appendChild(s);
+  }
+  function nowHM(){ const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+
+  /* ---------- 交互 ---------- */
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+  $('#backBtn').onclick = () => { location.href = 'index.html'; };
+  $('#saveNameBtn').onclick = () => {
+    const v = $('#staffName').value.trim() || '张护工';
+    staffName = v; localStorage.setItem('ylh_staff_name', v); toast('已切换为 ' + v);
+  };
+  $('#gearBtn').onclick = () => { $('#setPush').value = settings.pushUrl || DEFAULT_PUSH; $('#setSheet').classList.add('show'); };
+  $('#setCancel').onclick = () => $('#setSheet').classList.remove('show');
+  $('#setSheet').onclick = e => { if(e.target === $('#setSheet')) $('#setSheet').classList.remove('show'); };
+  $('#setSave').onclick = () => {
+    const url = $('#setPush').value.trim() || DEFAULT_PUSH;
+    settings.pushUrl = url;
+    const all = Object.assign({}, load(SETTINGS_KEY, {}), { pushUrl: url });
+    save(SETTINGS_KEY, all);
+    $('#setSheet').classList.remove('show');
+    toast('已保存，正在重新连接…');
+    connect();
+  };
+
+  let toastTimer = null;
+  function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
+
+  /* ---------- 启动 ---------- */
+  $('#staffName').value = staffName;
+  render();
+  connect();
+  /* 与其它端同步设置变更（同浏览器） */
+  window.addEventListener('storage', e => {
+    if(e.key === SETTINGS_KEY){
+      settings = Object.assign({}, load(SETTINGS_KEY, {}));
+      connect();
+    }
+  });
+})();
+</script>
+</body>
+</html>

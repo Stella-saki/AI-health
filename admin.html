@@ -529,6 +529,7 @@
     background:linear-gradient(135deg,#4DA8FF,#1677FF);color:#fff;font-size:15px;font-weight:700;
     letter-spacing:.5px;box-shadow:0 12px 26px rgba(22,119,255,.4);transition:transform .12s,filter .12s}
   .mg-btn:active{transform:scale(.97);filter:brightness(.96)}
+  .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
 </head>
 <body>
@@ -545,6 +546,7 @@
     <div class="mg-title">机构管理端需在电脑端体验</div>
     <div class="mg-sub">为了获得完整的大屏数据看板体验，请使用 PC 浏览器访问。</div>
     <button class="mg-btn" id="mgBack" type="button">返回角色选择</button>
+    <button class="mg-btn mg-btn-ghost" id="mgStaff" type="button">护理员移动工作台</button>
   </div>
   <script>
   (function(){
@@ -561,6 +563,8 @@
       apply();
       var btn = document.getElementById('mgBack');
       if(btn) btn.addEventListener('click', function(){ location.href = 'index.html'; });
+      var staffBtn = document.getElementById('mgStaff');
+      if(staffBtn) staffBtn.addEventListener('click', function(){ location.href = 'staff.html'; });
     });
   })();
   </script>
@@ -1074,12 +1078,14 @@
              : `<div class="alert-banner calm" style="background:#EDF2F7;color:var(--sub)">${esc(e.name)}今日体征平稳 · 持续监测中</div>`)}
         <div class="card-btns">
           ${e.alert ? `<button class="care-btn" data-care="${e.id}">一键下发语音关怀</button>` : ''}
+          <button class="care-btn" data-checkup="${e.id}">🩺 安排体检</button>
           <button class="care-btn brief" data-brief="${e.id}">✨ AI 今日简报</button>
         </div>
         <button class="detail-btn" data-detail="${e.id}">查看健康详情 →</button>
       </div>`).join('');
     document.querySelectorAll('[data-care]').forEach(b => b.addEventListener('click', () => pushCare(b.dataset.care)));
     document.querySelectorAll('[data-brief]').forEach(b => b.addEventListener('click', () => openBriefDrawer(b.dataset.brief)));
+    document.querySelectorAll('[data-checkup]').forEach(b => b.addEventListener('click', () => scheduleCheckup(b.dataset.checkup)));
     document.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.detail)));
     renderStats();
   }
@@ -1273,7 +1279,7 @@
   }
   function setOrderStatus(id, status){
     const list = loadOrders(); const o = list.find(x => x.id === id);
-    if(o){ o.status = status; saveOrders(list); renderOrders(); toast('工单已更新为「' + (ORDER_STATUS[status]||status) + '」'); }
+    if(o){ o.status = status; saveOrders(list); renderOrders(); if(socket && cloudConnected){ try{ socket.emit('order', ROOM_ID, o); }catch(err){} } toast('工单已更新为「' + (ORDER_STATUS[status]||status) + '」'); }
   }
   function acceptOrder(id){ setOrderStatus(id, 'accepted'); }
   function doneOrder(id){ setOrderStatus(id, 'done'); }
@@ -1602,17 +1608,36 @@
       toast('该报警已在工作台待办中，等待员工处理');
       return;
     }
-    tasks.push({
+    const task = {
       id: 't' + Date.now(), level: 'high', tag: '紧急',
       elderId: ev.elderId || '', elderName: ev.elderName || '老人',
       living: ev.living || '居家养老', place: ev.living === '居家养老' ? '老人家中' : '',
       type: TYPE_LABEL[ev.source] || 'SOS 紧急呼叫',
       text: ev.text || '触发 SOS 报警，需立即上门查看老人情况',
       status: 'pending', alarmId, ts: Date.now(), src: 'sos',
-    });
+    };
+    tasks.push(task);
     saveTasks(tasks);
+    /* 派单同步到护理员手机（跨设备实时接收） */
+    if(socket && cloudConnected){ try{ socket.emit('task', ROOM_ID, task); }catch(err){} }
     renderStaffView();
     toast('已派单给 ' + STAFF_NAME + '，员工工作台已收到任务');
+  }
+
+  /* 安排体检：本地留档 + 实时同步家属 / 老人 / 护理员手机 */
+  function scheduleCheckup(elderId){
+    const e = state.elders.find(x => x.id === elderId); if(!e) return;
+    const d = new Date(); d.setDate(d.getDate() + 3);
+    const dateStr = (d.getMonth()+1) + '月' + d.getDate() + '日';
+    const payload = {
+      id: 'ck' + Date.now(), ts: Date.now(), time: hhmm(Date.now()),
+      elderId: e.id, elderName: e.name, date: dateStr,
+      text: '机构已为 ' + e.name + ' 安排 ' + dateStr + ' 上午体检，请准时前往体检中心',
+    };
+    const list = load('ylh_checkups_v1', []); list.unshift(payload);
+    localStorage.setItem('ylh_checkups_v1', JSON.stringify(list.slice(0, 30)));
+    if(socket && cloudConnected){ try{ socket.emit('checkup', ROOM_ID, payload); }catch(err){} }
+    toast('已为 ' + e.name + ' 安排 ' + dateStr + ' 体检，已同步家属 / 老人 / 护理员');
   }
 
   /* ===== AI 今日简报抽屉：生成 → 双视角报告 → 公开透明分发 ===== */

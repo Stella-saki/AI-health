@@ -1,0 +1,17 @@
+{
+  "name": "nuanyangban-push",
+  "version": "1.0.0",
+  "private": true,
+  "description": "暖阳伴 · 跨设备 Socket.IO 推送服务",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}
