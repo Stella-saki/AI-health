@@ -627,6 +627,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
   <!-- ============ 设备激活页（未绑定家属时显示专属二维码） ============ -->
   <section id="view-activate" class="view">
     <div class="act-wrap">
+      <button onclick="location.href='index.html'" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:12px;padding:6px 10px;border-radius:9px;border:1px solid #EFE3D2;background:#FFFDF8;color:#8A6A3B;font-size:12px;font-weight:700">‹ 返回角色选择</button>
       <div class="act-banner">💛 为了让家人放心，请让子女用家属端扫一扫下面的二维码进行绑定</div>
       <h1 class="act-title">欢迎使用<br>暖阳伴 · 老人版</h1>
       <div class="act-sub">设备已就绪 · 编号 DEV-8801</div>
@@ -655,6 +656,9 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
             <div class="date-line" id="dateLine">11月30日 星期日</div>
           </div>
           <div class="greet-side">
+            <button class="gear-btn" id="exitApp" aria-label="返回角色选择" title="返回角色选择" onclick="location.href='index.html'" style="width:36px;height:36px;border-radius:12px">
+              <svg style="width:20px;height:20px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
             <button class="speak-btn" id="greetSpeak" aria-label="语音播报问候">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>
             </button>
