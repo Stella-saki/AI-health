@@ -583,6 +583,7 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
 .empty-tip::before{content:'';width:92px;height:68px;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Crect x='20' y='24' width='80' height='46' rx='8' fill='%23F0F5FF' stroke='%23C6D9FF'/%3E%3Cpath d='M20 38h80' stroke='%23C6D9FF'/%3E%3Crect x='30' y='30' width='14' height='3' rx='1.5' fill='%23C6D9FF'/%3E%3Ccircle cx='54' cy='58' r='11' fill='none' stroke='%238FA8D8' stroke-width='2'/%3E%3Cpath d='M62 66l8 8' stroke='%238FA8D8' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
+<script src="deploy-config.js"></script>
 </head>
 <body>
 
@@ -952,7 +953,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const ROOM_ID = 'wangyeye_001';
 const SOURCE_LABEL = {button:'一键呼救', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
 
-const DEFAULT_SETTINGS = { pushUrl: 'http://localhost:3000' };
+const DEFAULT_SETTINGS = { pushUrl: (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000' };
 const load = (k, seed) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v || seed; }catch(e){ return seed; } };
 let settings = Object.assign({}, DEFAULT_SETTINGS, load('ylh_settings_v1', {}));
 
@@ -1738,12 +1739,12 @@ document.querySelectorAll('.tabbar .tab').forEach(btn => {
  * 设置弹层
  * ===================================================== */
 $('openSettings').addEventListener('click', () => {
-  $('fPush').value = settings.pushUrl || 'http://localhost:3000';
+  $('fPush').value = settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000';
   $('settingsModal').classList.add('show');
 });
 $('pushCancel').addEventListener('click', () => $('settingsModal').classList.remove('show'));
 $('pushSave').addEventListener('click', () => {
-  settings.pushUrl = $('fPush').value.trim() || 'http://localhost:3000';
+  settings.pushUrl = $('fPush').value.trim() || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000';
   localStorage.setItem('ylh_settings_v1', JSON.stringify(settings));
   $('settingsModal').classList.remove('show');
   toast('推送设置已保存');

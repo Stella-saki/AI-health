@@ -620,6 +620,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 .activity-card .ac-title{font-size:15px;font-weight:800;color:var(--ink)}
 .activity-card .ac-desc{font-size:13px;color:var(--sub);margin-top:4px;line-height:1.5}
 </style>
+<script src="deploy-config.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -943,7 +944,7 @@ const DEFAULT_SETTINGS = {
   apiKey: '',
   baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',  // 阿里云百炼（国内直连，免费额度）
   model: 'qwen-turbo',
-  pushUrl: 'http://localhost:3000',
+  pushUrl: (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000',
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('ylh_settings_v1') || '{}'));
 // 旧默认值迁移：避免继续请求海外接口导致 ERR_CONNECTION_TIMED_OUT

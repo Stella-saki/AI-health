@@ -91,6 +91,7 @@
     transition:all .25s;max-width:86vw;text-align:center;z-index:80}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
+<script src="deploy-config.js"></script>
 </head>
 <body>
 
@@ -138,7 +139,7 @@
   const ROOM_ID = 'wangyeye_001';
   const SETTINGS_KEY = 'ylh_settings_v1';
   const INBOX_KEY = 'ylh_staff_inbox_v1';
-  const DEFAULT_PUSH = 'http://localhost:3000';
+  const DEFAULT_PUSH = (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000';
 
   const $ = s => document.querySelector(s);
   const load = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } };

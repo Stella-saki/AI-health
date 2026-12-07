@@ -1,4 +1,5 @@
 services:
+  # 跨端推送服务（家属/护理员消息）
   - type: web
     name: nuanyangban-push
     runtime: node
@@ -7,6 +8,42 @@ services:
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+
+  # 边缘网关（安全监护：告警/设备/热力图/日报）
+  - type: web
+    name: nuanyangban-edge
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node edge/index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+
+  # 照护服务（任务/语音打卡/交接班/耗材对账）
+  - type: web
+    name: nuanyangban-care
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node care/index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: EDGE_URL
+        value: https://nuanyangban-edge.onrender.com
+
+  # 静态站点（全部页面）
+  - type: web
+    name: nuanyangban-web
+    runtime: static
+    buildCommand: npm run build
+    staticPublishPath: dist
     envVars:
       - key: NODE_VERSION
         value: "20"

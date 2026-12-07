@@ -214,6 +214,7 @@
   .mg-btn:active{transform:scale(.97);filter:brightness(.96)}
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
+<script src="deploy-config.js"></script>
 </head>
 <body>
 
@@ -394,7 +395,7 @@
 (function(){
   'use strict';
   const URL_KEY = 'ylh_edge_url_v1';
-  let baseUrl = localStorage.getItem(URL_KEY) || 'http://localhost:3100';
+  let baseUrl = localStorage.getItem(URL_KEY) || (window.NYB_CONFIG && NYB_CONFIG.edge) || 'http://localhost:3100';
   const ROLE = { id:'N100', name:'楼层护士长' };
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
@@ -749,7 +750,7 @@
   $('#setCancel').onclick = () => $('#setModal').classList.remove('show');
   $('#setModal').onclick = e => { if(e.target === $('#setModal')) $('#setModal').classList.remove('show'); };
   $('#setSave').onclick = () => {
-    baseUrl = ($('#setUrl').value.trim() || 'http://localhost:3100').replace(/\/+$/,'');
+    baseUrl = ($('#setUrl').value.trim() || (window.NYB_CONFIG && NYB_CONFIG.edge) || 'http://localhost:3100').replace(/\/+$/,'');
     localStorage.setItem(URL_KEY, baseUrl);
     $('#setModal').classList.remove('show'); toast('已保存，正在重连网关…'); connect();
   };

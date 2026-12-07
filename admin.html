@@ -531,6 +531,7 @@
   .mg-btn:active{transform:scale(.97);filter:brightness(.96)}
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
+<script src="deploy-config.js"></script>
 </head>
 <body>
 
@@ -1904,7 +1905,7 @@
     if(typeof io === 'undefined'){
       if(retry !== true){
         const s = document.createElement('script');
-        s.src = (settings.pushUrl || 'http://localhost:3000').replace(/\/+$/, '') + '/socket.io/socket.io.min.js';
+        s.src = (settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000').replace(/\/+$/, '') + '/socket.io/socket.io.min.js';
         s.onload = () => initAdminCloud(true);
         s.onerror = () => updateCloud();
         document.head.appendChild(s);
@@ -1913,7 +1914,7 @@
       updateCloud(); return;
     }
     try{
-      socket = io(settings.pushUrl || 'http://localhost:3000', {
+      socket = io(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000', {
         transports: ['websocket', 'polling'], reconnectionAttempts: 12, timeout: 8000,
         reconnectionDelay: 3000, reconnectionDelayMax: 10000,
       });
@@ -1926,10 +1927,10 @@
     socket.on('report', () => { renderBriefHistory(); });
     socket.on('nursing', () => { renderBriefHistory(); });
   }
-  $('pushSettingBtn').addEventListener('click', () => { $('fPush').value = settings.pushUrl || 'http://localhost:3000'; $('pushModal').classList.add('show'); });
+  $('pushSettingBtn').addEventListener('click', () => { $('fPush').value = settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000'; $('pushModal').classList.add('show'); });
   $('pushCancel').addEventListener('click', () => $('pushModal').classList.remove('show'));
   $('pushSave').addEventListener('click', () => {
-    settings.pushUrl = $('fPush').value.trim() || 'http://localhost:3000';
+    settings.pushUrl = $('fPush').value.trim() || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000';
     localStorage.setItem('ylh_settings_v1', JSON.stringify(Object.assign(load('ylh_settings_v1', {}), settings)));
     $('pushModal').classList.remove('show');
     toast('推送设置已保存，正在重连…');
