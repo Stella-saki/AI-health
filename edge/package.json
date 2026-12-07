@@ -1,0 +1,17 @@
+{
+  "name": "nuanyangban-edge-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "暖阳伴 · 安全监护边缘网关（感知接入 + 双模融合 + 本地告警闭环）",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

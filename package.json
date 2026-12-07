@@ -5,7 +5,8 @@
   "description": "养老院健康陪伴系统 - 跨设备 Socket.IO 紧急警报推送服务",
   "scripts": {
     "start": "node server/index.js",
-    "build": "node -e \"const fs=require('fs'),p=require('path');const d='dist';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});['index.html','elder.html','family.html','admin.html','staff.html','safetyRules.js','echarts.min.js'].forEach(f=>fs.copyFileSync(f,p.join(d,f)));console.log('Web assets copied to dist/')\""
+    "start:edge": "node edge/index.js",
+    "build": "node -e \"const fs=require('fs'),p=require('path');const d='dist';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});['index.html','elder.html','family.html','admin.html','staff.html','pda.html','safetyRules.js','echarts.min.js'].forEach(f=>fs.copyFileSync(f,p.join(d,f)));console.log('Web assets copied to dist/')\""
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

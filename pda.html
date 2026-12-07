@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12233A">
+<title>护理员安全终端 · 暖阳伴</title>
+<style>
+  :root{
+    --ink:#0F2439; --sub:#68798D; --line:#E3E9F0; --bg:#EDF1F6; --card:#fff;
+    --brand:#1677FF; --brand2:#4DA8FF; --ok:#12B76A; --warn:#F79009; --danger:#F04438; --info:#2E90FA;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;overscroll-behavior-y:contain;
+    display:flex;flex-direction:column;min-height:100dvh;
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  }
+  /* 顶部 */
+  .topbar{padding:12px 14px;background:linear-gradient(135deg,#12233A,#1A4F86);color:#fff;
+    display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(15,36,57,.25);position:sticky;top:0;z-index:20}
+  .tb-l{flex:1;min-width:0}
+  .tb-l b{display:block;font-size:16px;font-weight:800;letter-spacing:.3px}
+  .tb-l small{display:flex;align-items:center;gap:8px;font-size:11px;color:#B9D4F5;margin-top:2px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);display:inline-block}
+  .dot.on{background:#3BE38B;box-shadow:0 0 0 3px rgba(59,227,139,.25)}
+  .dot.off{background:var(--danger)}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.1);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center}
+  .icon-btn:active{transform:scale(.95)}
+
+  /* 概览卡 */
+  .summary{display:flex;gap:8px;margin:12px 14px 0}
+  .sum-item{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+  .sum-item .n{font-size:20px;font-weight:800;line-height:1.2}
+  .sum-item .l{font-size:11px;color:var(--sub);margin-top:2px}
+  .sum-item.crit .n{color:var(--danger)} .sum-item.imp .n{color:var(--warn)} .sum-item.done .n{color:var(--ok)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:8px;margin:12px 14px 4px;background:#DEE5EE;border-radius:12px;padding:4px}
+  .tabs button{flex:1;height:38px;border:none;background:transparent;border-radius:9px;font-size:14px;font-weight:700;color:var(--sub)}
+  .tabs button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(15,36,57,.08)}
+
+  /* 列表 */
+  main{flex:1;padding:10px 14px 30px;display:flex;flex-direction:column;gap:10px}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:56px 20px;line-height:1.9}
+  .empty .big{font-size:40px;display:block;margin-bottom:10px;opacity:.75}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;position:relative;
+    box-shadow:0 4px 14px rgba(15,36,57,.06);animation:in .28s ease both;cursor:pointer}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:4px;background:var(--info)}
+  .card.critical::before{background:var(--danger)} .card.important::before{background:var(--warn)} .card.info::before{background:var(--info)}
+  .card.pending_confirm{background:#FFFCF2}
+  .c-row1{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .lv{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#E8F1FF;color:#1560C4}
+  .lv.critical{background:#FEE4E2;color:#D92D20}
+  .lv.important{background:#FFF4E5;color:#B54708}
+  .lv.info{background:#E8F1FF;color:#1560C4}
+  .confirm{font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;background:#FEF0C7;color:#B54708}
+  .c-loc{margin-left:auto;font-size:12px;font-weight:800;color:#1D4ED8}
+  .c-name{font-size:15px;font-weight:800;margin-bottom:2px}
+  .c-meta{font-size:12px;color:var(--sub);margin-bottom:8px}
+  .c-act{display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;background:#F7F9FC;border-radius:9px;padding:8px 10px}
+  .c-act .k{color:var(--brand);font-weight:800;flex:0 0 auto}
+  .c-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--sub)}
+  .c-count{color:var(--danger);font-weight:800}
+  .go{color:var(--brand);font-weight:800}
+
+  /* 详情抽屉 */
+  .sheet{position:fixed;inset:0;z-index:60;background:rgba(8,20,34,.5);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+  .sheet.show{display:flex}
+  .sheet-in{width:100%;max-width:480px;max-height:90dvh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;
+    padding:18px 18px calc(20px + env(safe-area-inset-bottom));animation:up .26s ease}
+  @keyframes up{from{transform:translateY(40px)}to{transform:none}}
+  .sh-grip{width:40px;height:4px;border-radius:4px;background:#D9E0E9;margin:0 auto 14px}
+  .sh-lv{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:8px;margin-bottom:10px}
+  .sh-title{font-size:20px;font-weight:800;margin-bottom:4px}
+  .sh-meta{font-size:13px;color:var(--sub);margin-bottom:14px}
+  .kv{display:flex;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+  .kv .k{width:74px;color:var(--sub);flex:0 0 auto}
+  .kv .v{flex:1;font-weight:600}
+  .sh-suggest{margin:12px 0;padding:12px 14px;border-radius:12px;background:#EEF6FF;color:#0C4A9A;font-weight:700;font-size:13px;line-height:1.7}
+  .note{width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;resize:none;background:#F7F9FC;margin-top:6px}
+  .acts3{display:flex;gap:8px;margin-top:16px}
+  .acts3 button{flex:1;height:48px;border-radius:12px;border:none;font-size:15px;font-weight:800}
+  .a-view{background:#EAF1FB;color:#1560C4}
+  .a-help{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;box-shadow:0 8px 18px rgba(22,119,255,.32)}
+  .a-false{background:#F2F4F7;color:#475467}
+  .a-close{width:100%;height:44px;margin-top:10px;border:none;border-radius:12px;background:#EEF2F7;color:#475569;font-weight:700}
+  .acts3 button:active,.a-close:active{transform:scale(.98)}
+
+  /* 设置 */
+  .set-row{font-size:12px;color:var(--sub);font-weight:700;margin:14px 0 6px}
+  .set-input{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:14px;background:#F7F9FC}
+  .set-btns{display:flex;gap:10px;margin-top:16px}
+  .set-btns button{flex:1;height:46px;border:none;border-radius:12px;font-weight:800;font-size:15px}
+  .set-btns .ok{background:var(--brand);color:#fff}
+  .set-btns .cancel{background:#EEF2F7;color:#475569}
+  .demo-line{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+  .demo-line span{font-size:12px;color:var(--sub)}
+  .demo-line button{height:38px;padding:0 16px;border:none;border-radius:10px;background:#12233A;color:#fff;font-weight:800;font-size:13px}
+
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);
+    background:rgba(15,36,57,.95);color:#fff;font-size:13px;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;
+    transition:all .25s;max-width:86vw;text-align:center;z-index:90}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .offline-bar{background:#FEF3F2;color:#B42318;font-size:12px;font-weight:700;text-align:center;padding:6px 10px;display:none}
+  .offline-bar.show{display:block}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-l">
+    <b>护理员安全终端</b>
+    <small><i class="dot" id="connDot"></i><span id="connText">正在连接边缘网关…</span> · <span id="shiftTip">3F 东区 · 夜班</span></small>
+  </div>
+  <button class="icon-btn" id="muteBtn" title="声音开关">🔔</button>
+  <button class="icon-btn" id="gearBtn" title="设置">⚙</button>
+</header>
+<div class="offline-bar" id="offlineBar">⚠ 网关连接中断 · 报警链路降级，正在重连…</div>
+
+<div class="summary">
+  <div class="sum-item crit"><div class="n" id="nCrit">0</div><div class="l">紧急</div></div>
+  <div class="sum-item imp"><div class="n" id="nImp">0</div><div class="l">重要/待确认</div></div>
+  <div class="sum-item done"><div class="n" id="nDone">0</div><div class="l">今日已处理</div></div>
+</div>
+
+<nav class="tabs">
+  <button data-tab="active" class="on">待办告警</button>
+  <button data-tab="done">已处理</button>
+</nav>
+
+<main id="list"></main>
+
+<!-- 告警详情 -->
+<div class="sheet" id="detailSheet">
+  <div class="sheet-in" id="detailBody"></div>
+</div>
+
+<!-- 设置 -->
+<div class="sheet" id="setSheet">
+  <div class="sheet-in">
+    <div class="sh-grip"></div>
+    <div class="sh-title" style="font-size:17px">连接设置</div>
+    <div class="set-row">边缘网关地址</div>
+    <input class="set-input" id="setUrl" placeholder="http://192.168.1.5:3100">
+    <div class="set-row">班次</div>
+    <input class="set-input" id="setShift" placeholder="3F 东区 · 夜班">
+    <div class="set-btns">
+      <button class="cancel" id="setCancel">取消</button>
+      <button class="ok" id="setSave">保存并重连</button>
+    </div>
+    <div class="demo-line">
+      <span>演示：触发一条模拟告警</span>
+      <button id="demoBtn">模拟事件</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  const URL_KEY = 'ylh_edge_url_v1';
+  const SHIFT_KEY = 'ylh_edge_shift_v1';
+  const MUTE_KEY = 'ylh_edge_mute_v1';
+  let baseUrl = localStorage.getItem(URL_KEY) || 'http://localhost:3100';
+  let shiftTip = localStorage.getItem(SHIFT_KEY) || '3F 东区 · 夜班';
+  let muted = localStorage.getItem(MUTE_KEY) === '1';
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const LV_TEXT = { critical:'紧急', important:'重要', info:'提示' };
+  const TYPE_TEXT = { fall:'跌倒', breathing_abnormal:'呼吸异常', long_absence:'长时间未归', out_of_bed_timeout:'离床超时', vital_deviation:'体征偏离', night_frequent_voiding:'夜间频繁起夜', eating_abnormal:'进食异常', device_offline:'设备离线', near_fall:'近跌倒' };
+
+  let socket = null, connected = false;
+  let allAlarms = [];
+  let tab = 'active';
+  let mutedToastTimer = null;
+
+  function hm(ts){ const d = new Date(ts); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+  function setConn(state, text){
+    const dot = $('#connDot'); dot.className = 'dot' + (state === 'on' ? ' on' : (state === 'off' ? ' off' : ''));
+    $('#connText').textContent = text;
+    $('#offlineBar').classList.toggle('show', state === 'off');
+  }
+
+  /* ---------- 声音：紧急连续提示音 / 重要单次 ---------- */
+  let audioCtx = null;
+  function beep(times, freq, dur){
+    if(muted) return;
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      let t = audioCtx.currentTime;
+      for(let i=0;i<times;i++){
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+        t += dur + 0.14;
+      }
+    }catch(e){}
+  }
+  function speak(text){
+    if(muted || !('speechSynthesis' in window)) return;
+    try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 1.05; speechSynthesis.speak(u); }catch(e){}
+  }
+  function alertByLevel(alarm){
+    const p = alarm.level;
+    const say = (LV_TEXT[p]||'') + '，' + (alarm.roomId||'') + '房' + (alarm.residentName||'') + '，' + (alarm.typeLabel || TYPE_TEXT[alarm.type] || '告警');
+    if(p === 'critical'){ beep(3, 880, 0.22); setTimeout(() => speak(say), 700); }
+    else if(p === 'important'){ beep(1, 620, 0.28); setTimeout(() => speak(say), 350); }
+    else { speak(say); }
+  }
+
+  /* ---------- 列表渲染 ---------- */
+  function render(){
+    const active = allAlarms.filter(a => a.status !== 'resolved' && a.status !== 'false_alarm');
+    const done = allAlarms.filter(a => a.status === 'resolved' || a.status === 'false_alarm');
+    $('#nCrit').textContent = active.filter(a => a.level === 'critical').length;
+    $('#nImp').textContent  = active.filter(a => a.level === 'important').length;
+    $('#nDone').textContent = done.length;
+    const list = (tab === 'active' ? active : done).slice().sort((a,b) => {
+      const rank = { critical:0, important:1, info:2 };
+      const r = (rank[a.level]||3) - (rank[b.level]||3);
+      return r !== 0 ? r : (b.createdAt||0) - (a.createdAt||0);
+    });
+    const el = $('#list');
+    if(!list.length){
+      el.innerHTML = '<div class="empty"><span class="big">' + (tab === 'active' ? '🛡️' : '📋') + '</span>'
+        + (tab === 'active' ? '当前没有待办告警<br>雷达/声学触发后会实时出现在这里' : '暂无已处理记录') + '</div>';
+      return;
+    }
+    el.innerHTML = list.map(a => {
+      const lv = a.level || 'info';
+      const loc = (a.roomId ? a.roomId + '房' : '') + (a.bedId ? ' · ' + String(a.bedId).split('-')[1] + '床' : '');
+      const act = a.suggestedAction || '请前往查看';
+      return '<div class="card ' + lv + ' ' + (a.status === 'pending_confirm' ? 'pending_confirm' : '') + '" data-id="' + esc(a.id) + '">'
+        + '<div class="c-row1"><span class="lv ' + lv + '">' + (LV_TEXT[lv]||'提示') + '</span>'
+        + (a.status === 'pending_confirm' ? '<span class="confirm">待确认</span>' : '')
+        + '<span class="c-loc">' + esc(loc) + '</span></div>'
+        + '<div class="c-name">' + esc(a.residentName || '老人') + ' · ' + esc(a.typeLabel || TYPE_TEXT[a.type] || a.type) + '</div>'
+        + '<div class="c-meta">' + (a.triggerMode === 'single' ? '单模触发 · 建议护士站确认' : '双模确认 · 雷达+声学') + ' · ' + hm(a.createdAt) + '</div>'
+        + '<div class="c-act"><span class="k">建议</span><span>' + esc(act) + '</span></div>'
+        + '<div class="c-foot"><span>' + (a.count > 1 ? '<span class="c-count">' + a.count + ' 次触发</span> · ' : '') + '告警号 ' + esc(a.alarmNo) + '</span>'
+        + '<span class="go">处理 ›</span></div>'
+        + '</div>';
+    }).join('');
+    el.querySelectorAll('.card').forEach(c => c.onclick = () => openDetail(c.dataset.id));
+  }
+
+  /* ---------- 详情与处置闭环 ---------- */
+  let curAlarm = null;
+  function openDetail(id){
+    const a = allAlarms.find(x => x.id === id); if(!a) return;
+    curAlarm = a;
+    const lv = a.level || 'info';
+    const colorBg = { critical:'#FEE4E2;color:#D92D20', important:'#FFF4E5;color:#B54708', info:'#E8F1FF;color:#1560C4' }[lv];
+    const loc = (a.roomId ? a.roomId + ' 房' : '') + (a.bedId ? ' · ' + String(a.bedId).split('-')[1] + ' 床' : '');
+    const done = a.status === 'resolved' || a.status === 'false_alarm';
+    const body = '<div class="sh-grip"></div>'
+      + '<span class="sh-lv" style="background:' + colorBg + '">' + (LV_TEXT[lv]||'提示') + (a.status === 'pending_confirm' ? ' · 待确认' : '') + '</span>'
+      + '<div class="sh-title">' + esc(a.typeLabel || TYPE_TEXT[a.type] || a.type) + '</div>'
+      + '<div class="sh-meta">' + esc(loc) + ' · ' + esc(a.residentName || '老人') + ' · ' + hm(a.createdAt) + '</div>'
+      + '<div class="kv"><span class="k">告警号</span><span class="v">' + esc(a.alarmNo) + '</span></div>'
+      + '<div class="kv"><span class="k">触发方式</span><span class="v">' + (a.triggerMode === 'single' ? '单模（待确认）' : '双模确认（雷达+声学）') + '</span></div>'
+      + '<div class="kv"><span class="k">触发次数</span><span class="v">' + (a.count || 1) + ' 次</span></div>'
+      + (a.evidence && (a.evidence.radarScore != null || a.evidence.rr != null)
+          ? '<div class="kv"><span class="k">感知证据</span><span class="v">'
+            + (a.evidence.radarScore != null ? '雷达 ' + a.evidence.radarScore : '')
+            + (a.evidence.audioScore != null ? ' / 声学 ' + a.evidence.audioScore : '')
+            + (a.evidence.rr != null ? '呼吸 ' + a.evidence.rr + ' 次/分，心率 ' + (a.evidence.hr || '--') : '')
+            + '</span></div>'
+          : '')
+      + '<div class="sh-suggest">建议动作：' + esc(a.suggestedAction || '请前往房间查看') + '</div>'
+      + (done
+          ? '<div class="kv"><span class="k">状态</span><span class="v">' + (a.status === 'false_alarm' ? '已标记误报' : '已处理闭环') + '</span></div>'
+            + '<button class="a-close" id="closeDetail">关闭</button>'
+          : '<div class="set-row">补充说明（可选）</div>'
+            + '<textarea class="note" id="handleNote" placeholder="例如：已到房间协助回床，体征正常"></textarea>'
+            + '<div class="acts3">'
+            +   '<button class="a-view" data-action="viewed">已查看</button>'
+            +   '<button class="a-help" data-action="assisted">已协助</button>'
+            +   '<button class="a-false" data-action="false_alarm">误报</button>'
+            + '</div>');
+    $('#detailBody').innerHTML = body;
+    $('#detailSheet').classList.add('show');
+    if(done){ $('#closeDetail').onclick = closeDetail; }
+    else {
+      $('#detailBody').querySelectorAll('[data-action]').forEach(b => b.onclick = () => handleAlarm(b.dataset.action));
+    }
+    /* 打开即视为接单（handling） */
+    if(!done && a.status === 'pending'){ ackAlarm(a); }
+  }
+  function closeDetail(){ $('#detailSheet').classList.remove('show'); curAlarm = null; }
+
+  async function ackAlarm(a){
+    try{
+      await fetch(baseUrl + '/api/v1/alarms/' + encodeURIComponent(a.id) + '/ack', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ operator:{ id:'N201', name:'张护工' } })
+      });
+    }catch(e){ /* 离线时本地先置为处理中 */ }
+  }
+
+  async function handleAlarm(action){
+    if(!curAlarm) return;
+    const note = ($('#handleNote') && $('#handleNote').value.trim()) || '';
+    const a = curAlarm;
+    const optimistic = Object.assign({}, a, { status: action === 'false_alarm' ? 'false_alarm' : 'resolved' });
+    allAlarms = allAlarms.map(x => x.id === a.id ? optimistic : x);
+    closeDetail(); render();
+    toast(action === 'false_alarm' ? '已标记为误报' : (action === 'assisted' ? '已协助，闭环完成' : '已查看，闭环完成'));
+    try{
+      const r = await fetch(baseUrl + '/api/v1/alarms/' + encodeURIComponent(a.id) + '/handle', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ action, note, operator:{ id:'N201', name:'张护工' } })
+      });
+      if(!r.ok) throw new Error('handle failed');
+    }catch(e){
+      toast('网关离线，处置已暂存本机，恢复后重试');
+      queueOffline({ id:a.id, action, note });
+    }
+  }
+
+  /* 离线处置队列：恢复后补交 */
+  const Q_KEY = 'ylh_edge_offline_queue_v1';
+  function queueOffline(item){ try{ const q = JSON.parse(localStorage.getItem(Q_KEY) || '[]'); q.push(Object.assign(item, { ts:Date.now() })); localStorage.setItem(Q_KEY, JSON.stringify(q)); }catch(e){} }
+  async function flushQueue(){
+    let q; try{ q = JSON.parse(localStorage.getItem(Q_KEY) || '[]'); }catch(e){ q = []; }
+    if(!q.length) return;
+    const left = [];
+    for(const it of q){
+      try{
+        const r = await fetch(baseUrl + '/api/v1/alarms/' + encodeURIComponent(it.id) + '/handle', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:it.action, note:it.note, operator:{ id:'N201', name:'张护工' } }) });
+        if(!r.ok) left.push(it);
+      }catch(e){ left.push(it); }
+    }
+    localStorage.setItem(Q_KEY, JSON.stringify(left));
+  }
+
+  /* ---------- 数据加载 ---------- */
+  async function fetchAlarms(){
+    try{
+      const r = await fetch(baseUrl + '/api/v1/alarms');
+      const j = await r.json();
+      allAlarms = j.items || [];
+      render();
+    }catch(e){ /* 离线保留上次渲染 */ }
+  }
+
+  /* ---------- 连接 ---------- */
+  function connect(){
+    if(socket){ try{ socket.disconnect(); }catch(e){} socket = null; }
+    connected = false; setConn('', '正在连接边缘网关…');
+    const base = baseUrl.replace(/\/+$/, '');
+    function start(){
+      try{
+        socket = io(base, { transports:['websocket','polling'], reconnectionAttempts: 10, timeout: 8000 });
+        socket.on('connect', () => { connected = true; setConn('on', '已连接 · 局域网直连'); fetchAlarms(); flushQueue(); });
+        socket.on('disconnect', () => { connected = false; setConn('off', '网关连接中断'); });
+        socket.on('connect_error', () => { if(connected){ connected = false; setConn('off', '网关不可达'); } });
+        socket.on('reconnect_failed', () => setConn('off', '网关不可达（离线模式）'));
+        socket.on('alarm.created', env => {
+          const a = env.data; if(!a) return;
+          if(!allAlarms.some(x => x.id === a.id)) allAlarms.unshift(a);
+          render(); alertByLevel(a);
+          toast((LV_TEXT[a.level]||'') + '：' + (a.roomId||'') + '房 ' + (a.residentName||'') + ' ' + (a.typeLabel||''));
+        });
+        socket.on('alarm.updated', env => {
+          const a = env.data; if(!a) return;
+          const i = allAlarms.findIndex(x => x.id === a.id);
+          if(i >= 0) allAlarms[i] = a; else allAlarms.unshift(a);
+          render();
+        });
+        socket.on('alarm.resolved', () => fetchAlarms());
+      }catch(e){ setConn('off', '网关不可达（离线模式）'); }
+    }
+    if(window.io){ start(); return; }
+    const s = document.createElement('script');
+    s.src = base + '/socket.io/socket.io.min.js';
+    s.onload = start;
+    s.onerror = () => { if(window.io) start(); else setConn('off', '无法加载网关脚本（离线模式）'); };
+    document.head.appendChild(s);
+  }
+
+  /* ---------- 交互 ---------- */
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+  $('#detailSheet').onclick = e => { if(e.target === $('#detailSheet')) closeDetail(); };
+  $('#gearBtn').onclick = () => { $('#setUrl').value = baseUrl; $('#setShift').value = shiftTip; $('#setSheet').classList.add('show'); };
+  $('#setCancel').onclick = () => $('#setSheet').classList.remove('show');
+  $('#setSheet').onclick = e => { if(e.target === $('#setSheet')) $('#setSheet').classList.remove('show'); };
+  $('#setSave').onclick = () => {
+    baseUrl = ($('#setUrl').value.trim() || 'http://localhost:3100').replace(/\/+$/, '');
+    shiftTip = $('#setShift').value.trim() || '3F 东区 · 夜班';
+    localStorage.setItem(URL_KEY, baseUrl); localStorage.setItem(SHIFT_KEY, shiftTip);
+    $('#shiftTip').textContent = shiftTip;
+    $('#setSheet').classList.remove('show');
+    toast('已保存，正在重连网关…'); connect();
+  };
+  $('#muteBtn').onclick = () => {
+    muted = !muted; localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    $('#muteBtn').textContent = muted ? '🔕' : '🔔';
+    toast(muted ? '已静音（紧急告警仍会显示）' : '已开启声音提醒');
+  };
+  const DEMO_TYPES = ['fall_dual','fall_single','out_of_bed','breathing','night_voiding','device_offline'];
+  let demoIdx = 0;
+  $('#demoBtn').onclick = async () => {
+    const type = DEMO_TYPES[demoIdx % DEMO_TYPES.length]; demoIdx++;
+    try{
+      const r = await fetch(baseUrl + '/edge/v1/simulate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type }) });
+      const j = await r.json();
+      toast('已触发演示事件：' + type + (j.deduped ? '（5分钟内去重）' : ''));
+    }catch(e){ toast('网关未连接，无法演示'); }
+  };
+
+  let toastTimer = null;
+  function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400); }
+
+  /* ---------- 启动 ---------- */
+  $('#muteBtn').textContent = muted ? '🔕' : '🔔';
+  $('#shiftTip').textContent = shiftTip;
+  render(); connect(); fetchAlarms();
+})();
+</script>
+</body>
+</html>
