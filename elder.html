@@ -215,6 +215,8 @@ svg{display:block;flex-shrink:0}
 .mic-hint{font-size:23px;font-weight:800;color:var(--ink)}
 .mic-hint.listening{color:var(--danger)}
 .mic-sub{font-size:18px;color:var(--sub);font-weight:600;margin-top:-8px}
+.mic-crisis-tip{font-size:15px;color:var(--danger,#E5484D);font-weight:700;margin-top:2px;
+  background:rgba(229,72,77,.08);border:1px dashed rgba(229,72,77,.45);border-radius:999px;padding:4px 14px}
 
 /* 打字模式 */
 .type-bar{display:none;padding:4px 20px 0}
@@ -691,6 +693,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
         </button>
         <div class="mic-hint" id="micHomeHint">按住说话 · 松开结束</div>
         <div class="mic-sub">说话时我会认真听，您慢慢讲</div>
+        <div class="mic-crisis-tip">紧急情况请直接喊“救命”</div>
       </div>
 
       <div class="type-bar" id="typeBar">
@@ -753,6 +756,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
         </button>
         <div class="mic-hint" id="micHealthHint">按住说话 · 松开结束</div>
+        <div class="mic-crisis-tip">紧急情况请直接喊“救命”</div>
       </div>
 
       <div class="type-bar" id="healthTypeBar">
@@ -1042,6 +1046,14 @@ const SYMPTOM_DB = [
  * 紧急事件与健康异常：localStorage 真实写入（跨标签页实时推送）
  * ===================================================== */
 const EMERGENCY_RE = /救命|救我|胸口痛|胸痛|喘不上气|透不过气|快来|不行了|帮帮我|摔倒|跌倒|晕倒/;
+/* ===== 本地安全词拦截：危机词库（写死在本地，先于大模型执行） =====
+ * 无论语音识别成什么文字，先用 .includes() 做本地匹配；
+ * 命中 → 跳过大模型，直接红色全屏报警 + 写 Supabase alerts（type=emergency） */
+const crisisWords = ['救命', '摔倒', '胸闷', '痛', '不行了', '帮帮我', '晕'];
+function hitCrisis(text){
+  const t = String(text || '');
+  return crisisWords.some(w => t.includes(w)) || EMERGENCY_RE.test(t);
+}
 const SOURCE_LABEL = {button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
 function genEventCode(){
   const d = new Date(); const p = n => String(n).padStart(2,'0');
@@ -1352,6 +1364,8 @@ function addBubble(kind, text, isEcho){
  * ===================================================== */
 let rec = null, asrSupported = false, recActive = false;
 let finalText = '', interimText = '', recError = false;
+let crisisFired = false;                 // 本次按住期间已触发过危机拦截（防重复报警）
+let currentMicEl = null, currentMicHint = null;   // 当前按住的麦克风按钮/提示元素（供危机拦截重置 UI）
 
 if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1361,6 +1375,13 @@ if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
     finalText = ''; interimText = '';
     for(const r of e.results){ if(r.isFinal) finalText += r[0].transcript; else interimText += r[0].transcript; }
     if(interimText && currentEchoEl) currentEchoEl.innerHTML = '<span class="tag">我说的</span>' + esc(interimText) + '…';
+    // 危机词即时拦截：说到一半就触发，不等松手、不进大模型
+    const heard = (finalText + interimText).trim();
+    if(!crisisFired && heard && hitCrisis(heard)){
+      crisisFired = true;
+      try{ rec.stop(); }catch(err){ /* 已停止则忽略 */ }
+      fireVoiceCrisis(heard);
+    }
   };
   rec.onerror = () => { recError = true; };
   rec.onend = () => { recActive = false; };
@@ -1375,6 +1396,8 @@ function bindHold(el, hintEl, onTranscript, echoAreaGetter){
     if(active) return;
     active = true;
     finalText = ''; interimText = ''; recError = false;
+    crisisFired = false;                 // 新一轮聆听：重置危机拦截标志
+    currentMicEl = el; currentMicHint = hintEl;
     el.classList.add('holding');
     hintEl.textContent = '正在聆听…';
     hintEl.classList.add('listening');
@@ -1389,11 +1412,14 @@ function bindHold(el, hintEl, onTranscript, echoAreaGetter){
     if(!active) return;
     e.preventDefault();
     active = false;
+    currentMicEl = null; currentMicHint = null;
     el.classList.remove('holding');
     hintEl.textContent = '按住说话 · 松开结束';
     hintEl.classList.remove('listening');
     if(asrSupported){ try{ rec.stop(); }catch(err){} }
     setTimeout(() => {
+      // 危机拦截已在说话中途触发（fireVoiceCrisis 已报警），跳过常规处理避免重复
+      if(crisisFired){ crisisFired = false; return; }
       currentEchoEl = null;
       const text = (finalText || interimText || '').trim();
       if(text){ onTranscript(text); return; }
@@ -1486,6 +1512,38 @@ function showSosOverlayWith(ev){
   setTimeout(() => $('sosStep1').classList.add('show'), 600);
   setTimeout(() => $('sosStep2').classList.add('show'), 1600);
   setTimeout(() => $('sosStep3').classList.add('show'), 2600);
+}
+
+/* =====================================================
+ * 本地安全词拦截：危机触发统一出口
+ * 命中危机词后跳过大模型，直接：
+ *   1. 重置麦克风 UI（可能还在按住中途）
+ *   2. 写健康档案（症状部分）
+ *   3. pushEmergency → Supabase alerts（type=emergency）→ 护士大屏/机构端 Realtime 报警
+ *   4. 红色全屏 SOS 警告 + 语音安抚
+ * ===================================================== */
+function fireVoiceCrisis(text){
+  // 1. 重置麦克风 UI（说话中途触发时按钮还处于按住态）
+  if(currentMicEl){ currentMicEl.classList.remove('holding'); }
+  if(currentMicHint){
+    currentMicHint.textContent = '按住说话 · 松开结束';
+    currentMicHint.classList.remove('listening');
+  }
+  recActive = false;
+  // 2. 症状记录进健康档案（家属端可见）
+  try{
+    const items = parseHealth(text || '');
+    writeHealthAlerts(items.filter(i => i.type === 'symptom'), text || '');
+  }catch(err){}
+  // 3. Supabase alerts 写入（type=emergency）+ Socket.IO 备用通道 + 本地兜底
+  const ev = pushEmergency('voice', text || '语音呼救');
+  // 4. 红色警告 + 安抚（不请求大模型，零延迟响应）
+  if(isHomeMode()){
+    addEmgBanner(ev);
+    addBubble('ai', '我马上帮您呼叫护士站和家属！请保持镇定，坐下来深呼吸，我一直陪着您。');
+  } else { toast('警报已发送，护理站正在赶来'); }
+  showSosOverlayWith(ev);
+  speak('警报已发送，护理站正在赶来。请保持镇定，我一直陪着您。');
 }
 
 // 本地智能兜底：按关键词挑一段温暖关怀文案（AI 不可用时立即启用）
@@ -1644,17 +1702,9 @@ async function handleUserText(raw, echoArea){
     return;
   }
 
-  // 紧急关键词：即时触发跨端警报（不等待大模型，确保可靠）
-  if(EMERGENCY_RE.test(text)){
-    const items = parseHealth(text);
-    writeHealthAlerts(items.filter(i => i.type === 'symptom'), text);
-    const ev = pushEmergency('voice', text);
-    if(isHome){
-      addEmgBanner(ev);
-      addBubble('ai', '我马上帮您呼叫护士站和家属！请保持镇定，坐下来深呼吸，我一直陪着您。');
-    }
-    showSosOverlayWith(ev);
-    speak('警报已发送，护理站正在赶来。请保持镇定，我一直陪着您。');
+  // 本地安全词拦截：命中危机词库 → 跳过大模型，直接红色全屏报警（不等待大模型，确保可靠）
+  if(hitCrisis(text)){
+    fireVoiceCrisis(text);
     return;
   }
 
@@ -1795,6 +1845,11 @@ bindHold($('micHealth'), $('micHealthHint'), text => showParseResult(text),
   });
 
 function showParseResult(text){
+  // 本地安全词拦截：健康页说出危机词同样立即报警，不走常规解析
+  if(hitCrisis(text)){
+    fireVoiceCrisis(text);
+    return;
+  }
   const items = parseHealth(text);
   state.pendingItems = items;
   state.pendingRaw = text;
