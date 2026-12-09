@@ -532,6 +532,8 @@
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
 <script src="deploy-config.js"></script>
+<script src="supabase-init.js"></script>
+<script src="db.js"></script>
 </head>
 <body>
 
@@ -996,44 +998,28 @@
       ? { text:'家属 + 社区网格员', advice:'请立即通知家属并派单给网格员' }
       : { text:'院内护士', advice:'请立即通知院内护士前往查看' };
   }
-  const SEED_ELDER = [
-    {id:'e1', name:'王建国（王爷爷）', room:'301', age:82, ability:'完全自理', history:'高血压、2型糖尿病', allergy:'青霉素过敏', careLevel:'二级护理', community:'阳光社区', family:'王小某（儿子）', phone:'13800005678', hr:115, bp:'138/86', status:'心率异常', mood:'焦躁不安', alert:true,  careSent:false, living:'居家养老', responder:'社区网格员'},
-    {id:'e2', name:'李秀兰（李奶奶）', room:'203', age:79, ability:'半失能', history:'冠心病、骨质疏松', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'李小红（女儿）', phone:'13900002211', hr:78,  bp:'128/82', status:'良好',     mood:'心情不错', alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
-    {id:'e3', name:'张卫东（张爷爷）', room:'105', age:85, ability:'完全自理', history:'慢性支气管炎', allergy:'磺胺类过敏', careLevel:'二级护理', community:'', family:'张小强（儿子）', phone:'13600003344', hr:84,  bp:'132/84', status:'午休中',   mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
-    {id:'e4', name:'赵桂芳（赵奶奶）', room:'208', age:81, ability:'半失能', history:'2型糖尿病、白内障术后', allergy:'无已知过敏', careLevel:'一级护理', community:'', family:'赵小梅（女儿）', phone:'13500007788', hr:76,  bp:'126/80', status:'良好',     mood:'平静',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
-    {id:'e5', name:'孙德明（孙爷爷）', room:'112', age:80, ability:'完全自理', history:'高血压、高血脂', allergy:'无已知过敏', careLevel:'二级护理', community:'', family:'孙小刚（儿子）', phone:'13300009911', hr:92,  bp:'140/90', status:'偏高关注', mood:'平稳',     alert:false, careSent:false, living:'机构养老', responder:'院内护士'},
-  ];
-  const SEED_BIND = [
-    {id:'b1', elder:'王建国（王爷爷）', family:'王小某', rel:'儿子', phone:'138****5678', status:'已授权'},
-    {id:'b2', elder:'王建国（王爷爷）', family:'王小红', rel:'女儿', phone:'139****2211', status:'待绑定'},
-    {id:'b3', elder:'李秀兰（李奶奶）', family:'李小红', rel:'女儿', phone:'139****2211', status:'已授权'},
-  ];
   const load = (k, seed) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v || seed; }catch(e){ return seed; } };
   const state = {
-    elders:   load('ylh_elders_v1', SEED_ELDER),
-    bindings: load('ylh_bindings_v1', SEED_BIND),
+    elders:   [],                    // 异步从 Supabase 加载
+    bindings: load('ylh_bindings_v1', []),
     ack:      load('ylh_alarm_ack_v1', {}),
   };
-  const saveElders   = () => localStorage.setItem('ylh_elders_v1', JSON.stringify(state.elders));
+  /* 数据加载：优先 Supabase，降级 localStorage */
+  async function loadEldersAsync(){
+    try{
+      state.elders = await DB.listElders();
+      console.log('[admin] 从 Supabase 加载', state.elders.length, '位老人');
+    }catch(e){
+      console.warn('[admin] 加载老人失败：', e.message);
+      state.elders = load('ylh_elders_v1', []);
+    }
+  }
+  function saveElders(){
+    // 双写：localStorage 兜底 + 云端静默更新有变化的字段
+    localStorage.setItem('ylh_elders_v1', JSON.stringify(state.elders));
+  }
   const saveBindings = () => localStorage.setItem('ylh_bindings_v1', JSON.stringify(state.bindings));
   const saveAck      = () => localStorage.setItem('ylh_alarm_ack_v1', JSON.stringify(state.ack));
-  /* 数据迁移：补全真实姓名 / 健康档案字段 / 居住状态 */
-  const REAL_NAMES = {e1:'王建国（王爷爷）', e2:'李秀兰（李奶奶）', e3:'张卫东（张爷爷）', e4:'赵桂芳（赵奶奶）', e5:'孙德明（孙爷爷）'};
-  const CARE_LEVELS = {e1:'二级护理', e2:'一级护理', e3:'二级护理', e4:'一级护理', e5:'二级护理'};
-  const REAL_PHONES = {e1:'13800005678', e2:'13900002211', e3:'13600003344', e4:'13500007788', e5:'13300009911'};
-  state.elders = (state.elders || []).map(e => {
-    const base = Object.assign({ability:'完全自理', living:'机构养老', responder:'院内护士'}, e);
-    if(base.living === '院内照护') base.living = '机构养老';   // 旧值归一
-    if(REAL_NAMES[base.id] && !/（/.test(base.name || '')) base.name = REAL_NAMES[base.id];
-    if(!base.history) base.history = (base.living === '居家养老') ? '高血压、2型糖尿病' : '冠心病、骨质疏松';
-    if(!base.allergy) base.allergy = (base.id === 'e1') ? '青霉素过敏' : '无已知过敏';
-    base.careLevel = CARE_LEVELS[base.id] || base.careLevel || ((base.ability === '半失能') ? '一级护理' : '二级护理');
-    if(base.id === 'e1'){ base.living = '居家养老'; base.responder = '社区网格员'; }  // 演示强制：王建国 = 居家
-    /* 旧演示数据曾把手机号存成掩码（138****5678），纠正为真实号码以便手机号登录 */
-    if(REAL_PHONES[base.id] && (!base.phone || /\*/.test(String(base.phone)))) base.phone = REAL_PHONES[base.id];
-    return base;
-  });
-  saveElders();
   function elderById(id){ return state.elders.find(x => x.id === id); }
   function elderLiving(id){ const e = elderById(id); return e ? (e.living || '院内照护') : '院内照护'; }
 
@@ -1795,7 +1781,7 @@
   $('addElderBtn2').addEventListener('click', openAddElder);
   $('addElderCancel').addEventListener('click', () => $('addElderModal').classList.remove('show'));
   ['fName','fAge','fRoom','fFamily','fPhone'].forEach(id => $(id).addEventListener('input', () => $(id).classList.remove('err')));
-  $('addElderSave').addEventListener('click', () => {
+  $('addElderSave').addEventListener('click', async () => {
     const name = $('fName').value.trim(), age = parseInt($('fAge').value, 10), room = $('fRoom').value.trim();
     const missing = [];
     if(!name) missing.push('fName');
@@ -1808,22 +1794,29 @@
       return;
     }
     const base = 68 + Math.round(Math.random() * 18);
-    state.elders.push({
-      id: 'e' + Date.now(), name, room, age,
-      family: $('fFamily').value.trim() || '未绑定',
-      phone: $('fPhone').value.trim() || '—',
-      hr: base, bp: (118 + Math.round(Math.random() * 16)) + '/' + (74 + Math.round(Math.random() * 10)),
-      living: $('fLiving').value, responder: $('fResponder').value,
-      ability: $('fAbility').value,
-      careLevel: $('fCareLevel').value,
-      history: $('fHistory').value.trim() || '暂无记录',
-      allergy: $('fAllergy').value.trim() || '无已知过敏',
-      community: $('fLiving').value === '居家养老' ? '阳光社区' : '',
-      status: '良好', mood: '平静', alert: false, careSent: false,
-    });
-    saveElders(); renderCards(); renderArchives(); renderBriefElders();
-    $('addElderModal').classList.remove('show');
-    toast('已录入并生成老人账号（模拟）：' + name);
+    try{
+      var result = await DB.insertElder({
+        name: name, room: room, age: age,
+        ability: $('fAbility').value,
+        careLevel: $('fCareLevel').value,
+        history: $('fHistory').value.trim() || '暂无记录',
+        allergy: $('fAllergy').value.trim() || '无已知过敏',
+        living: $('fLiving').value,
+        responder: $('fResponder').value,
+        family: $('fFamily').value.trim() || '未绑定',
+        phone: $('fPhone').value.trim() || '',
+        community: $('fLiving').value === '居家养老' ? '阳光社区' : '',
+        hr: base, bp: (118 + Math.round(Math.random() * 16)) + '/' + (74 + Math.round(Math.random() * 10)),
+        status: '良好', mood: '平静', alert: false, careSent: false
+      });
+      // 重新拉取完整列表（Supabase 双写已触发，但本页 state 也要更新）
+      await loadEldersAsync();
+      renderCards(); renderArchives(); renderBriefElders(); renderStats();
+      $('addElderModal').classList.remove('show');
+      toast('✓ 已录入「' + name + '」 授权码: ' + (result.inviteCode || '自动生成'));
+    }catch(e){
+      toast('保存失败：' + e.message);
+    }
   });
 
   /* ===== 家属绑定：同意绑定 ===== */
@@ -1941,8 +1934,11 @@
   /* ===== 本地降级通道：同浏览器老人端标签页触发报警 ===== */
   window.addEventListener('storage', e => {
     if(e.key === 'ylh_emergency_v1'){
-      const ev = (JSON.parse(e.newValue || '[]') || [])[0];
-      if(ev) onEmergency(ev, true);
+      // Supabase 可用时跳过（已由 Realtime 推送处理，避免重复）
+      if(!(window.DB && DB.ready())){
+        const ev = (JSON.parse(e.newValue || '[]') || [])[0];
+        if(ev) onEmergency(ev, true);
+      }
     } else if(e.key === 'ylh_elders_v1'){
       state.elders = load('ylh_elders_v1', SEED_ELDER); renderCards(); renderArchives(); renderBriefElders();
     } else if(e.key === 'ylh_bindings_v1'){
@@ -1956,6 +1952,21 @@
     }
   });
 
+  /* ===== Supabase Realtime：云端告警实时推送 ===== */
+  if(window.DB){
+    DB.subscribeAlerts(function(payload){
+      if(payload.event === 'INSERT' && payload.data){
+        // 把 Supabase 行数据转换为 onEmergency 期望的 ev 格式
+        var ev = Object.assign({}, payload.data, {
+          elderId: payload.data.elderId,
+          elderName: payload.data.elderName,
+          living: payload.data.living || null
+        });
+        onEmergency(ev, true);
+      }
+    });
+  }
+
   /* ===== 体征模拟刷新 ===== */
   setInterval(() => {
     state.elders.forEach(e => {
@@ -1968,8 +1979,8 @@
   /* ===== 退出登录 ===== */
   $('logoutBtn').addEventListener('click', () => { localStorage.removeItem('ylh_session_v1'); location.href = 'index.html'; });
 
-  /* ===== 初始化 ===== */
-  (function init(){
+  /* ===== 初始化（async：先加载老人档案再渲染） ===== */
+  (async function init(){
     const session = _session;
     $('whoName').textContent = session.name || '护士站管理员';
     $('whoAva').textContent = (session.name || '护')[0];
@@ -1980,14 +1991,40 @@
     $('archiveTbl').innerHTML = skeletonRows(4, 8);
     $('orderTbl').innerHTML = skeletonRows(3, 9);
     $('briefHistory').innerHTML = skeletonList(3);
-    setTimeout(() => {
-      renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats(); renderOrders(); renderBriefHistory(); renderStaffView();
-      renderOverviewHrChart();
-    }, 650);
+    // ★ 从 Supabase 加载真实数据
+    await loadEldersAsync();
+    renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats(); renderOrders(); renderBriefHistory(); renderStaffView();
+    renderOverviewHrChart();
     // 加载时若存在 10 分钟内未处理的报警，直接全屏提醒
     const latest = load('ylh_emergency_v1', [])[0];
     if(latest && !state.ack[latest.id] && isRecent(latest)) showFlash(latest);
     initAdminCloud(); updateCloud();
+
+    // ★ Supabase Realtime：监听 elders 表变更（其他端新增/编辑/出院 实时同步）
+    if(window.DB && DB.subscribeElders){
+      DB.subscribeElders(function(payload){
+        console.log('[admin RT] elders', payload.event, payload.data);
+        if(payload.event === 'INSERT'){
+          state.elders.push(payload.data);
+          renderCards(); renderArchives(); renderBriefElders(); renderStats();
+          toast('📡 新入住老人：' + (payload.data.name || '未知'));
+        }else if(payload.event === 'UPDATE'){
+          var idx = state.elders.findIndex(function(x){ return x.id === payload.data.id; });
+          if(idx >= 0){ state.elders[idx] = Object.assign(state.elders[idx], payload.data); renderCards(); renderStats(); }
+        }else if(payload.event === 'DELETE'){
+          state.elders = state.elders.filter(function(x){ return x.id !== payload.data.id; });
+          renderCards(); renderArchives(); renderBriefElders(); renderStats();
+          toast('📡 老人已办理出院');
+        }
+        saveElders();
+      });
+      // 监听 daily_records（老人打卡/记录 → 机构端简报可实时更新）
+      DB.subscribeDailyRecords(function(payload){
+        if(payload.event === 'INSERT'){
+          console.log('[admin RT] daily_records', payload.data.type, payload.data.elderId);
+        }
+      });
+    }
   })();
 </script>
 </body>

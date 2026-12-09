@@ -215,6 +215,8 @@
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
 <script src="deploy-config.js"></script>
+<script src="supabase-init.js"></script>
+<script src="db.js"></script>
 </head>
 <body>
 
@@ -767,7 +769,42 @@
   /* ---------- 启动 ---------- */
   function tickClock(){ const d = new Date(); $('#clock').textContent = d.toLocaleTimeString('zh-CN', { hour12:false }); }
   tickClock(); setInterval(tickClock, 1000);
-  renderOverview(); connect(); loadAll();
+
+  /* Supabase Realtime：订阅云端告警（老人端呼救也会推送到这里） */
+  function subscribeSupabase(){
+    if(!(window.DB && DB.subscribeAlerts)) return;
+    DB.subscribeAlerts(function(payload){
+      if(payload.event === 'INSERT' && payload.data){
+        var d = payload.data;
+        // 转换为 nurse.html 期望的 alarm 格式
+        var a = {
+          id: d.id,
+          residentId: d.elderId,
+          name: d.elderName,
+          type: d.type,
+          typeLabel: d.source ? (d.source + ' 告警') : d.type,
+          level: d.level || 'critical',
+          status: d.status || 'pending',
+          roomId: d.room || '',
+          source: d.source,
+          text: d.text,
+          ts: d.ts,
+          isFromCloud: true   // 标记来源，避免与边缘网关重复
+        };
+        // 去重：边缘网关也在推同一事件
+        var existingIdx = alarms.findIndex(function(x){ return x.id === a.id; });
+        if(existingIdx >= 0){
+          alarms[existingIdx] = Object.assign(alarms[existingIdx], a);
+        }else{
+          alarms.unshift(a);
+        }
+        afterAlarmChange();
+        showPopup(a);
+      }
+    });
+  }
+
+  renderOverview(); connect(); loadAll(); subscribeSupabase();
 })();
 </script>
 </body>

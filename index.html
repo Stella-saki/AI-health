@@ -581,11 +581,13 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 
 <div class="toast" id="toast"></div>
 
+<script src="deploy-config.js"></script>
+<script src="supabase-init.js"></script>
+<script src="db.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const ELDERS_KEY = 'ylh_elders_v1';
   const BIND_KEY = 'ylh_family_bind_v1';
-  const AUTH6 = { e1:'202601', e2:'202602' };   // 与家属端 family.html 保持一致
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function loadJSON(key, def){
@@ -598,42 +600,18 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   }
   function saveElders(list){ localStorage.setItem(ELDERS_KEY, JSON.stringify(list)); }
 
-  /* ========== 演示种子数据 ========== */
-  function ensureSeed(){
-    if(loadElders().length) return;
-    saveElders([
-      {id:'e1', name:'王建国（王爷爷）', age:82, room:'301', ability:'完全自理', living:'居家养老',
-       history:'高血压、2型糖尿病', allergy:'青霉素过敏', careLevel:'二级护理',
-       responder:'社区网格员', community:'阳光社区', caregiver:'社区网格员 小李',
-       family:'王小某（儿子）', phone:'13800005678', hr:78, bp:'128/82',
-       status:'良好', mood:'平静', alert:false, careSent:false},
-      {id:'e2', name:'李秀兰（李奶奶）', age:79, room:'203', ability:'半失能', living:'机构养老',
-       history:'冠心病、骨质疏松', allergy:'无已知过敏', careLevel:'一级护理',
-       responder:'院内护士', community:'', caregiver:'护工 小李',
-       family:'李小红（女儿）', phone:'13900002211', hr:84, bp:'132/84',
-       status:'需部分协助', mood:'平稳', alert:false, careSent:false},
-    ]);
-  }
-  /* 旧演示数据迁移：补全真实姓名 / 健康档案 / 真实手机号 */
-  function migrateElders(){
-    const list = loadElders();
-    if(!list.length) return;
-    const NAMES = {e1:'王建国（王爷爷）', e2:'李秀兰（李奶奶）', e3:'张卫东（张爷爷）', e4:'赵桂芳（赵奶奶）', e5:'孙德明（孙爷爷）'};
-    const CARE = {e1:'二级护理', e2:'一级护理', e3:'二级护理', e4:'一级护理', e5:'二级护理'};
-    const PHONES = {e1:'13800005678', e2:'13900002211', e3:'13600003344', e4:'13500007788', e5:'13300009911'};
-    let changed = false;
-    list.forEach(e => {
-      if(NAMES[e.id] && e.name !== NAMES[e.id] && !/（/.test(e.name || '')){ e.name = NAMES[e.id]; changed = true; }
-      if(!e.history){ e.history = (e.living === '居家养老') ? '高血压、2型糖尿病' : '冠心病、骨质疏松'; changed = true; }
-      if(!e.allergy){ e.allergy = e.id === 'e1' ? '青霉素过敏' : '无已知过敏'; changed = true; }
-      if(CARE[e.id]){ if(e.careLevel !== CARE[e.id]){ e.careLevel = CARE[e.id]; changed = true; } }
-      else if(!e.careLevel){ e.careLevel = (e.ability === '半失能') ? '一级护理' : '二级护理'; changed = true; }
-      if(PHONES[e.id] && (!e.phone || /\*/.test(String(e.phone)))){ e.phone = PHONES[e.id]; changed = true; }
+  /* ========== ★ 从 Supabase 加载真实老人档案 ========== */
+  (function loadEldersFromCloud(){
+    if(!(window.DB && DB.waitReady)) return;
+    DB.waitReady().then(function(){
+      DB.listElders().then(function(list){
+        if(list && list.length){
+          saveElders(list);
+          console.log('[index] 从 Supabase 加载', list.length, '位老人');
+        }
+      }).catch(function(){});
     });
-    if(changed) saveElders(list);
-  }
-  ensureSeed();
-  migrateElders();
+  })();
 
   /* ========== Toast ========== */
   let toastTimer = null;

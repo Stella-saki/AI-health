@@ -621,6 +621,8 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 .activity-card .ac-desc{font-size:13px;color:var(--sub);margin-top:4px;line-height:1.5}
 </style>
 <script src="deploy-config.js"></script>
+<script src="supabase-init.js"></script>
+<script src="db.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -919,19 +921,40 @@ const _session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
 if(!_session || _session.role !== 'elder'){ location.replace('index.html'); }
 
 /* =====================================================
- * 当前老人档案：按注册会话加载，居家 / 机构双模式
+ * 当前老人档案：先 localStorage 同步渲染 → 再后台异步从 Supabase 拉最新数据
  * ===================================================== */
-function loadProfile(){
-  let list = [];
+var ELDER = (function(){
+  // 同步兜底：localStorage（首屏不阻塞）
+  var list = [];
   try{ list = JSON.parse(localStorage.getItem('ylh_elders_v1') || '[]') || []; }catch(e){}
-  let e = _session.elderId ? list.find(x => x.id === _session.elderId) : null;
-  if(!e) e = list.find(x => /王爷爷/.test(x.name || '')) || list[0] || {};
+  var e = _session.elderId ? list.find(function(x){ return x.id === _session.elderId; }) : null;
+  if(!e) e = list.find(function(x){ return /王爷爷/.test(x.name || ''); }) || list[0] || {};
   return Object.assign({
     id:'e1', name:'王建国（王爷爷）', age:82, living:'居家养老', ability:'完全自理',
     community:'阳光社区', caregiver:'社区网格员 小李', family:'王小某（儿子）', phone:'', hr:78
   }, e);
-}
-const ELDER = loadProfile();
+})();
+// ★ 后台异步从 Supabase 刷新老人档案
+(function refreshProfileFromCloud(){
+  if(!(window.DB && DB.waitReady)) return;
+  DB.waitReady().then(function(){
+    if(_session.elderId){
+      DB.getElder(_session.elderId).then(function(latest){
+        if(latest){
+          Object.assign(ELDER, latest);
+          console.log('[elder] 档案已从云端刷新:', ELDER.name);
+        }
+      });
+    }else{
+      DB.listElders().then(function(list){
+        if(list.length && !ELDER.inviteCode){
+          Object.assign(ELDER, list[0]);
+          console.log('[elder] 档案已从云端加载:', ELDER.name);
+        }
+      });
+    }
+  });
+})();
 // 老人端展示/播报用简称：优先取括号中的称呼，如“王建国（王爷爷）” → “王爷爷”
 const ELDER_SHORT = (String(ELDER.name || '').match(/（(.*?)）/)?.[1]) || ELDER.name || '您好';
 const isHomeMode = () => ELDER.living !== '机构养老' && ELDER.living !== '院内照护';
@@ -1025,12 +1048,24 @@ function genEventCode(){
   return 'EMG-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
 }
 function pushEmergency(source, text){
-  const ev = {id: Date.now() + '-' + Math.random().toString(36).slice(2,6), code: genEventCode(), ts: Date.now(), time: nowHM(), elderId: ELDER.id, elderName: ELDER.name, living: ELDER.living, source, text: text || ''};
-  const list = JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]');
-  list.unshift(ev);
-  localStorage.setItem('ylh_emergency_v1', JSON.stringify(list.slice(0, 20)));
-  // 云端跨设备推送：失败时静默降级（本地通道：本页 UI + 同浏览器 storage 事件仍在）
-  if(!cloudPushEmergency(ev)) toast('云端推送不可用，已降级为本地通道同步');
+  const ev = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2,6),
+    code: genEventCode(), ts: Date.now(), time: nowHM(),
+    elderId: ELDER.id, elderName: ELDER.name, living: ELDER.living,
+    source, text: text || '',
+    type: 'emergency', level: 'critical', status: 'pending'
+  };
+  // Supabase 云端写入（db.js 内部自动同步 localStorage 兜底）
+  if(window.DB && DB.ready()){
+    DB.insertAlert(ev);
+  }else{
+    // 无 Supabase 时手动写 localStorage
+    const list = JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]');
+    list.unshift(ev);
+    localStorage.setItem('ylh_emergency_v1', JSON.stringify(list.slice(0, 20)));
+  }
+  // 备用通道：Socket.IO（边缘网关/push 服务）
+  cloudPushEmergency(ev);
   return ev;
 }
 function writeHealthAlerts(symItems, raw){
@@ -1822,6 +1857,14 @@ function saveRecord(items, raw, silent){
   state.records.unshift({time: nowHM(), raw, items, elderId: ELDER.id, ts: Date.now()});
   if(state.records.length > 30) state.records.pop();
   localStorage.setItem('ylh_records_v1', JSON.stringify(state.records));
+  // ★ 同步写入 Supabase daily_records
+  if(window.DB){
+    var meal = items.find(function(i){ return i.type === 'meal'; });
+    var symptom = items.find(function(i){ return i.type === 'symptom'; });
+    if(meal) DB.insertDailyRecord({ elderId: ELDER.id, type: 'meal', title: meal.name, content: raw });
+    if(symptom) DB.insertDailyRecord({ elderId: ELDER.id, type: 'health', title: symptom.name, content: raw });
+    if(!meal && !symptom) DB.insertDailyRecord({ elderId: ELDER.id, type: 'checkin', title: '日常记录', content: raw });
+  }
   renderToday();
   if(!silent) speak('好嘞，都记下来了。');
 }

@@ -12,3 +12,8 @@ Thumbs.db
 .trae/
 .trae-html-share-packages/
 .screenshots/
+tools/
+*.apk
+android/.gradle/
+android/local.properties
+campus-health-buddy-src.zip

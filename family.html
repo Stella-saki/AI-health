@@ -584,6 +584,8 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Crect x='20' y='24' width='80' height='46' rx='8' fill='%23F0F5FF' stroke='%23C6D9FF'/%3E%3Cpath d='M20 38h80' stroke='%23C6D9FF'/%3E%3Crect x='30' y='30' width='14' height='3' rx='1.5' fill='%23C6D9FF'/%3E%3Ccircle cx='54' cy='58' r='11' fill='none' stroke='%238FA8D8' stroke-width='2'/%3E%3Cpath d='M62 66l8 8' stroke='%238FA8D8' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
 <script src="deploy-config.js"></script>
+<script src="supabase-init.js"></script>
+<script src="db.js"></script>
 </head>
 <body>
 
@@ -1930,7 +1932,6 @@ function initDashboard(){
 /* =====================================================
  * 绑定视图：授权校验 / 快捷绑定 / 已绑定列表
  * ===================================================== */
-const AUTH_CODE = { e1:'202601', e2:'202602' };
 function setFamilySession(e){
   if(!e || !e.id){
     localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', name:'家属端', ts:Date.now() }));
@@ -1939,14 +1940,30 @@ function setFamilySession(e){
   const family = (e.family && e.family !== '家属（待绑定）') ? e.family.replace(/（.*?）/g, '') : '家属';
   localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', elderId:e.id, name:family + '（家属端）', ts:Date.now() }));
 }
-function findElderByAuth(q){
+/** 从 Supabase elders 表查询（支持授权码/手机号/姓名） */
+async function findElderByAuth(q){
   const raw = String(q || '').trim();
   if(!raw) return null;
-  const digits = raw.replace(/\D/g, '');
-  const list = load('ylh_elders_v1', []);
-  let e = list.find(x => String(x.phone || '').replace(/\D/g, '') === digits && digits.length >= 6);
-  if(!e) e = list.find(x => String(AUTH_CODE[x.id] || '').toUpperCase() === raw.toUpperCase());
-  if(!e) e = list.find(x => String(x.name || '') === raw);   // 兼容新注册、未留手机号的档案
+  // 优先 Supabase
+  if(window.DB && DB.ready()){
+    // 1. 授权码（invite_code）
+    var byCode = await DB.findElderByInviteCode(raw);
+    if(byCode) return byCode;
+    // 2. 手机号
+    var byPhone = await DB.findElderByPhone(raw);
+    if(byPhone) return byPhone;
+    // 3. 姓名（本地兜底）
+    var list = await DB.listElders();
+    var byName = list.find(function(x){ return String(x.name || '') === raw; });
+    if(byName) return byName;
+    return null;
+  }
+  // 降级：localStorage
+  var list = load('ylh_elders_v1', []);
+  var digits = raw.replace(/\D/g, '');
+  var e = list.find(function(x){ return String(x.phone || '').replace(/\D/g, '') === digits && digits.length >= 6; });
+  if(!e) e = list.find(function(x){ return String(x.inviteCode || x.id || '').toUpperCase() === raw.toUpperCase(); });
+  if(!e) e = list.find(function(x){ return String(x.name || '') === raw; });
   return e || null;
 }
 function bindOne(e){
@@ -2017,22 +2034,26 @@ function bindSuccess(e){
     showDashboardView();
   }, 420);
 }
-$('demoBind').addEventListener('click', () => {
-  const list = load('ylh_elders_v1', []);
-  if(!list.length){ toast('暂无老人档案，请先回首页注册老人'); return; }
-  const father = list.find(e => e.id === 'e1') || list.find(e => /王建国/.test(e.name || '')) || list[0];
-  const mother = list.find(e => e.id === 'e2') || list.find(e => /李秀兰/.test(e.name || ''));
+$('demoBind').addEventListener('click', async () => {
+  var list = [];
+  if(window.DB && DB.ready()){
+    try{ list = await DB.listElders(); }catch(e){}
+  }
+  if(!list.length) list = load('ylh_elders_v1', []);
+  if(!list.length){ toast('暂无老人档案，请先在机构端录入'); return; }
+  var father = list.find(function(e){ return /王建国/.test(e.name || ''); }) || list[0];
+  var mother = list.find(function(e){ return /李秀兰/.test(e.name || ''); });
   bindOne(father);
   if(mother) bindOne(mother);
-  const b = getBinding(); b.activeId = father.id; b.ts = Date.now(); saveBinding(b); setFamilySession(father);
+  var b = getBinding(); b.activeId = father.id; b.ts = Date.now(); saveBinding(b); setFamilySession(father);
   bindSuccess(father);
 });
-function doBind(){
-  const input = $('bindInput');
-  const e = findElderByAuth(input.value);
+async function doBind(){
+  var input = $('bindInput');
+  var e = await findElderByAuth(input.value);
   if(!e){
     input.classList.add('err');
-    setTimeout(() => input.classList.remove('err'), 600);
+    setTimeout(function(){ input.classList.remove('err'); }, 600);
     toast('未找到匹配的老人，请核对手机号或授权码');
     input.focus();
     return;

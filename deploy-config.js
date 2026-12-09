@@ -9,6 +9,11 @@
   var isApp = !!window.Capacitor || /;\s*wv\)|\bCapacitor\b/i.test(ua);
   var isLan = /^192\.168\./.test(host) || /^10\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
   var isLocal = host === 'localhost' || host === '127.0.0.1' || isLan;
+  // Supabase 云端数据库（跨端数据同步 + Realtime 推送）
+  var supabase = {
+    url: 'https://ktfzswtrlgpkcusfdir.supabase.co',
+    key: 'sb_publishable_yEoFStELPzDkTid5ihEBMA_umPCRyG9'
+  };
   var cloud = {
     edge: 'https://nuanyangban-edge.onrender.com',
     care: 'https://nuanyangban-care.onrender.com',
@@ -16,6 +21,6 @@
     web: 'https://nuanyangban-web.onrender.com'
   };
   window.NYB_CONFIG = (isApp || !isLocal)
-    ? { mode:'cloud', edge:cloud.edge, care:cloud.care, push:cloud.push, web:cloud.web }
-    : { mode:'local', edge:'http://' + host + ':3100', care:'http://' + host + ':3200', push:'http://' + host + ':3000', web:(host === 'localhost' ? 'http://localhost:8123' : 'http://' + host + ':8123') };
+    ? { mode:'cloud', edge:cloud.edge, care:cloud.care, push:cloud.push, web:cloud.web, supabase:supabase }
+    : { mode:'local', edge:'http://' + host + ':3100', care:'http://' + host + ':3200', push:'http://' + host + ':3000', web:(host === 'localhost' ? 'http://localhost:8123' : 'http://' + host + ':8123'), supabase:supabase };
 })();
