@@ -1681,11 +1681,22 @@ function showWxCard(msg){
   });
 }
 
+// LLM 请求锁：防止用户连续发送导致并发请求触发 429 限流
+let llmBusy = false;
+
 async function handleUserText(raw, echoArea){
   const text = raw.trim();
   if(!text) return;
-  state.chatHist.push({role:'user', content:text});
   const isHome = echoArea === null;
+
+  // 并发保护：上一个 LLM 请求还没返回时，拒绝新请求
+  if(llmBusy){
+    toast('小暖正在思考，请稍等一下再发～');
+    if(isHome) addBubble('user', text);
+    return;
+  }
+
+  state.chatHist.push({role:'user', content:text});
   if(isHome){ addBubble('user', text); }
   else {
     const area = $(echoArea);
@@ -1734,11 +1745,13 @@ async function handleUserText(raw, echoArea){
   }
 
   // 真实大模型：OpenAI 兼容格式（10 秒超时立即中止）
+  llmBusy = true;
   const ctrl = new AbortController();
   const llmTimer = setTimeout(() => ctrl.abort(), 10000);
   let llmRes = null, llmFailed = false;
   try{ llmRes = await askLLM(ctrl.signal); } catch(e){ llmFailed = true; }
   clearTimeout(llmTimer);
+  llmBusy = false;
 
   // 超时 / 网络错误 / 鉴权失败 → 友好兜底 + 暴露真实错误原因
   if(llmFailed || !llmRes || llmRes.ok === false){

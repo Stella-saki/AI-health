@@ -955,9 +955,27 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const ROOM_ID = 'wangyeye_001';
 const SOURCE_LABEL = {button:'一键呼救', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
 
-const DEFAULT_SETTINGS = { pushUrl: (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000' };
+const DEFAULT_SETTINGS = {
+  pushUrl: (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000',
+  apiKey: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.apiKey) || '',
+  baseUrl: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.baseUrl) || 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  model: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.model) || 'qwen-turbo',
+  keyVersion: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.keyVersion) || 0,
+};
 const load = (k, seed) => { try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v || seed; }catch(e){ return seed; } };
 let settings = Object.assign({}, DEFAULT_SETTINGS, load('ylh_settings_v1', {}));
+// keyVersion 不匹配：强制刷新为 deploy-config.js 中的最新 key
+if(settings.keyVersion !== DEFAULT_SETTINGS.keyVersion){
+  settings.apiKey = DEFAULT_SETTINGS.apiKey;
+  settings.baseUrl = DEFAULT_SETTINGS.baseUrl;
+  settings.model = DEFAULT_SETTINGS.model;
+  settings.keyVersion = DEFAULT_SETTINGS.keyVersion;
+  localStorage.setItem('ylh_settings_v1', JSON.stringify(settings));
+}
+if(!settings.apiKey) settings.apiKey = DEFAULT_SETTINGS.apiKey;
+
+// LLM 请求锁：防止重复点击"重新分析"导致并发
+let insightBusy = false;
 
 /* =====================================================
  * 通用工具
@@ -1177,6 +1195,8 @@ function typeInsight(text, local){
 }
 
 async function refreshInsight(){
+  if(insightBusy){ return; }
+  insightBusy = true;
   const box = $('aiInsight');
   box.classList.remove('typing');
   box.innerHTML = '<div class="skel" style="width:88%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:92%"></div>';
@@ -1195,6 +1215,7 @@ async function refreshInsight(){
 
   if(!apiKey){
     typeInsight(`今天${elderShort()}的饮食记录看起来不错，记得提醒多喝水，下午可以陪到院子里晒晒太阳 ☀️`, true);
+    insightBusy = false;
     return;
   }
 
@@ -1222,6 +1243,7 @@ async function refreshInsight(){
     typeInsight(text, false);
   }catch(err){
     clearTimeout(timeoutId);
+    console.error('[family LLM] ✗', err && err.message);
     const hasSymptom = records.some(r => (r.items||[]).some(i => i.type === 'symptom'));
     const hint = hasSymptom
       ? `今天${elderShort()}提到了一些不适，记得多观察，要是持续不舒服就联系护士站看看。`
@@ -1230,6 +1252,7 @@ async function refreshInsight(){
         : `今天${elderShort()}的状态看起来还不错，晚饭记得清淡些，睡前别喝太多水。`;
     typeInsight(hint, true);
   }
+  insightBusy = false;
 }
 
 /* =====================================================
