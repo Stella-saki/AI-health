@@ -582,6 +582,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 <div class="toast" id="toast"></div>
 
 <script src="deploy-config.js"></script>
+<script src="app-type.js"></script>
 <script src="supabase-init.js"></script>
 <script src="db.js"></script>
 <script>
@@ -640,6 +641,24 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     $('device').classList.add('leaving');
     setTimeout(() => { location.href = page; }, delay || 260);
   }
+
+  /* ========== 端侧拆分：根据 APP_TYPE 分流入口（App 内生效，PC 端显示全部） ========== */
+  (function splitByAppType(){
+    const APP_TYPE = (typeof window !== 'undefined' && window.APP_TYPE) || null;
+    if(!APP_TYPE) return;   // PC 浏览器端：保留全部入口
+    const isUser = APP_TYPE === 'user';
+    const isStaff = APP_TYPE === 'staff';
+    const show = isUser ? ['elder','family'] : ['pda','care'];
+    document.querySelectorAll('.role-card').forEach(card => {
+      card.style.display = show.includes(card.dataset.role) ? '' : 'none';
+    });
+    // App 内隐藏机构/护士站/交接班/耗材等 PC 专属入口的提示
+    const hint = document.querySelector('.demo-hint');
+    if(hint && isUser) hint.innerHTML = '* 暖阳伴·用户版：老人语音陪伴 · 家属健康查看';
+    if(hint && isStaff) hint.innerHTML = '* 暖阳伴·员工版：报警接收 · 护理打卡 · 待办工单';
+    const titleEl = document.querySelector('.brand h1');
+    if(titleEl) titleEl.textContent = isUser ? '暖阳伴·用户版' : '暖阳伴·员工版';
+  })();
 
   /* ========== 首页：角色入口 ========== */
   document.querySelectorAll('.role-card').forEach(card => {

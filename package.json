@@ -7,7 +7,9 @@
     "start": "node server/index.js",
     "start:edge": "node edge/index.js",
     "start:care": "node care/index.js",
-    "build": "node -e \"const fs=require('fs'),p=require('path');const d='dist';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});['index.html','elder.html','family.html','admin.html','staff.html','pda.html','nurse.html','care-pda.html','handover.html','consumables.html','safetyRules.js','echarts.min.js','deploy-config.js'].forEach(f=>fs.copyFileSync(f,p.join(d,f)));console.log('Web assets copied to dist/')\""
+    "build": "node -e \"const fs=require('fs'),p=require('path');const d='dist';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});['index.html','elder.html','family.html','admin.html','staff.html','pda.html','nurse.html','care-pda.html','handover.html','consumables.html','safetyRules.js','echarts.min.js','deploy-config.js','db.js','supabase-init.js'].forEach(f=>fs.copyFileSync(f,p.join(d,f)));console.log('Web assets copied to dist/')\"",
+    "build:user": "node scripts/build-app.js user",
+    "build:staff": "node scripts/build-app.js staff"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
