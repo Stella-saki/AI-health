@@ -972,9 +972,18 @@ const DEFAULT_SETTINGS = {
   baseUrl: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.baseUrl) || 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   model: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.model) || 'qwen-turbo',
   pushUrl: (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000',
+  keyVersion: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.keyVersion) || 0,
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('ylh_settings_v1') || '{}'));
-// localStorage 里若留了空 key，回退到 deploy-config.js 配置的默认 key
+// keyVersion 不匹配：强制刷新为 deploy-config.js 中的最新 key/baseUrl/model
+if(settings.keyVersion !== DEFAULT_SETTINGS.keyVersion){
+  settings.apiKey = DEFAULT_SETTINGS.apiKey;
+  settings.baseUrl = DEFAULT_SETTINGS.baseUrl;
+  settings.model = DEFAULT_SETTINGS.model;
+  settings.keyVersion = DEFAULT_SETTINGS.keyVersion;
+  saveSettings();
+}
+// localStorage 里若留了空 key，回退到默认 key
 if(!settings.apiKey) settings.apiKey = DEFAULT_SETTINGS.apiKey;
 // 旧默认值迁移：避免继续请求海外接口导致 ERR_CONNECTION_TIMED_OUT
 if(settings.baseUrl === 'https://api.openai.com/v1') settings.baseUrl = DEFAULT_SETTINGS.baseUrl;

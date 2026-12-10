@@ -24,7 +24,8 @@
   var llm = {
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     model: 'qwen-turbo',
-    apiKey: 'sk-ws-H.XLEYHYI.PcKN.MEUCIQDhQaMTTLj2l5dBLAXS627tDFWboHRQMmOJwYj1rTtkFgIgMEa6GiM3wdzNMSwxOJDmiCUo-O8Wl6OEwHlpjBz9Yxo'
+    apiKey: 'sk-ws-H.XLEYRYI.Sa44.MEYCIQCWmLQoCopXCsPvgEIhwUovQCw_ddInVmIILpP-13TaxAIhAPi-txW_E8sgy2gzDnxCIBXJDZLKBhn44W1-GGveAil-',
+    keyVersion: 2
   };
   window.NYB_CONFIG = (isApp || !isLocal)
     ? { mode:'cloud', edge:cloud.edge, care:cloud.care, push:cloud.push, web:cloud.web, supabase:supabase, llm:llm }
