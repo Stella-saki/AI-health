@@ -11,7 +11,7 @@
   var isLocal = host === 'localhost' || host === '127.0.0.1' || isLan;
   // Supabase 云端数据库（跨端数据同步 + Realtime 推送）
   var supabase = {
-    url: 'https://ktfzswtrlgpkcusfdir.supabase.co',
+    url: 'https://ktfszowtrlgpkcsufdir.supabase.co',
     key: 'sb_publishable_yEoFStELPzDkTid5ihEBMA_umPCRyG9'
   };
   var cloud = {
