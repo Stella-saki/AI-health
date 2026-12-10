@@ -20,12 +20,12 @@
     push: 'https://nuanyangban-push.onrender.com',
     web: 'https://nuanyangban-web.onrender.com'
   };
-  // 通义千问大模型（老人端 AI 陪伴"小暖"）
+  // DeepSeek 大模型（老人端 AI 陪伴"小暖"）
   var llm = {
-    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    model: 'qwen-turbo',
-    apiKey: 'sk-ws-H.XLEYRYI.Sa44.MEYCIQCWmLQoCopXCsPvgEIhwUovQCw_ddInVmIILpP-13TaxAIhAPi-txW_E8sgy2gzDnxCIBXJDZLKBhn44W1-GGveAil-',
-    keyVersion: 2
+    baseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    apiKey: 'sk-9f453344abc547be95d359a1eaa5a91b',
+    keyVersion: 3
   };
   window.NYB_CONFIG = (isApp || !isLocal)
     ? { mode:'cloud', edge:cloud.edge, care:cloud.care, push:cloud.push, web:cloud.web, supabase:supabase, llm:llm }
