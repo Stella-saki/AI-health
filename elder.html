@@ -1508,7 +1508,10 @@ async function askLLM(signal){
       let body = '';
       try{ body = await res.text(); }catch(_){}
       console.error('[LLM] ✗ HTTP', res.status, body);
-      return {ok:false, status:res.status, body:body.slice(0,200)};
+      // 尝试解析服务端返回的错误详情
+      let errMsg = body;
+      try{ const j = JSON.parse(body); if(j && j.error && j.error.message) errMsg = j.error.message; }catch(_){}
+      return {ok:false, status:res.status, body:body.slice(0,300), errMsg:errMsg};
     }
     const data = await res.json();
     const c = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || null;
@@ -1683,11 +1686,38 @@ function showWxCard(msg){
 
 // LLM 请求锁：防止用户连续发送导致并发请求触发 429 限流
 let llmBusy = false;
+let llmCooldown = 0;   // 防抖冷却结束时间戳（3 秒内禁止再次发送）
+
+// 防抖：发送后 3 秒内禁用麦克风和打字输入
+function setLlmCooldown(ms){
+  llmCooldown = Date.now() + ms;
+  ['micHome','micHealth'].forEach(id => {
+    const b = $(id); if(b){ b.disabled = true; b.style.opacity = '0.4'; }
+  });
+  ['typeInput','healthInput'].forEach(id => {
+    const i = $(id); if(i){ i.disabled = true; i.style.opacity = '0.5'; }
+  });
+  setTimeout(() => {
+    ['micHome','micHealth'].forEach(id => {
+      const b = $(id); if(b){ b.disabled = false; b.style.opacity = ''; }
+    });
+    ['typeInput','healthInput'].forEach(id => {
+      const i = $(id); if(i){ i.disabled = false; i.style.opacity = ''; }
+    });
+  }, ms);
+}
 
 async function handleUserText(raw, echoArea){
   const text = raw.trim();
   if(!text) return;
   const isHome = echoArea === null;
+
+  // 防抖冷却：3 秒内禁止再次发送，防止触发限流
+  if(Date.now() < llmCooldown){
+    toast('发送太快啦，等一下再说～');
+    return;
+  }
+  setLlmCooldown(3000);
 
   // 并发保护：上一个 LLM 请求还没返回时，拒绝新请求
   if(llmBusy){
@@ -1757,19 +1787,21 @@ async function handleUserText(raw, echoArea){
   if(llmFailed || !llmRes || llmRes.ok === false){
     let reason = '小暖这会儿有点走神，您再说一遍好吗？';
     if(llmRes){
+      const svcErr = llmRes.errMsg || '';
       if(llmRes.status === 0 || (llmRes.errName === 'TypeError' && /fetch|Failed to fetch/i.test(llmRes.errMsg||'')))
         reason = '网络连接失败或跨域拦截，请检查网络';
       else if(llmRes.errName === 'AbortError') reason = 'AI 响应超时（10秒），请再试一次';
       else if(llmRes.status === 401) reason = '401 权限错误：API Key 无效，请重新配置';
-      else if(llmRes.status === 429) reason = '429 请求过于频繁，AI 正忙，请稍后再试';
-      else if(llmRes.status >= 500) reason = 'AI 服务端异常（HTTP ' + llmRes.status + '），请稍后再试';
-      else if(llmRes.status) reason = 'AI 服务异常：HTTP ' + llmRes.status + (llmRes.body ? ' ' + llmRes.body.slice(0,60) : '');
+      else if(llmRes.status === 429) reason = '限流了（' + (svcErr || '请求过于频繁') + '），请 3 秒后再试';
+      else if(llmRes.status >= 500) reason = 'AI 服务端异常（HTTP ' + llmRes.status + '）' + (svcErr ? '：' + svcErr : '');
+      else if(llmRes.status) reason = 'AI 服务异常：HTTP ' + llmRes.status + (svcErr ? '：' + svcErr : (llmRes.body ? ' ' + llmRes.body.slice(0,60) : ''));
       else if(llmRes.errMsg) reason = '请求异常：' + llmRes.errMsg;
     }
     if(aiEl){
       aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag" style="background:#FFF3CD;color:#B26A00">连接异常</span></span><span class="txt"></span>';
       typewrite(aiEl.querySelector('.txt'), reason);
     } else { toast(reason); }
+    console.error('[LLM 错误详情]', JSON.stringify(llmRes));
     state.chatHist.push({role:'assistant', content:reason});
     if(isHome) speak(reason);
     return;
