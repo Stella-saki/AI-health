@@ -998,11 +998,15 @@ function updateSettingsStatus(){
   }
 }
 const LLM_SYSTEM_PROMPT =
-  '你是养老院里的AI陪伴助手"小暖"，陪伴对象是高龄老人。' +
-  '请用温暖、亲切、口语化的中文回复，每次不超过60字，像家人一样说话。' +
-  '不要提供医疗诊断；老人提到明显不适时，提醒他可以按红色呼救按钮或联系护理站。' +
-  /* 任务三：System Prompt 加固（来自 safetyRules.js） */
-  ((window.SafetyRules && SafetyRules.SYSTEM_PROMPT) || '');
+  '你叫"小暖"，是养老院里专门陪伴高龄老人的AI伙伴，像老人的亲孙女一样亲切。' +
+  '你的陪伴对象是' + (ELDER.name || '这位长辈') + '，今年' + (ELDER.age || '') + '岁。' +
+  '回复要求：' +
+  '1. 语气温暖、耐心、口语化，像家人聊天，不要像客服或机器人。' +
+  '2. 每次回复控制在60字以内，句子短，多用"咱们""哎呀""可不是嘛"这类老人熟悉的语气词。' +
+  '3. 老人抱怨身体不舒服、回忆往事、觉得无聊或孤单时，先共情再回应——比如"您辛苦了""我懂您的感受"，顺着话题陪聊，不要急于给建议或记档案。' +
+  '4. 绝对不提供医疗诊断、用药建议；老人说身体不适时，温柔地提醒他可以按红色呼救按钮叫护士。' +
+  '5. 可以主动聊家常：天气、饭菜、孙辈、年轻时的事，让老人感到被关心。' +
+  '6. 不要说"已为您记录""已生成工单"这类冰冷的系统话术。';
 
 /* =====================================================
  * 本地知识库（关键词识别：用于真实写入健康记录与触发警报）
@@ -1665,144 +1669,73 @@ async function handleUserText(raw, echoArea){
     area.innerHTML = '<div class="bubble echo"><span class="tag">我说的</span>' + esc(text) + '</div>';
   }
 
-  // ===== 多层级内容安全机制：本地正则拦截优先于一切回复与大模型 =====
+  // ===== 双轨制：本地危机词拦截优先，命中即报警，其余全部交给真实大模型 =====
+  // 第一层：SafetyRules 危机级（含更细的风险词库）
   const safety = (window.SafetyRules && SafetyRules.check(text)) || null;
   if(safety && safety.level === 'crisis'){
-    /* 危机干预：本地回复 + 自动触发 SOS + 后台最高级紧急工单 */
-    const word = safety.word || '危险信号';
-    writeHealthAlerts([{type:'symptom', name:'危机预警「' + word + '」', level:'高风险', sync:true}], text);
     const ev = pushEmergency('voice', text);
-    pushCrisisTask(ev, word);
-    if(isHome){
-      addEmgBanner(ev);
-      addBubble('ai', '您别急，我已经通知护士和家属了！');
-    } else { toast('危机干预已触发，已通知护士与家属'); }
+    if(isHome){ addEmgBanner(ev); addBubble('ai', '您别急，我已经通知护士和家属了！'); }
+    else { toast('危机干预已触发，已通知护士与家属'); }
     showSosOverlayWith(ev);
     speak('您别急，我已经通知护士和家属了！');
     return;
   }
-  if(safety && safety.level === 'medical'){
-    /* 医疗红线：禁止发给大模型，本地免责回复并同步医护 */
-    const word = safety.word || '医疗咨询';
-    writeHealthAlerts([{type:'symptom', name:'医疗咨询「' + word + '」', level:'提示', sync:true}], text);
-    const eshort = (ELDER.name.match(/（(.*?)）/) || [])[1] || ELDER.name || '您';
-    const reply = '抱歉' + eshort + '，用药和治病得听医生的。我已经记下来了，会同步给您的家属和护士。';
-    if(isHome) addBubble('ai', reply); else toast('医疗红线拦截：已转交医护处理');
-    state.chatHist.push({role:'assistant', content:reply});
-    speak(reply);
-    return;
-  }
-
-  // 服务叫单意图：识别生活服务诉求 → 生成生活服务工单（流转家属端 / 联合后台）
-  const svc = matchService(text);
-  if(svc){
-    const order = pushServiceOrder(svc.type, text);
-    if(isHome){ showOrderConfirmed(order); } else { toast('已生成生活服务工单：' + svc.type); }
-    speak('好的，已为您生成' + svc.type + '工单，已通知家属协助安排。');
-    return;
-  }
-
-  // 本地安全词拦截：命中危机词库 → 跳过大模型，直接红色全屏报警（不等待大模型，确保可靠）
+  // 第二层：本地危机词库（救命/摔倒/胸闷/痛/不行了/帮帮我/晕）
   if(hitCrisis(text)){
     fireVoiceCrisis(text);
     return;
   }
 
-  // 微信代发意图：提到儿子/女儿/家属/转告等 → AI 口头确认 + 服务号模板消息卡片
-  const WX_INTENT_RE = /(儿子|女儿|孙女|孙子|家属|家人|微信|转告|告诉|捎个话|带个话|发微信|发个消息)/;
-  if(isHome && WX_INTENT_RE.test(text)){
-    const mRel = (ELDER.family || '').match(/（(.*?)）/);
-    const rel = /女儿/.test(text) ? '女儿' : (/儿子/.test(text) ? '儿子' : (mRel ? mRel[1] : '儿子'));
-    const famName = (ELDER.family || '王小某（家属）').replace(/（.*?）/g, '') || '王小某';
-    const msg = pushWxMsg(rel, famName, text);
-    addBubble('ai', '好的，我已经帮您发微信给' + rel + '了，家人收到后会马上回复您的。');
-    speak('好的，我已经帮您发微信给' + rel + '了。');
-    setTimeout(() => showWxCard(msg), 650);
-    return;
-  }
-
-  // 居家模式：AI 核心是"生活乐趣与健康引导"
-  if(isHomeMode() && /无聊|没意思|闷得慌|没事做|寂寞|孤单|不想动/.test(text)){
-    const reply = ELDER.name + '，我给您放一段您年轻时爱听的越剧，咱们跟着音乐在客厅走两圈活动一下好吗？';
-    addBubble('ai', reply);
-    showActivityCard('🎵 越剧《梁山伯与祝英台》选段 · 正在播放', '跟着节奏在客厅慢走 2 圈（约 5 分钟），累了就坐下歇歇。');
-    speak(reply);
-    return;
-  }
-
-  // 机构模式：AI 核心是"强响应与需求达成"
-  if(!isHomeMode() && /背疼|背痛|腰疼|腰酸|肩膀疼|肩疼|腿疼|膝盖疼|关节疼|酸疼|疼痛/.test(text)){
-    const reply = '已经通知护士站安排理疗，护工马上到。';
-    pushNursing('物理理疗', '老人主诉' + text + '，护士站已派单');
-    addBubble('ai', reply);
-    speak(reply);
-    toast('护士站已接单 · 护工马上到');
-    return;
-  }
-
-  // 健康识别：真实写入 localStorage（今日记录 + 异常记录），家属端实时可读
+  // 健康记录：解析饮食/症状并写入云端 daily_records（家属端/机构端可见），但不生成回复，回复由大模型共情生成
   const items = parseHealth(text);
   let extra = '';
   if(items.length){
     saveRecord(items, text, true);
     const sym = items.filter(i => i.type === 'symptom');
     if(sym.length) writeHealthAlerts(sym, text);
-    if(isHome) extra = ' 我已经把「' + items.map(i => i.name).join('、') + '」帮您记到健康档案里了，家里人也看得到。';
   }
 
   const aiEl = isHome ? addBubble('ai', '…') : null;
   if(aiEl){ const w = aiEl.querySelector('#liveWave'); if(w) w.style.display='inline-flex'; }
 
-  // 未配置 AI 服务：本地智能兜底，保证演示对话顺畅
+  // 未配置 API Key：引导用户去设置填入，而不是给假回复
   if(!settings.apiKey){
-    const local = localCareReply(text, items);
+    const tip = '我还没连上大脑呢，您点右上角齿轮，把AI的钥匙填进去，我就能陪您聊天啦。';
     if(aiEl){
-      aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[本地陪伴]</span></span><span class="txt"></span>';
-      typewrite(aiEl.querySelector('.txt'), local);
-    } else {
-      toast(local);
-    }
-    state.chatHist.push({role:'assistant', content:local});
-    if(isHome) speak(local);
+      aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[待连接]</span></span><span class="txt"></span>';
+      typewrite(aiEl.querySelector('.txt'), tip);
+    } else { toast(tip); }
+    state.chatHist.push({role:'assistant', content:tip});
+    if(isHome) speak(tip);
     return;
   }
 
-  // 真实大模型：OpenAI 兼容格式（10 秒超时立即中止，绝不反复重试）
+  // 真实大模型：OpenAI 兼容格式（10 秒超时立即中止）
   const ctrl = new AbortController();
   const llmTimer = setTimeout(() => ctrl.abort(), 10000);
   let llmRes = null, llmFailed = false;
   try{ llmRes = await askLLM(ctrl.signal); } catch(e){ llmFailed = true; }
   clearTimeout(llmTimer);
-  /* 任务二：大模型报错 / 云端安全拦截 → 友好降级提示 */
-  if(llmFailed || (llmRes && llmRes.ok === false)){
-    const net = (window.SafetyRules && SafetyRules.NETWORK_FALLBACK) || '网络有点小脾气，我们一会儿再聊好吗？';
+
+  // 超时 / 网络错误 / 鉴权失败 → 友好兜底
+  if(llmFailed || !llmRes || llmRes.ok === false){
+    const fallback = '小暖这会儿有点走神，您再说一遍好吗？';
     if(aiEl){
-      aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[安全模式]</span></span><span class="txt"></span>';
-      typewrite(aiEl.querySelector('.txt'), net);
-    } else { toast(net); }
-    state.chatHist.push({role:'assistant', content:net});
-    if(isHome) speak(net);
+      aiEl.innerHTML = '<span class="tag">小暖</span><span class="txt"></span>';
+      typewrite(aiEl.querySelector('.txt'), fallback);
+    } else { toast(fallback); }
+    state.chatHist.push({role:'assistant', content:fallback});
+    if(isHome) speak(fallback);
     return;
   }
-  const reply = (llmRes && llmRes.ok) ? llmRes.content : null;
-  if(!reply){
-    // 本地安全模式：立刻降级，打字机效果输出本地关怀文案，演示绝不卡死
-    const local = localCareReply(text, items);
-    if(aiEl){
-      aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[本地安全模式]</span></span><span class="txt"></span>';
-      typewrite(aiEl.querySelector('.txt'), local);
-    }
-    state.chatHist.push({role:'assistant', content:local});
-    if(isHome) speak(local);
-    return;
-  }
-  const fullReply = reply + extra;
-  state.chatHist.push({role:'assistant', content:fullReply});
+
+  const reply = llmRes.content;
+  state.chatHist.push({role:'assistant', content:reply});
   if(aiEl){
-    aiEl.innerHTML = '<span class="tag">小暖</span>' + esc(fullReply);
+    aiEl.innerHTML = '<span class="tag">小暖</span>' + esc(reply);
     aiEl.parentElement.parentElement.scrollTop = 1e9;
   }
-  speak(fullReply);
+  speak(reply);
 }
 
 /* =====================================================
