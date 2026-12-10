@@ -1482,8 +1482,10 @@ function itemCard(it){
  * ===================================================== */
 async function askLLM(signal){
   if(!settings.apiKey) return null;
+  const url = settings.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+  console.log('[LLM] → 请求', url, '| model:', settings.model, '| key前缀:', (settings.apiKey.slice(0,14)+'…'));
   try{
-    const res = await fetch(settings.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+    const res = await fetch(url, {
       method:'POST',
       signal,
       headers:{'Content-Type':'application/json','Authorization':'Bearer ' + settings.apiKey},
@@ -1493,11 +1495,21 @@ async function askLLM(signal){
         messages: [{role:'system', content: LLM_SYSTEM_PROMPT}, ...state.chatHist.slice(-10)],
       }),
     });
-    if(!res.ok) return {ok:false, blocked:true};   // 云端安全拦截 / 鉴权失败 / 限流
+    if(!res.ok){
+      let body = '';
+      try{ body = await res.text(); }catch(_){}
+      console.error('[LLM] ✗ HTTP', res.status, body);
+      return {ok:false, status:res.status, body:body.slice(0,200)};
+    }
     const data = await res.json();
     const c = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || null;
-    return c ? {ok:true, content:c} : {ok:false, blocked:true};
-  }catch(e){ return {ok:false}; }  // 超时/断网/跨域拦截：立刻返回，绝不卡住、绝不重试
+    if(!c){ console.error('[LLM] ✗ 响应无 choices 内容:', JSON.stringify(data).slice(0,300)); return {ok:false, status:res.status, body:'响应无内容'}; }
+    console.log('[LLM] ✓ 收到回复', c.length, '字');
+    return {ok:true, content:c};
+  }catch(e){
+    console.error('[LLM] ✗ 请求异常:', e && e.name, e && e.message);
+    return {ok:false, errName:e && e.name, errMsg:e && e.message};
+  }
 }
 
 // 聊天区红色横幅：警报已发送 + 唯一事件码
@@ -1719,15 +1731,25 @@ async function handleUserText(raw, echoArea){
   try{ llmRes = await askLLM(ctrl.signal); } catch(e){ llmFailed = true; }
   clearTimeout(llmTimer);
 
-  // 超时 / 网络错误 / 鉴权失败 → 友好兜底
+  // 超时 / 网络错误 / 鉴权失败 → 友好兜底 + 暴露真实错误原因
   if(llmFailed || !llmRes || llmRes.ok === false){
-    const fallback = '小暖这会儿有点走神，您再说一遍好吗？';
+    let reason = '小暖这会儿有点走神，您再说一遍好吗？';
+    if(llmRes){
+      if(llmRes.status === 0 || (llmRes.errName === 'TypeError' && /fetch|Failed to fetch/i.test(llmRes.errMsg||'')))
+        reason = '网络连接失败或跨域拦截，请检查网络';
+      else if(llmRes.errName === 'AbortError') reason = 'AI 响应超时（10秒），请再试一次';
+      else if(llmRes.status === 401) reason = '401 权限错误：API Key 无效，请重新配置';
+      else if(llmRes.status === 429) reason = '429 请求过于频繁，AI 正忙，请稍后再试';
+      else if(llmRes.status >= 500) reason = 'AI 服务端异常（HTTP ' + llmRes.status + '），请稍后再试';
+      else if(llmRes.status) reason = 'AI 服务异常：HTTP ' + llmRes.status + (llmRes.body ? ' ' + llmRes.body.slice(0,60) : '');
+      else if(llmRes.errMsg) reason = '请求异常：' + llmRes.errMsg;
+    }
     if(aiEl){
-      aiEl.innerHTML = '<span class="tag">小暖</span><span class="txt"></span>';
-      typewrite(aiEl.querySelector('.txt'), fallback);
-    } else { toast(fallback); }
-    state.chatHist.push({role:'assistant', content:fallback});
-    if(isHome) speak(fallback);
+      aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag" style="background:#FFF3CD;color:#B26A00">连接异常</span></span><span class="txt"></span>';
+      typewrite(aiEl.querySelector('.txt'), reason);
+    } else { toast(reason); }
+    state.chatHist.push({role:'assistant', content:reason});
+    if(isHome) speak(reason);
     return;
   }
 
