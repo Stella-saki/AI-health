@@ -968,12 +968,14 @@ const isHomeMode = () => ELDER.living !== '机构养老' && ELDER.living !== '�
  * （保存到 localStorage，跨标签页同步生效）
  * ===================================================== */
 const DEFAULT_SETTINGS = {
-  apiKey: '',
-  baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',  // 阿里云百炼（国内直连，免费额度）
-  model: 'qwen-turbo',
+  apiKey: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.apiKey) || '',
+  baseUrl: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.baseUrl) || 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  model: (window.NYB_CONFIG && NYB_CONFIG.llm && NYB_CONFIG.llm.model) || 'qwen-turbo',
   pushUrl: (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000',
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('ylh_settings_v1') || '{}'));
+// localStorage 里若留了空 key，回退到 deploy-config.js 配置的默认 key
+if(!settings.apiKey) settings.apiKey = DEFAULT_SETTINGS.apiKey;
 // 旧默认值迁移：避免继续请求海外接口导致 ERR_CONNECTION_TIMED_OUT
 if(settings.baseUrl === 'https://api.openai.com/v1') settings.baseUrl = DEFAULT_SETTINGS.baseUrl;
 if(settings.model === 'gpt-4o-mini') settings.model = DEFAULT_SETTINGS.model;

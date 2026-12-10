@@ -20,7 +20,13 @@
     push: 'https://nuanyangban-push.onrender.com',
     web: 'https://nuanyangban-web.onrender.com'
   };
+  // 通义千问大模型（老人端 AI 陪伴"小暖"）
+  var llm = {
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    model: 'qwen-turbo',
+    apiKey: 'sk-ws-H.XLEYHYI.PcKN.MEUCIQDhQaMTTLj2l5dBLAXS627tDFWboHRQMmOJwYj1rTtkFgIgMEa6GiM3wdzNMSwxOJDmiCUo-O8Wl6OEwHlpjBz9Yxo'
+  };
   window.NYB_CONFIG = (isApp || !isLocal)
-    ? { mode:'cloud', edge:cloud.edge, care:cloud.care, push:cloud.push, web:cloud.web, supabase:supabase }
-    : { mode:'local', edge:'http://' + host + ':3100', care:'http://' + host + ':3200', push:'http://' + host + ':3000', web:(host === 'localhost' ? 'http://localhost:8123' : 'http://' + host + ':8123'), supabase:supabase };
+    ? { mode:'cloud', edge:cloud.edge, care:cloud.care, push:cloud.push, web:cloud.web, supabase:supabase, llm:llm }
+    : { mode:'local', edge:'http://' + host + ':3100', care:'http://' + host + ':3200', push:'http://' + host + ':3000', web:(host === 'localhost' ? 'http://localhost:8123' : 'http://' + host + ':8123'), supabase:supabase, llm:llm };
 })();
