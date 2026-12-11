@@ -1814,6 +1814,12 @@ async function handleUserText(raw, echoArea){
     aiEl.parentElement.parentElement.scrollTop = 1e9;
   }
   speak(reply);
+  // 对话内容上云 → 机构大屏"今日动态"实时可见
+  try{
+    if(window.DB && DB.insertDailyRecord){
+      DB.insertDailyRecord({ elderId: ELDER.id, type: 'chat', title: 'AI 对话', content: raw });
+    }
+  }catch(e){ console.warn('[chat record]', e.message); }
 }
 
 /* =====================================================

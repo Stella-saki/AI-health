@@ -43,6 +43,9 @@
     if(!row) return row;
     return {
       id: row.id,
+      name: row.name,
+      age: row.age,
+      gender: row.gender,
       elderId: row.elder_id,
       elderName: row.elder_name,
       room: row.room,
@@ -61,6 +64,11 @@
       value: row.value,
       unit: row.unit,
       recordDate: row.record_date,
+      // care_tasks
+      assignee: row.assignee,
+      shift: row.shift,
+      completedAt: row.completed_at,
+      completedBy: row.completed_by,
       // elders 扩展
       inviteCode: row.invite_code,
       caregiver: row.caregiver,
@@ -370,21 +378,34 @@
   }
 
   // ======================================================
-  // Realtime：多表订阅
+  // Realtime：多表订阅 + 全局连接状态跟踪
   // ======================================================
   var _channels = {};
+  var _rtStatus = 'connecting';   // connecting | connected | error
+  var _statusCbs = [];
+  function setRtStatus(s){
+    if(_rtStatus === s) return;
+    _rtStatus = s;
+    _statusCbs.forEach(function(cb){ try{ cb(s); }catch(e){} });
+  }
 
   function subscribeTable(table, onEvent){
     /* 订阅单表 postgres_changes，自动转换 snake_case → camelCase */
-    waitReady().then(function(ready){
+    waitReady(8000).then(function(ready){
       if(!ready){
         console.log('[DB.subscribeTable] 无 Supabase，降级 storage');
+        setRtStatus('error');
         return;
       }
       try{
         var chName = 'rt-' + table;
-        if(_channels[chName]){ _channels[chName].unsubscribe(); }
-        _channels[chName] = window.SUPABASE.channel(chName, { config: { broadcast: { self: true } } })
+        if(_channels[chName]){ try{ _channels[chName].unsubscribe(); }catch(e){} }
+        _channels[chName] = window.SUPABASE.channel(chName, {
+          config: {
+            broadcast: { self: true },
+            realtime: { params: { eventsPerSecond: 2 } }  // 限流防抖
+          }
+        })
           .on('postgres_changes', { event: '*', schema: 'public', table: table }, function(payload){
             var raw = payload.new || payload.old || {};
             onEvent({
@@ -393,11 +414,23 @@
               table: table
             });
           })
-          .subscribe(function(status){
-            if(status === 'SUBSCRIBED') console.log('[DB.subscribeTable] ✓', table);
-            else console.log('[DB.subscribeTable]', table, '→', status);
+          .subscribe(function(status, err){
+            if(status === 'SUBSCRIBED'){
+              console.log('[DB.subscribeTable] ✓', table, 'Realtime 已订阅');
+              setRtStatus('connected');
+            } else if(status === 'CHANNEL_ERROR' || status === 'TIMED_OUT'){
+              console.error('[DB.subscribeTable] ✗', table, '→', status,
+                err ? ('详情: ' + (err.message || JSON.stringify(err))) : '(无附加信息)',
+                '| 排查: 1) anon key 是否有效 2) 表是否已加入 supabase_realtime 发布 3) 网络/防火墙');
+              setRtStatus('error');
+            } else if(status === 'CLOSED'){
+              console.warn('[DB.subscribeTable]', table, '→ 通道关闭（自动重连中）');
+              setRtStatus('error');
+            } else {
+              console.log('[DB.subscribeTable]', table, '→', status);
+            }
           });
-      }catch(e){ console.warn('[DB.subscribeTable]', table, e.message); }
+      }catch(e){ console.warn('[DB.subscribeTable]', table, e.message); setRtStatus('error'); }
     });
   }
 
@@ -437,7 +470,13 @@
     subscribeAlerts: subscribeAlerts,
     subscribeElders: subscribeElders,
     subscribeDailyRecords: subscribeDailyRecords,
-    subscribeCareTasks: subscribeCareTasks
+    subscribeCareTasks: subscribeCareTasks,
+    // realtime 连接状态：'connecting' | 'connected' | 'error'
+    realtimeStatus: function(){ return _rtStatus; },
+    onRealtimeStatus: function(cb){
+      _statusCbs.push(cb);
+      if(_rtStatus !== 'connecting'){ try{ cb(_rtStatus); }catch(e){} }
+    }
   };
 
   console.log('[DB V2] 统一数据层已加载（Supabase ' + (isReady() ? '就绪' : '未连接') + '，表: elders/alerts/daily_records/care_tasks）');

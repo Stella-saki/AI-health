@@ -23,8 +23,8 @@
   function loadSupabase(cb){
     if(window.supabase){ cb(); return; }
     var s = document.createElement('script');
-    // 使用 jsdelivr CDN 固定 v2.45.x，避免 API 版本漂移
-    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    // 跟随 v2 最新版：v2.45.4 不支持 sb_publishable_ 新格式 Key 的 Realtime 鉴权
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
     s.onload = cb;
     s.onerror = function(){ console.error('[SUPABASE] CDN 加载失败'); window.SUPABASE = null; window.SUPABASE_READY = false; };
     document.head.appendChild(s);
@@ -33,7 +33,8 @@
   loadSupabase(function(){
     try{
       window.SUPABASE = window.supabase.createClient(url, key, {
-        auth: { persistSession: false }  // 演示：不使用 Supabase Auth，纯 anon key + RLS 全开放
+        auth: { persistSession: false },  // 演示：不使用 Supabase Auth，纯 anon key + RLS 全开放
+        realtime: { params: { eventsPerSecond: 2 } }  // 限流防抖，弱网下防超时
       });
       window.SUPABASE_READY = true;
       console.log('[SUPABASE] 客户端已就绪 →', url.replace(/^https?:\/\//, ''));

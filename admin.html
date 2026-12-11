@@ -31,6 +31,20 @@
   .cloud-chip .dot{width:8px;height:8px;border-radius:50%;background:#8C8C8C}
   .cloud-chip.on .dot{background:#52C41A;box-shadow:0 0 6px #52C41A}
   .cloud-chip.on{color:#B7EB8F}
+  .cloud-chip.err{color:#FFA39E;background:rgba(255,77,79,.15)}
+  .cloud-chip.err .dot{background:#FF4D4F;box-shadow:0 0 6px #FF4D4F;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.3}}
+  .live-item{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:#C9D4E3;animation:liveIn .3s ease}
+  .live-item .lv-ico{width:30px;height:30px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--blue-soft);color:var(--blue);font-size:15px}
+  .live-item b{color:#E6F4FF;font-weight:600}
+  .live-item small{color:#8CA3C0;margin-left:auto;flex-shrink:0}
+  @keyframes liveIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .task-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:#C9D4E3}
+  .task-row .t-st{flex-shrink:0;font-size:11px;padding:2px 8px;border-radius:10px}
+  .task-row .t-st.pending{background:#FFF3CD;color:#B26A00}
+  .task-row .t-st.done{background:#E8F5E9;color:#2E7D32}
+  .task-row.done .t-title{text-decoration:line-through;opacity:.55}
+  .task-row .t-meta{color:#8CA3C0;font-size:12px;margin-top:3px}
   .tb-btn{height:34px;padding:0 14px;border-radius:7px;border:1px solid rgba(255,255,255,.3);
     background:transparent;color:#E6F4FF;font-size:12px;display:flex;align-items:center;gap:6px}
   .tb-btn:hover{background:rgba(255,255,255,.12)}
@@ -531,9 +545,9 @@
   .mg-btn:active{transform:scale(.97);filter:brightness(.96)}
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
-<script src="deploy-config.js"></script>
-<script src="supabase-init.js"></script>
-<script src="db.js"></script>
+<script src="deploy-config.js?v=20261211"></script>
+<script src="supabase-init.js?v=20261211"></script>
+<script src="db.js?v=20261211"></script>
 </head>
 <body>
 
@@ -671,6 +685,18 @@
         <div class="stat"><div class="ico" style="background:var(--danger-soft);color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 8-4-16-3 8H2"/></svg></div><div><div class="num" id="stAlert">0</div><div class="k">健康预警中</div></div></div>
         <div class="stat"><div class="ico" style="background:var(--warn-soft);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><div class="num" id="stUnacked">0</div><div class="k">未处理报警</div></div></div>
         <div class="stat"><div class="ico" style="background:var(--ok-soft);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.6 8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></div><div><div class="num" id="stBound">0</div><div class="k">已绑定家属</div></div></div>
+      </div>
+
+      <!-- 云端实时联动：今日动态 + 派发任务 -->
+      <div class="dash-grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
+        <div class="panel">
+          <div class="panel-head"><span>今日动态 <span style="color:#4C7DFF">· 云端实时</span></span><span class="panel-tag" id="liveCount">0 条</span></div>
+          <div id="liveFeed" style="max-height:230px;overflow:auto"><div style="padding:14px;color:#8CA3C0;font-size:13px">等待老人端上报对话 / 饮食 / 健康记录…</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>派发任务 <span style="color:#4C7DFF">· 员工端实时接收</span></span><span class="panel-tag" id="taskCount">0 项</span></div>
+          <div id="cloudTasks" style="max-height:230px;overflow:auto"></div>
+        </div>
       </div>
 
       <!-- 运营看板：心率趋势 / 护理排班 / 库存预警 -->
@@ -872,6 +898,7 @@
         <div><span class="k">平均</span><b id="detailAvg">—</b><small>bpm</small></div>
       </div>
       <div class="acts">
+        <button class="btn" id="dispatchBtn" style="background:var(--blue);color:#fff;border:none">📋 派发处理任务</button>
         <button class="btn" id="detailClose">关闭</button>
       </div>
     </div>
@@ -1078,7 +1105,7 @@
   }
   function renderStats(){
     $('stElders').textContent  = state.elders.length;
-    $('stAlert').textContent   = state.elders.filter(e => e.alert).length;
+    $('stAlert').textContent   = state.elders.filter(e => e.alert).length + (state.extraAlerts || 0);
     $('stBound').textContent   = state.bindings.filter(b => b.status === '已授权').length;
     renderAlarmBadge();
   }
@@ -1088,6 +1115,7 @@
   function openDetail(id){
     const e = state.elders.find(x => x.id == id);
     if(!e) return;
+    state.detailId = id;
     $('detailName').textContent = e.name + ' · 健康详情';
     $('detailMeta').textContent = (e.living==='居家养老' ? (e.community||'居家') : e.room + ' 室') + ' · ' + e.age + ' 岁 · 近 7 天心率趋势';
     $('detailModal').classList.add('show');
@@ -1885,36 +1913,49 @@
   });
   $('genBriefBtn').addEventListener('click', generateBrief);
 
-  /* ===== Socket.IO：跨设备接收报警 + 下发关怀 ===== */
-  let socket = null, cloudConnected = false;
+  /* ===== 云端推送状态：Socket.IO(网关) + Supabase Realtime 双通道 ===== */
+  let socket = null, cloudConnected = false, rtConnected = false, watchdogDone = false;
   const settings = load('ylh_settings_v1', {});
+  let pushUrl = (settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000').replace(/\/+$/, '');
   function updateCloud(){
-    $('cloudChip').classList.toggle('on', cloudConnected);
-    $('cloudText').textContent = cloudConnected
-      ? '云端推送：已连接（房间 ' + ROOM_ID + '）'
-      : '云端推送：未连接 · 本地模式';
+    const ok = cloudConnected || rtConnected;
+    $('cloudChip').classList.toggle('on', ok);
+    $('cloudChip').classList.toggle('err', !ok && watchdogDone);
+    $('cloudText').textContent = ok
+      ? (rtConnected && cloudConnected ? '云端推送：已连接（Realtime + 房间 ' + ROOM_ID + '）'
+        : rtConnected ? '云端推送：已连接'
+        : '云端推送：已连接（房间 ' + ROOM_ID + '）')
+      : (watchdogDone ? '云端推送：断线重连中' : '云端推送：连接中…');
   }
+  setTimeout(function(){
+    watchdogDone = true;
+    if(!(cloudConnected || rtConnected)){
+      console.error('[云端推送] ⚠ 5 秒内双通道均未连上 | Socket.IO →', pushUrl,
+        '| Supabase Realtime →', (window.DB ? DB.realtimeStatus() : '未初始化'));
+    }
+    updateCloud();
+  }, 5000);
   function initAdminCloud(retry){
     if(typeof io === 'undefined'){
       if(retry !== true){
         const s = document.createElement('script');
-        s.src = (settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000').replace(/\/+$/, '') + '/socket.io/socket.io.min.js';
+        s.src = pushUrl + '/socket.io/socket.io.min.js';
         s.onload = () => initAdminCloud(true);
-        s.onerror = () => updateCloud();
+        s.onerror = () => { console.warn('[Socket.IO] 脚本加载失败 →', pushUrl); updateCloud(); };
         document.head.appendChild(s);
         return;
       }
       updateCloud(); return;
     }
     try{
-      socket = io(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000', {
+      socket = io(pushUrl, {
         transports: ['websocket', 'polling'], reconnectionAttempts: 12, timeout: 8000,
         reconnectionDelay: 3000, reconnectionDelayMax: 10000,
       });
-    }catch(e){ updateCloud(); return; }
+    }catch(e){ console.warn('[Socket.IO] 创建失败', e.message); updateCloud(); return; }
     socket.on('connect', () => { cloudConnected = true; socket.emit('join', ROOM_ID); updateCloud(); });
     socket.on('disconnect', () => { cloudConnected = false; updateCloud(); });
-    socket.on('connect_error', () => { if(cloudConnected){ cloudConnected = false; updateCloud(); } });
+    socket.on('connect_error', (e) => { cloudConnected = false; console.warn('[Socket.IO] connect_error →', pushUrl, e && e.message); updateCloud(); });
     socket.on('emergency', ev => onEmergency(ev, true));
     socket.on('order', () => { renderOrders(); });
     socket.on('report', () => { renderBriefHistory(); });
@@ -1928,6 +1969,7 @@
     $('pushModal').classList.remove('show');
     toast('推送设置已保存，正在重连…');
     if(socket){ try{ socket.disconnect(); }catch(e){} socket = null; cloudConnected = false; }
+    pushUrl = (settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000').replace(/\/+$/, '');
     initAdminCloud();
   });
 
@@ -1954,6 +1996,9 @@
 
   /* ===== Supabase Realtime：云端告警实时推送 ===== */
   if(window.DB){
+    if(DB.onRealtimeStatus){
+      DB.onRealtimeStatus(function(s){ rtConnected = (s === 'connected'); updateCloud(); });
+    }
     DB.subscribeAlerts(function(payload){
       if(payload.event === 'INSERT' && payload.data){
         // 把 Supabase 行数据转换为 onEmergency 期望的 ev 格式
@@ -1966,6 +2011,91 @@
       }
     });
   }
+
+  /* ===== 云端实时联动一：老人对话/健康记录 → 今日动态 ===== */
+  let liveCount = 0;
+  function pushLiveCard(rec){
+    try{
+      const feed = $('liveFeed');
+      if(!feed) return;
+      if(feed.querySelector('div[style]') && liveCount === 0) feed.innerHTML = '';
+      const el = state.elders.find(x => x.id === rec.elderId) || {};
+      const name = rec.elderName || el.name || '老人';
+      const icoMap = { meal:'🍚', health:'💊', chat:'💬', checkin:'📝', sleep:'🌙' };
+      const typeMap = { meal:'饮食记录', health:'健康记录', chat:'AI 对话', checkin:'日常记录', sleep:'睡眠记录' };
+      const item = document.createElement('div');
+      item.className = 'live-item';
+      item.innerHTML = '<div class="lv-ico">' + (icoMap[rec.type] || '📡') + '</div>'
+        + '<div style="min-width:0"><b>' + esc(name) + '</b> · ' + esc(rec.title || typeMap[rec.type] || '云端记录')
+        + '<div style="opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc((rec.content || '').slice(0, 60)) + '</div></div>'
+        + '<small>' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}) + '</small>';
+      feed.prepend(item);
+      while(feed.children.length > 20) feed.lastChild.remove();
+      liveCount++;
+      const lc = $('liveCount'); if(lc) lc.textContent = liveCount + ' 条';
+      state.extraAlerts = (state.extraAlerts || 0) + 1;
+      renderStats();
+      toast('📡 云端动态：' + name + ' ' + (rec.title || typeMap[rec.type] || '新记录'));
+    }catch(err){ console.warn('[liveFeed]', err.message); }
+  }
+  if(window.DB && DB.subscribeDailyRecords){
+    DB.subscribeDailyRecords(function(payload){
+      if(payload.event === 'INSERT' && payload.data) pushLiveCard(payload.data);
+    });
+  }
+
+  /* ===== 云端实时联动二：派发任务 → 员工端实时接收 / 完成打卡划掉 ===== */
+  let cloudTaskList = [];
+  function renderCloudTasks(){
+    const box = $('cloudTasks'); if(!box) return;
+    if(!cloudTaskList.length){
+      box.innerHTML = '<div style="padding:16px;color:#8CA3C0;font-size:13px">暂无派发任务 · 在老人健康详情里点击「派发处理任务」</div>';
+      const tc = $('taskCount'); if(tc) tc.textContent = '0 项';
+      return;
+    }
+    box.innerHTML = cloudTaskList.map(t =>
+      '<div class="task-row ' + (t.status === 'done' ? 'done' : '') + '">'
+      + '<span class="t-st ' + (t.status === 'done' ? 'done' : 'pending') + '">' + (t.status === 'done' ? '✓ 已完成' : '待处理') + '</span>'
+      + '<div style="min-width:0"><span class="t-title">' + esc(t.title) + '</span>'
+      + '<div class="t-meta">' + esc(t.elderName || '') + (t.completedBy ? ' · 由 ' + esc(t.completedBy) + ' 完成打卡' : '') + '</div></div>'
+      + '</div>').join('');
+    const tc2 = $('taskCount'); if(tc2) tc2.textContent = cloudTaskList.length + ' 项';
+  }
+  async function loadCloudTasks(){
+    try{ cloudTaskList = (window.DB && DB.listCareTasks) ? await DB.listCareTasks({}) : []; }
+    catch(e){ cloudTaskList = []; }
+    renderCloudTasks();
+  }
+  if(window.DB && DB.subscribeCareTasks){
+    DB.subscribeCareTasks(function(payload){
+      if(!payload.data) return;
+      if(payload.event === 'INSERT'){
+        cloudTaskList.unshift(payload.data);
+        renderCloudTasks();
+        toast('📋 新任务已派发：' + (payload.data.title || ''));
+      } else if(payload.event === 'UPDATE'){
+        const idx = cloudTaskList.findIndex(t => t.id === payload.data.id);
+        if(idx >= 0) cloudTaskList[idx] = Object.assign(cloudTaskList[idx], payload.data);
+        else cloudTaskList.unshift(payload.data);
+        renderCloudTasks();
+        if(payload.data.status === 'done') toast('✅ 任务完成：' + (payload.data.title || '') + '（' + (payload.data.completedBy || '护工') + ' 已打卡，已划掉）');
+      }
+    });
+  }
+  $('dispatchBtn').addEventListener('click', () => {
+    const e = state.elders.find(x => x.id === state.detailId);
+    if(!e){ toast('请先选择老人'); return; }
+    const title = prompt('派发任务内容（如：上门查看血压 / 陪同复查）：',
+      '上门查看 ' + (e.name || '').replace(/（.*?）/g, '') + ' 的身体状况');
+    if(!title) return;
+    DB.insertCareTask({
+      elderId: e.id, type: 'custom', title: title,
+      content: (e.living === '居家养老' ? (e.community || '居家') : (e.room || '') + ' 室') + ' · ' + (e.careLevel || '二级护理'),
+      assignee: '护工', status: 'pending'
+    });
+    toast('✅ 任务已上云，员工端实时接收');
+  });
+  loadCloudTasks();
 
   /* ===== 体征模拟刷新 ===== */
   setInterval(() => {
