@@ -1,14 +1,16 @@
-/* 暖阳伴 · 多版本 APK 构建脚本
- * 用法：node scripts/build-app.js user    → 暖阳伴·用户版
- *       node scripts/build-app.js staff   → 暖阳伴·员工版
+/* 暖阳 · 多版本 APK 构建脚本
+ * 用法：node scripts/build-app.js user       → 暖阳伴（老人 + 子女）
+ *       node scripts/build-app.js volunteer  → 暖阳志愿者（staff.html）
+ * 说明：暖阳社区仅电脑端使用，不打包 App
  */
 const fs = require('fs');
 const p = require('path');
 const { execSync } = require('child_process');
 
-const type = process.argv[2];
-if(!['user','staff'].includes(type)){
-  console.error('用法: node scripts/build-app.js <user|staff>');
+let type = process.argv[2];
+if(type === 'staff') type = 'volunteer';
+if(!['user','volunteer'].includes(type)){
+  console.error('用法: node scripts/build-app.js <user|volunteer>');
   process.exit(1);
 }
 
@@ -24,33 +26,41 @@ fs.mkdirSync(dist, {recursive:true});
 const common = ['deploy-config.js','db.js','supabase-init.js','safetyRules.js','echarts.min.js'];
 common.forEach(f => fs.copyFileSync(f, p.join(dist, f)));
 
-// 版本专属页面
+// 版本专属页面：暖阳伴 = 老人端 + 子女端；暖阳志愿者 = 任务台
 const pages = {
-  user:  ['index.html','elder.html','family.html'],
-  staff: ['index.html','pda.html','care-pda.html']
+  user:      ['index.html','elder.html','family.html'],
+  volunteer: ['index.html','staff.html']
 };
 pages[type].forEach(f => fs.copyFileSync(f, p.join(dist, f)));
 
 // 注入 APP_TYPE（index.html 据此分流入口）
-fs.writeFileSync(p.join(dist, 'app-type.js'), `window.APP_TYPE='${type}';\n`);
+const appType = type === 'user' ? 'companion' : 'volunteer';
+fs.writeFileSync(p.join(dist, 'app-type.js'), `window.APP_TYPE='${appType}';\n`);
 
 // 切换 Capacitor 配置（appId / appName）
 console.log('[2/5] 切换 Capacitor 配置…');
+const appMeta = type === 'user'
+  ? { appId:'com.nuanyangban.user', appName:'暖阳伴' }
+  : { appId:'com.nuanyangban.staff', appName:'暖阳志愿者' };
 const cfgPath = 'capacitor.config.json';
 const origCfg = fs.readFileSync(cfgPath, 'utf8');
 const cfg = JSON.parse(origCfg);
-if(type === 'user'){
-  cfg.appId = 'com.nuanyangban.user';
-  cfg.appName = '暖阳伴·用户版';
-} else {
-  cfg.appId = 'com.nuanyangban.staff';
-  cfg.appName = '暖阳伴·员工版';
-}
+cfg.appId = appMeta.appId;
+cfg.appName = appMeta.appName;
 fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n');
+
+// Android 工程的 applicationId 决定「是不是同一个 App」，两个版本必须是不同 ID 才能同时安装
+const gradlePath = p.join(ROOT, 'android', 'app', 'build.gradle');
+const stringsPath = p.join(ROOT, 'android', 'app', 'src', 'main', 'res', 'values', 'strings.xml');
+const origGradle = fs.readFileSync(gradlePath, 'utf8');
+const origStrings = fs.readFileSync(stringsPath, 'utf8');
 
 try {
   console.log('[3/5] Capacitor Sync…');
   execSync('npx cap sync android', {stdio:'inherit', env: process.env});
+
+  fs.writeFileSync(gradlePath, origGradle.replace(/applicationId "[^"]*"/, `applicationId "${appMeta.appId}"`));
+  fs.writeFileSync(stringsPath, origStrings.replace(/<string name="app_name">[^<]*<\/string>/, `<string name="app_name">${appMeta.appName}</string>`));
 
   console.log('[4/5] Gradle 打包…');
   execSync('.\\gradlew.bat assembleDebug --console=plain', {
@@ -68,7 +78,9 @@ try {
   const stat = fs.statSync(apkDst);
   console.log(`\n✓ ${type} 版打包成功: ${apkDst} (${(stat.size/1024/1024).toFixed(1)}MB)`);
 } finally {
-  // 恢复原始 Capacitor 配置
+  // 恢复原始配置与 Android 工程文件
   fs.writeFileSync(cfgPath, origCfg);
-  console.log('已恢复原始 capacitor.config.json');
+  fs.writeFileSync(gradlePath, origGradle);
+  fs.writeFileSync(stringsPath, origStrings);
+  console.log('已恢复 capacitor.config.json / build.gradle / strings.xml');
 }

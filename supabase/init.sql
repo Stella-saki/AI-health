@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS elders (
   allergy text,
   care_level text,
   community text,
+  address text,
   family text,
   phone text,
   living text,

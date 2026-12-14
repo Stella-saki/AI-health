@@ -69,6 +69,40 @@
       shift: row.shift,
       completedAt: row.completed_at,
       completedBy: row.completed_by,
+      volunteerId: row.volunteer_id,
+      volunteerName: row.volunteer_name,
+      address: row.address,
+      contact: row.contact,
+      note: row.note,
+      serviceType: row.service_type,
+      acceptedAt: row.accepted_at,
+      recordContent: row.record_content,
+      recordPhotos: row.record_photos,
+      durationMin: row.duration_min,
+      exception: row.exception,
+      // volunteers
+      skills: row.skills,
+      rating: row.rating,
+      totalOrders: row.total_orders,
+      joinedAt: row.joined_at,
+      // work_orders
+      taskId: row.task_id,
+      unitPrice: row.unit_price,
+      subsidy: row.subsidy,
+      amount: row.amount,
+      period: row.period,
+      // medications
+      dosage: row.dosage,
+      freq: row.freq,
+      times: row.times,
+      stock: row.stock,
+      active: row.active,
+      // emergency_events
+      alertId: row.alert_id,
+      triggerText: row.trigger_text,
+      called120: row.called_120,
+      ambulanceNo: row.ambulance_no,
+      videoRoom: row.video_room,
       // elders 扩展
       inviteCode: row.invite_code,
       caregiver: row.caregiver,
@@ -164,6 +198,7 @@
       allergy: data.allergy || '',
       care_level: data.careLevel || '二级护理',
       community: data.community || '',
+      address: data.address || null,
       family: data.family || '',
       phone: data.phone || null,
       living: data.living || '机构养老',
@@ -183,10 +218,14 @@
     safeSetLS(LS_KEY_ELDERS, ls);
     // 云端
     if(isReady()){
-      window.SUPABASE.from('elders').insert(row).then(function(r){
+      return window.SUPABASE.from('elders').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertElder]', r.error.message);
         else console.log('[DB.insertElder] ✓', row.name, '授权码:', inviteCode);
-      }).catch(function(e){ console.warn('[DB.insertElder]', e.message); });
+        return Object.assign({ inviteCode: inviteCode }, data, { id: id });
+      }).catch(function(e){
+        console.warn('[DB.insertElder]', e.message);
+        return Object.assign({ inviteCode: inviteCode }, data, { id: id });
+      });
     }
     return Promise.resolve(Object.assign({ inviteCode: inviteCode }, data, { id: id }));
   }
@@ -202,14 +241,14 @@
       Object.keys(patch).forEach(function(k){
         // camelCase → snake_case（只映射已知字段）
         var map = { ability:'ability', history:'history', allergy:'allergy', careLevel:'care_level',
-                    community:'community', family:'family', phone:'phone', living:'living',
+                    community:'community', address:'address', family:'family', phone:'phone', living:'living',
                     responder:'responder', caregiver:'caregiver', hr:'hr', bp:'bp', status:'status',
                     mood:'mood', alert:'alert', careSent:'care_sent', room:'room', age:'age',
                     name:'name', inviteCode:'invite_code', exitDate:'exit_date' };
         row[map[k] || k] = patch[k];
       });
       row.updated_at = new Date().toISOString();
-      window.SUPABASE.from('elders').update(row).eq('id', id).then(function(r){
+      return window.SUPABASE.from('elders').update(row).eq('id', id).then(function(r){
         if(r.error) console.warn('[DB.updateElder]', r.error.message);
       });
     }
@@ -222,7 +261,7 @@
     safeSetLS(LS_KEY_ELDERS, ls);
     // 云端
     if(isReady()){
-      window.SUPABASE.from('elders').delete().eq('id', id).then(function(r){
+      return window.SUPABASE.from('elders').delete().eq('id', id).then(function(r){
         if(r.error) console.warn('[DB.deleteElder]', r.error.message);
         else console.log('[DB.deleteElder] ✓ 已办理出院', id);
       });
@@ -339,12 +378,19 @@
   function insertCareTask(data){
     var row = {
       elder_id: data.elderId || null,
+      elder_name: data.elderName || null,
       type: data.type || 'custom',
       title: data.title || '',
       content: data.content || null,
       status: data.status || 'pending',
       assignee: data.assignee || null,
-      shift: data.shift || null
+      shift: data.shift || null,
+      volunteer_id: data.volunteerId || null,
+      volunteer_name: data.volunteerName || null,
+      address: data.address || null,
+      contact: data.contact || null,
+      note: data.note || null,
+      service_type: data.serviceType || null
     };
     if(isReady()){
       window.SUPABASE.from('care_tasks').insert(row).then(function(r){
@@ -365,16 +411,272 @@
 
   function listCareTasks(filter){
     var f = filter || {};
-    if(!isReady()) return Promise.resolve([]);
-    var q = window.SUPABASE.from('care_tasks').select('*').order('created_at', { ascending: false });
-    if(f.elderId) q = q.eq('elder_id', f.elderId);
+    function run(){
+      var q = window.SUPABASE.from('care_tasks').select('*').order('created_at', { ascending: false });
+      if(f.elderId) q = q.eq('elder_id', f.elderId);
+      if(f.status) q = q.eq('status', f.status);
+      if(f.shift) q = q.eq('shift', f.shift);
+      if(f.type) q = q.eq('type', f.type);
+      return q.then(function(r){
+        if(r.error) throw r.error;
+        return camelRows(r.data);
+      }).catch(function(){ return []; });
+    }
+    // 页面初始化可能早于 Supabase 就绪：等一小段再查，避免误判为「无任务」
+    if(!isReady()) return waitReady(3500).then(function(ok){ return ok ? run() : []; });
+    return run();
+  }
+
+  // 通用更新（服务记录 / 接单 / 异常上报等）
+  function updateCareTask(id, patch){
+    if(!isReady()) return Promise.resolve();
+    var row = {};
+    if(patch.status !== undefined)        row.status = patch.status;
+    if(patch.volunteerId !== undefined)   row.volunteer_id = patch.volunteerId;
+    if(patch.volunteerName !== undefined) row.volunteer_name = patch.volunteerName;
+    if(patch.acceptedAt !== undefined)    row.accepted_at = patch.acceptedAt;
+    if(patch.recordContent !== undefined) row.record_content = patch.recordContent;
+    if(patch.recordPhotos !== undefined)  row.record_photos = patch.recordPhotos;
+    if(patch.durationMin !== undefined)   row.duration_min = patch.durationMin;
+    if(patch.exception !== undefined)     row.exception = patch.exception;
+    if(patch.completedBy !== undefined)   row.completed_by = patch.completedBy;
+    if(patch.status === 'done'){ row.completed_at = new Date().toISOString(); }
+    return window.SUPABASE.from('care_tasks').update(row).eq('id', id).then(function(r){
+      if(r.error) console.warn('[DB.updateCareTask]', r.error.message);
+    });
+  }
+
+  // ======================================================
+  // volunteers 志愿者档案 CRUD
+  // ======================================================
+  function listVolunteers(filter){
+    var f = filter || {};
+    if(!isReady()) return Promise.resolve(safeLS('ylh_volunteers_v1', []));
+    var q = window.SUPABASE.from('volunteers').select('*').order('joined_at', { ascending: true });
     if(f.status) q = q.eq('status', f.status);
-    if(f.shift) q = q.eq('shift', f.shift);
-    if(f.type) q = q.eq('type', f.type);
+    return q.then(function(r){
+      if(r.error) throw r.error;
+      var rows = camelRows(r.data);
+      safeSetLS('ylh_volunteers_v1', rows);
+      return rows;
+    }).catch(function(){ return safeLS('ylh_volunteers_v1', []); });
+  }
+
+  function insertVolunteer(data){
+    var row = {
+      id: data.id || ('v' + Date.now()),
+      name: data.name || '',
+      phone: data.phone || null,
+      skills: data.skills || null,
+      community: data.community || null,
+      status: data.status || 'active',
+      rating: data.rating || 5.0,
+      total_orders: data.totalOrders || 0
+    };
+    if(isReady()){
+      window.SUPABASE.from('volunteers').insert(row).then(function(r){
+        if(r.error) console.warn('[DB.insertVolunteer]', r.error.message);
+      });
+    }
+    return Promise.resolve(row.id);
+  }
+
+  function updateVolunteer(id, patch){
+    if(!isReady()) return Promise.resolve();
+    var row = {};
+    if(patch.name !== undefined)   row.name = patch.name;
+    if(patch.phone !== undefined)  row.phone = patch.phone;
+    if(patch.skills !== undefined) row.skills = patch.skills;
+    if(patch.status !== undefined) row.status = patch.status;
+    if(patch.rating !== undefined) row.rating = patch.rating;
+    if(patch.totalOrders !== undefined) row.total_orders = patch.totalOrders;
+    return window.SUPABASE.from('volunteers').update(row).eq('id', id).then(function(r){
+      if(r.error) console.warn('[DB.updateVolunteer]', r.error.message);
+    });
+  }
+
+  // ======================================================
+  // work_orders 收益工单
+  // ======================================================
+  function insertWorkOrder(data){
+    var row = {
+      id: data.id || ('WO' + Date.now()),
+      volunteer_id: data.volunteerId || null,
+      volunteer_name: data.volunteerName || null,
+      task_id: data.taskId || null,
+      elder_name: data.elderName || null,
+      service_type: data.serviceType || null,
+      duration_min: data.durationMin || 0,
+      unit_price: data.unitPrice == null ? 30 : data.unitPrice,
+      subsidy: data.subsidy == null ? 10 : data.subsidy,
+      amount: data.amount || 0,
+      status: data.status || 'unsettled',
+      period: data.period || (new Date().toISOString().slice(0, 7))
+    };
+    if(isReady()){
+      window.SUPABASE.from('work_orders').insert(row).then(function(r){
+        if(r.error) console.warn('[DB.insertWorkOrder]', r.error.message);
+      });
+    }
+    return Promise.resolve(row.id);
+  }
+
+  function listWorkOrders(filter){
+    var f = filter || {};
+    if(!isReady()) return Promise.resolve([]);
+    var q = window.SUPABASE.from('work_orders').select('*').order('created_at', { ascending: false });
+    if(f.volunteerId) q = q.eq('volunteer_id', f.volunteerId);
+    if(f.period) q = q.eq('period', f.period);
+    if(f.status) q = q.eq('status', f.status);
     return q.then(function(r){
       if(r.error) throw r.error;
       return camelRows(r.data);
     }).catch(function(){ return []; });
+  }
+
+  function updateWorkOrderStatus(id, status){
+    if(!isReady()) return Promise.resolve();
+    return window.SUPABASE.from('work_orders').update({ status: status }).eq('id', id).then(function(r){
+      if(r.error) console.warn('[DB.updateWorkOrderStatus]', r.error.message);
+    });
+  }
+
+  // ======================================================
+  // medications 药品管理
+  // ======================================================
+  function listMedications(filter){
+    var f = filter || {};
+    if(!isReady()) return Promise.resolve(safeLS('ylh_meds_v1', []));
+    var q = window.SUPABASE.from('medications').select('*').order('created_at', { ascending: true });
+    if(f.elderId) q = q.eq('elder_id', f.elderId);
+    if(f.active === true) q = q.eq('active', true);
+    return q.then(function(r){
+      if(r.error) throw r.error;
+      var rows = camelRows(r.data);
+      safeSetLS('ylh_meds_v1', rows);
+      return rows;
+    }).catch(function(){ return safeLS('ylh_meds_v1', []); });
+  }
+
+  function insertMedication(data){
+    var row = {
+      id: data.id || ('m' + Date.now()),
+      elder_id: data.elderId || null,
+      elder_name: data.elderName || null,
+      name: data.name || '',
+      dosage: data.dosage || null,
+      freq: data.freq || null,
+      times: data.times || null,
+      stock: data.stock == null ? 0 : Number(data.stock),
+      unit: data.unit || '片',
+      note: data.note || null,
+      active: data.active !== false
+    };
+    if(isReady()){
+      window.SUPABASE.from('medications').insert(row).then(function(r){
+        if(r.error) console.warn('[DB.insertMedication]', r.error.message);
+      });
+    }
+    return Promise.resolve(row.id);
+  }
+
+  function updateMedication(id, patch){
+    if(!isReady()) return Promise.resolve();
+    var row = {};
+    if(patch.stock !== undefined) row.stock = patch.stock;
+    if(patch.active !== undefined) row.active = patch.active;
+    if(patch.dosage !== undefined) row.dosage = patch.dosage;
+    if(patch.times !== undefined) row.times = patch.times;
+    if(patch.note !== undefined) row.note = patch.note;
+    return window.SUPABASE.from('medications').update(row).eq('id', id).then(function(r){
+      if(r.error) console.warn('[DB.updateMedication]', r.error.message);
+    });
+  }
+
+  // ======================================================
+  // emergency_events 应急处置全链路
+  // ======================================================
+  var LS_KEY_EMG_EVENTS = 'ylh_emg_events_v1';
+
+  function listEmergencyEvents(filter){
+    var f = filter || {};
+    if(!isReady()){
+      var all = safeLS(LS_KEY_EMG_EVENTS, []);
+      if(f.elderId) all = all.filter(function(x){ return x.elderId === f.elderId; });
+      if(f.volunteerId) all = all.filter(function(x){ return x.volunteerId === f.volunteerId; });
+      if(f.status) all = all.filter(function(x){ return x.status === f.status; });
+      return Promise.resolve(all);
+    }
+    var q = window.SUPABASE.from('emergency_events').select('*').order('created_at', { ascending: false });
+    if(f.elderId) q = q.eq('elder_id', f.elderId);
+    if(f.volunteerId) q = q.eq('volunteer_id', f.volunteerId);
+    if(f.status) q = q.eq('status', f.status);
+    if(f.limit) q = q.limit(f.limit);
+    return q.then(function(r){
+      if(r.error) throw r.error;
+      var rows = camelRows(r.data);
+      safeSetLS(LS_KEY_EMG_EVENTS, rows, 50);
+      return rows;
+    }).catch(function(){ return safeLS(LS_KEY_EMG_EVENTS, []); });
+  }
+
+  function insertEmergencyEvent(data){
+    var now = new Date().toISOString();
+    var row = {
+      id: data.id || ('ee' + Date.now() + Math.random().toString(36).slice(2,6)),
+      alert_id: data.alertId || null,
+      elder_id: data.elderId || null,
+      elder_name: data.elderName || null,
+      type: data.type || 'sos',
+      trigger_text: data.triggerText || null,
+      address: data.address || null,
+      contact: data.contact || null,
+      status: data.status || 'reported',
+      called_120: !!data.called120,
+      ambulance_no: data.ambulanceNo || null,
+      volunteer_id: data.volunteerId || null,
+      volunteer_name: data.volunteerName || null,
+      video_room: data.videoRoom || null,
+      timeline: data.timeline || [{ ts: Date.now(), text: '报警已接入，等待处置', by: '社区端' }],
+      created_at: now,
+      updated_at: now
+    };
+    // 本地缓存
+    var ls = safeLS(LS_KEY_EMG_EVENTS, []);
+    ls.unshift(camelRow(row));
+    safeSetLS(LS_KEY_EMG_EVENTS, ls, 50);
+    if(isReady()){
+      window.SUPABASE.from('emergency_events').insert(row).then(function(r){
+        if(r.error) console.warn('[DB.insertEmergencyEvent]', r.error.message);
+        else console.log('[DB.insertEmergencyEvent] ✓', row.id, row.type);
+      });
+    }
+    return Promise.resolve(camelRow(row));
+  }
+
+  function updateEmergencyEvent(id, patch){
+    var row = { updated_at: new Date().toISOString() };
+    if(patch.status !== undefined)        row.status = patch.status;
+    if(patch.called120 !== undefined)     row.called_120 = !!patch.called120;
+    if(patch.ambulanceNo !== undefined)   row.ambulance_no = patch.ambulanceNo;
+    if(patch.volunteerId !== undefined)   row.volunteer_id = patch.volunteerId;
+    if(patch.volunteerName !== undefined) row.volunteer_name = patch.volunteerName;
+    if(patch.videoRoom !== undefined)     row.video_room = patch.videoRoom;
+    if(patch.timeline !== undefined)      row.timeline = patch.timeline;
+    if(patch.address !== undefined)       row.address = patch.address;
+    // 本地
+    var ls = safeLS(LS_KEY_EMG_EVENTS, []);
+    var idx = ls.findIndex(function(x){ return x.id === id; });
+    if(idx >= 0){
+      ls[idx] = Object.assign({}, ls[idx], camelRow(row));
+      safeSetLS(LS_KEY_EMG_EVENTS, ls, 50);
+    }
+    if(isReady()){
+      return window.SUPABASE.from('emergency_events').update(row).eq('id', id).then(function(r){
+        if(r.error) console.warn('[DB.updateEmergencyEvent]', r.error.message);
+      });
+    }
+    return Promise.resolve();
   }
 
   // ======================================================
@@ -438,6 +740,10 @@
   function subscribeElders(cb){ subscribeTable('elders', cb); }
   function subscribeDailyRecords(cb){ subscribeTable('daily_records', cb); }
   function subscribeCareTasks(cb){ subscribeTable('care_tasks', cb); }
+  function subscribeVolunteers(cb){ subscribeTable('volunteers', cb); }
+  function subscribeWorkOrders(cb){ subscribeTable('work_orders', cb); }
+  function subscribeMedications(cb){ subscribeTable('medications', cb); }
+  function subscribeEmergencyEvents(cb){ subscribeTable('emergency_events', cb); }
 
   // ======================================================
   // 导出全局 API
@@ -464,13 +770,34 @@
     // care_tasks
     insertCareTask: insertCareTask,
     updateCareTaskStatus: updateCareTaskStatus,
+    updateCareTask: updateCareTask,
     listCareTasks: listCareTasks,
+    // volunteers
+    listVolunteers: listVolunteers,
+    insertVolunteer: insertVolunteer,
+    updateVolunteer: updateVolunteer,
+    // work_orders
+    insertWorkOrder: insertWorkOrder,
+    listWorkOrders: listWorkOrders,
+    updateWorkOrderStatus: updateWorkOrderStatus,
+    // medications
+    listMedications: listMedications,
+    insertMedication: insertMedication,
+    updateMedication: updateMedication,
+    // emergency_events
+    listEmergencyEvents: listEmergencyEvents,
+    insertEmergencyEvent: insertEmergencyEvent,
+    updateEmergencyEvent: updateEmergencyEvent,
     // realtime
     subscribeTable: subscribeTable,
     subscribeAlerts: subscribeAlerts,
     subscribeElders: subscribeElders,
     subscribeDailyRecords: subscribeDailyRecords,
     subscribeCareTasks: subscribeCareTasks,
+    subscribeVolunteers: subscribeVolunteers,
+    subscribeWorkOrders: subscribeWorkOrders,
+    subscribeMedications: subscribeMedications,
+    subscribeEmergencyEvents: subscribeEmergencyEvents,
     // realtime 连接状态：'connecting' | 'connected' | 'error'
     realtimeStatus: function(){ return _rtStatus; },
     onRealtimeStatus: function(cb){
@@ -479,5 +806,5 @@
     }
   };
 
-  console.log('[DB V2] 统一数据层已加载（Supabase ' + (isReady() ? '就绪' : '未连接') + '，表: elders/alerts/daily_records/care_tasks）');
+  console.log('[DB V2] 统一数据层已加载（Supabase ' + (isReady() ? '就绪' : '未连接') + '，表: elders/alerts/daily_records/care_tasks/emergency_events）');
 })();

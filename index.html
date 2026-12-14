@@ -123,6 +123,81 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
   border-radius:8px;padding:7px 10px;margin:10px 22px 0;line-height:1.65}
 .foot{padding:12px 0 18px;text-align:center;font-size:11px;color:var(--sub)}
 
+/* ========== 三端产品入口（暖阳伴 / 暖阳社区 / 暖阳志愿者） ========== */
+.product{
+  position:relative;display:block;width:100%;text-align:left;cursor:pointer;overflow:hidden;
+  padding:17px 18px 15px;border-radius:18px;border:1px solid var(--line);background:#fff;
+  box-shadow:0 4px 16px rgba(20,40,70,.06);
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s;
+  animation:fadeUp .45s ease both;
+}
+.product:nth-child(2){animation-delay:.08s}
+.product:nth-child(3){animation-delay:.16s}
+@media (hover:hover){
+  .product:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(20,40,70,.12)}
+}
+.product:active{transform:scale(.985)}
+.product::after{content:'';position:absolute;right:-40px;top:-46px;width:140px;height:140px;
+  border-radius:50%;opacity:.07;pointer-events:none}
+.product.companion::after{background:#F5871F}
+.product.community::after{background:#1890FF}
+.product.volunteer::after{background:#0E9F6E}
+.p-top{display:flex;align-items:center;gap:12px}
+.p-logo{width:48px;height:48px;border-radius:14px;flex-shrink:0;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
+.product.companion .p-logo{background:linear-gradient(145deg,#FFB067,#F5871F);box-shadow:0 8px 18px rgba(245,135,31,.28)}
+.product.community .p-logo{background:linear-gradient(145deg,#4DA8FF,#1890FF);box-shadow:0 8px 18px rgba(24,144,255,.26)}
+.product.volunteer .p-logo{background:linear-gradient(145deg,#3ED598,#0E9F6E);box-shadow:0 8px 18px rgba(14,159,110,.24)}
+.p-name{font-size:17px;font-weight:800;color:#1F2329;line-height:1.3}
+.p-name small{display:block;font-size:11.5px;font-weight:600;color:var(--sub);margin-top:2px}
+.p-platform{margin-left:auto;flex-shrink:0;font-size:10.5px;font-weight:700;
+  padding:3px 9px;border-radius:999px}
+.product.companion .p-platform{background:#FFF3E6;color:#E8801F}
+.product.community .p-platform{background:#E6F4FF;color:#0958D9}
+.product.volunteer .p-platform{background:#E7F8F1;color:#0E9F6E}
+.p-desc{display:block;font-size:12px;color:var(--sub);line-height:1.65;margin-top:10px}
+.p-foot{display:flex;align-items:center;justify-content:space-between;
+  margin-top:12px;font-size:12px;font-weight:700}
+.product.companion .p-foot{color:#E8801F}
+.product.community .p-foot{color:var(--blue)}
+.product.volunteer .p-foot{color:#0E9F6E}
+.p-arrow{font-size:17px;line-height:1}
+
+/* 机构内部演示入口（折叠） */
+.legacy-box{margin-top:2px;border:1px dashed #E2E7EF;border-radius:14px;
+  background:#FAFBFC;overflow:hidden}
+.legacy-box summary{list-style:none;cursor:pointer;padding:12px 15px;
+  font-size:12.5px;font-weight:700;color:#5A6B82;display:flex;align-items:center;gap:8px}
+.legacy-box summary::-webkit-details-marker{display:none}
+.legacy-box summary::before{content:'▸';color:#9AA7B8;transition:transform .2s}
+.legacy-box[open] summary::before{transform:rotate(90deg)}
+.legacy-grid{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.legacy-grid .role-card{padding:13px;box-shadow:none;border-radius:12px;animation:none}
+.legacy-grid .role-card .r-icon{width:38px;height:38px;border-radius:10px}
+.legacy-grid .role-card h2{font-size:14px}
+.legacy-grid .role-card p{font-size:11.5px}
+
+/* 暖阳伴：老人 / 子女身份选择 */
+.companion-wrap{flex:1;display:flex;flex-direction:column;padding:6px 22px 16px;overflow-y:auto}
+.cp-hero{text-align:center;margin:2px 0 18px}
+.cp-hero .mini-logo{width:54px;height:54px;border-radius:15px;margin:0 auto 12px;
+  background:linear-gradient(145deg,#FFB067,#F5871F);color:#fff;font-size:22px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(245,135,31,.26)}
+.cp-hero h1{font-size:19px;font-weight:800}
+.cp-hero p{font-size:12px;color:var(--sub);margin-top:5px}
+.cp-note{font-size:11.5px;color:var(--sub);text-align:center;line-height:1.7;margin-top:14px}
+
+/* 电脑端专属提示 */
+.desk-tip{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;
+  background:rgba(11,15,20,.55);padding:24px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.desk-tip.show{display:flex;animation:fadeIn .2s ease}
+.dt-card{width:100%;max-width:360px;background:#fff;border-radius:20px;padding:26px 22px 20px;
+  text-align:center;animation:sheetUp .28s cubic-bezier(.2,.9,.25,1.02)}
+.dt-ico{width:64px;height:64px;border-radius:18px;background:#E6F4FF;color:#1890FF;
+  font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.dt-card h3{font-size:17px;font-weight:800}
+.dt-card p{font-size:12.5px;color:var(--sub);line-height:1.75;margin:8px 0 18px}
+
 /* ========== 子视图通用头部 ========== */
 .sub-head{display:flex;align-items:center;gap:10px;padding:12px 18px 0}
 .back-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:#fff;
@@ -328,8 +403,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           <path d="M12 16.8c-2.1-1.5-3.4-2.7-3.4-4.2A1.9 1.9 0 0 1 12 11a1.9 1.9 0 0 1 3.4 1.6c0 1.5-1.3 2.7-3.4 4.2Z" fill="currentColor" stroke="none"/>
         </svg>
       </div>
-      <h1>暖阳伴</h1>
-      <div class="subtitle">智慧养老陪伴系统 · App 演示版</div>
+      <h1>暖阳 · 三端协同</h1>
+      <div class="subtitle">暖阳伴（老人 · 子女）· 暖阳社区（电脑端）· 暖阳志愿者（手机端）</div>
     </header>
 
     <!-- 会话恢复提示（有历史身份时才显示） -->
@@ -341,13 +416,125 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     </div>
 
     <main class="roles">
+      <!-- 暖阳伴：老人 + 子女 -->
+      <button class="product companion" data-product="companion" type="button">
+        <span class="p-top">
+          <span class="p-logo">伴</span>
+          <span class="p-name">暖阳伴<small>老人 · 子女</small></span>
+          <span class="p-platform">手机 App</span>
+        </span>
+        <span class="p-desc">AI 语音陪伴 · 一键呼救 · 手环体征监测 · 子女远程看护与代下单</span>
+        <span class="p-foot">老人端 / 子女端<span class="p-arrow">›</span></span>
+      </button>
+
+      <!-- 暖阳社区：仅电脑端 -->
+      <button class="product community" data-product="community" type="button">
+        <span class="p-top">
+          <span class="p-logo">社</span>
+          <span class="p-name">暖阳社区<small>社区服务中心</small></span>
+          <span class="p-platform">仅电脑端</span>
+        </span>
+        <span class="p-desc">老人档案 · 实时健康监测 · 应急处置指挥（120 / 志愿者 / 视频）· 工单与药品</span>
+        <span class="p-foot">进入社区工作台<span class="p-arrow">›</span></span>
+      </button>
+
+      <!-- 暖阳志愿者：手机端 -->
+      <button class="product volunteer" data-product="volunteer" type="button">
+        <span class="p-top">
+          <span class="p-logo">志</span>
+          <span class="p-name">暖阳志愿者<small>社区志愿者</small></span>
+          <span class="p-platform">手机 App</span>
+        </span>
+        <span class="p-desc">接收社区派单 · 上门服务打卡 · 视频远程施救 · 上传服务记录并结算收益</span>
+        <span class="p-foot">进入志愿者任务台<span class="p-arrow">›</span></span>
+      </button>
+
+      <!-- 旧机构内部演示入口：收进折叠区，避免与三端混淆 -->
+      <details class="legacy-box" id="legacyBox">
+        <summary>机构内部演示入口（护理员 / 护士站 / 交接班 / 耗材）</summary>
+        <div class="legacy-grid">
+          <button class="role-card pda" data-role="pda" type="button">
+            <span class="r-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 11h6M9 15h4"/><path d="m14.5 18 1.4 1.4L19 16" stroke-width="2.2"/></svg>
+            </span>
+            <span class="r-body">
+              <h2>护理员安全终端<span class="r-tag fast">手持端</span></h2>
+              <p>跌倒/离床实时告警 · 分级强提醒 · 处置闭环</p>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="role-card nurse" data-role="nurse" type="button">
+            <span class="r-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><polyline points="6 10 9 10 10.5 7.5 12.5 12 14 9.5 18 9.5"/></svg>
+            </span>
+            <span class="r-body">
+              <h2>护士站安全看板<span class="r-tag free">大屏</span></h2>
+              <p>楼层态势 · 告警中心 · 风险热力图 · 夜间日报</p>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="role-card care" data-role="care" type="button">
+            <span class="r-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+            </span>
+            <span class="r-body">
+              <h2>护理员打卡<span class="r-tag fast">一步</span></h2>
+              <p>语音即记录 · 自动核销 · 仅异常提醒</p>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="role-card handover" data-role="handover" type="button">
+            <span class="r-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 11h6M9 15h6"/></svg>
+            </span>
+            <span class="r-body">
+              <h2>交接班重点<span class="r-tag free">自动</span></h2>
+              <p>重点对象自动汇总 · 一次知悉 · 人力建议</p>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <button class="role-card consum" data-role="consum" type="button">
+            <span class="r-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5v9L12 22l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v9"/></svg>
+            </span>
+            <span class="r-body">
+              <h2>耗材偏差月报<span class="r-tag free">院长</span></h2>
+              <p>理论 vs 实际 · 偏差提示核查 · 不处罚</p>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </details>
+    </main>
+
+    <div class="demo-hint">* 演示环境：暖阳伴免登录；暖阳社区需在电脑端打开，账号 <b>admin</b> / 密码 <b>123456</b>；暖阳志愿者进入后选择身份</div>
+    <footer class="foot">暖阳伴 · 让每一位老人都被温柔以待</footer>
+  </section>
+
+  <!-- ===== 视图：暖阳伴（老人 / 子女） ===== -->
+  <section class="view" id="viewCompanion">
+    <div class="sub-head">
+      <button class="back-btn" data-back="home" type="button">←</button>
+      <h2>暖阳伴</h2>
+    </div>
+    <div class="companion-wrap">
+      <div class="cp-hero">
+        <div class="mini-logo">伴</div>
+        <h1>请选择您的身份</h1>
+        <p>老人与子女共用「暖阳伴」App，进入后按身份使用</p>
+      </div>
+
       <button class="role-card elder" data-role="elder" type="button">
         <span class="r-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
         </span>
         <span class="r-body">
-          <h2>老人版<span class="r-tag free">免登录</span></h2>
-          <p>大字语音界面 · 一键呼救 · 设备扫码绑定家属</p>
+          <h2>我是老人<span class="r-tag free">免登录</span></h2>
+          <p>大字语音界面 · AI 陪伴建议 · 一键呼救 · 用药提醒</p>
         </span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
@@ -357,88 +544,21 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.3 5.6a5 5 0 0 0-7.1 0L12 6.8l-1.2-1.2a5 5 0 1 0-7.1 7.1L12 21l8.3-8.3a5 5 0 0 0 0-7.1Z"/></svg>
         </span>
         <span class="r-body">
-          <h2>家属版<span class="r-tag fast">一键登录</span></h2>
-          <p>本机号码 / 微信快捷授权 · 扫码绑定老人设备</p>
+          <h2>我是子女<span class="r-tag fast">一键登录</span></h2>
+          <p>查看父母健康动态 · 接收报警 · 代下单 · 扫码绑定设备</p>
         </span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
 
-      <button class="role-card org" data-role="org" type="button">
-        <span class="r-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 21h7M12 17v4"/><path d="M12 7.2v6.4M8.8 10.4h6.4" stroke-width="2"/></svg>
-        </span>
-        <span class="r-body">
-          <h2>机构版</h2>
-          <p>护理大屏 · SOS 全链路响应 · 员工工作台</p>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-
-      <button class="role-card pda" data-role="pda" type="button">
-        <span class="r-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 11h6M9 15h4"/><path d="m14.5 18 1.4 1.4L19 16" stroke-width="2.2"/></svg>
-        </span>
-        <span class="r-body">
-          <h2>护理员安全终端<span class="r-tag fast">手持端</span></h2>
-          <p>跌倒/离床实时告警 · 分级强提醒 · 处置闭环</p>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-
-      <button class="role-card nurse" data-role="nurse" type="button">
-        <span class="r-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><polyline points="6 10 9 10 10.5 7.5 12.5 12 14 9.5 18 9.5"/></svg>
-        </span>
-        <span class="r-body">
-          <h2>护士站安全看板<span class="r-tag free">大屏</span></h2>
-          <p>楼层态势 · 告警中心 · 风险热力图 · 夜间日报</p>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-
-      <button class="role-card care" data-role="care" type="button">
-        <span class="r-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
-        </span>
-        <span class="r-body">
-          <h2>护理员打卡<span class="r-tag fast">一步</span></h2>
-          <p>语音即记录 · 自动核销 · 仅异常提醒</p>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-
-      <button class="role-card handover" data-role="handover" type="button">
-        <span class="r-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 11h6M9 15h6"/></svg>
-        </span>
-        <span class="r-body">
-          <h2>交接班重点<span class="r-tag free">自动</span></h2>
-          <p>重点对象自动汇总 · 一次知悉 · 人力建议</p>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-
-      <button class="role-card consum" data-role="consum" type="button">
-        <span class="r-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5v9L12 22l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v9"/></svg>
-        </span>
-        <span class="r-body">
-          <h2>耗材偏差月报<span class="r-tag free">院长</span></h2>
-          <p>理论 vs 实际 · 偏差提示核查 · 不处罚</p>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-    </main>
-
-    <div class="demo-hint">* 演示环境：老人版免登录直接进入；家属版用「一键登录」或「微信授权」模拟；机构版账号 <b>admin</b> / 密码 <b>123456</b></div>
-    <footer class="foot">暖阳伴 · 让每一位老人都被温柔以待</footer>
+      <div class="cp-note">子女登录后可绑定多位老人，切换查看健康、报警与服务记录</div>
+    </div>
   </section>
 
   <!-- ===== 视图：家属快捷登录 ===== -->
   <section class="view" id="viewFamily">
     <div class="sub-head">
-      <button class="back-btn" data-back="home" type="button">←</button>
-      <h2>家属登录</h2>
+      <button class="back-btn" data-back="companion" type="button">←</button>
+      <h2>暖阳伴 · 子女端登录</h2>
     </div>
     <div class="fam-wrap">
       <div class="fam-hero">
@@ -476,15 +596,15 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   <section class="view" id="viewOrg">
     <div class="sub-head">
       <button class="back-btn" data-back="home" type="button">←</button>
-      <h2>机构员工登录</h2>
+      <h2>暖阳社区 · 工作台登录</h2>
     </div>
     <div class="org-wrap">
       <div class="org-hero">
         <div class="mini-logo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 21h7M12 17v4"/><path d="M12 7.2v6.4M8.8 10.4h6.4" stroke-width="2"/></svg>
         </div>
-        <h1>机构工作台登录</h1>
-        <p>养老院 / 社区服务中心员工专用入口</p>
+        <h1>暖阳社区</h1>
+        <p>社区服务中心 · 仅支持电脑端访问</p>
       </div>
       <div class="org-card">
         <div class="fld">
@@ -507,7 +627,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         </div>
         <button class="primary-btn" id="orgLoginBtn" type="button">登 录</button>
       </div>
-      <div class="demo-hint" style="margin:12px 0 0">* 演示账号：<b>admin</b> · 密码：<b>123456</b></div>
+      <div class="demo-hint" style="margin:12px 0 0">* 暖阳社区演示账号：<b>admin</b> · 密码：<b>123456</b>（手机端无法进入）</div>
     </div>
   </section>
 </div>
@@ -579,6 +699,16 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   </div>
 </div>
 
+  <!-- 暖阳社区：电脑端专属提示 -->
+  <div class="desk-tip" id="deskTip">
+    <div class="dt-card">
+      <div class="dt-ico">🖥</div>
+      <h3>暖阳社区仅支持电脑端</h3>
+      <p>社区工作台包含老人档案、健康监测、应急处置指挥与志愿者调度，请在电脑浏览器中打开本页面。</p>
+      <button class="primary-btn" id="deskTipOk" type="button">我知道了</button>
+    </div>
+  </div>
+
 <div class="toast" id="toast"></div>
 
 <script src="deploy-config.js"></script>
@@ -642,25 +772,62 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     setTimeout(() => { location.href = page; }, delay || 260);
   }
 
-  /* ========== 端侧拆分：根据 APP_TYPE 分流入口（App 内生效，PC 端显示全部） ========== */
-  (function splitByAppType(){
-    const APP_TYPE = (typeof window !== 'undefined' && window.APP_TYPE) || null;
-    if(!APP_TYPE) return;   // PC 浏览器端：保留全部入口
-    const isUser = APP_TYPE === 'user';
-    const isStaff = APP_TYPE === 'staff';
-    const show = isUser ? ['elder','family'] : ['pda','care'];
-    document.querySelectorAll('.role-card').forEach(card => {
-      card.style.display = show.includes(card.dataset.role) ? '' : 'none';
+  /* ========== 三端拆分：暖阳伴（老人+子女）/ 暖阳社区（仅电脑）/ 暖阳志愿者（手机） ========== */
+  function isMobileDevice(){
+    return window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 768;
+  }
+  $('deskTipOk').addEventListener('click', () => $('deskTip').classList.remove('show'));
+  $('deskTip').addEventListener('click', e => { if(e.target === $('deskTip')) $('deskTip').classList.remove('show'); });
+
+  (function splitByEnd(){
+    /* App 内由 build-app.js 注入 APP_TYPE；本地演示可用 ?app=companion|community|volunteer */
+    let end = window.APP_TYPE || new URLSearchParams(location.search).get('app') || null;
+    if(end === 'user') end = 'companion';
+    if(end === 'staff') end = 'volunteer';
+    window.__NYB_END = end;
+    if(!end) return;   // 电脑浏览器：展示三端总入口
+
+    document.querySelectorAll('[data-product]').forEach(card => {
+      card.style.display = (card.dataset.product === end) ? '' : 'none';
     });
-    // App 内隐藏机构/护士站/交接班/耗材等 PC 专属入口的提示
+    const legacy = $('legacyBox');
+    if(legacy) legacy.style.display = 'none';
     const hint = document.querySelector('.demo-hint');
-    if(hint && isUser) hint.innerHTML = '* 暖阳伴·用户版：老人语音陪伴 · 家属健康查看';
-    if(hint && isStaff) hint.innerHTML = '* 暖阳伴·员工版：报警接收 · 护理打卡 · 待办工单';
-    const titleEl = document.querySelector('.brand h1');
-    if(titleEl) titleEl.textContent = isUser ? '暖阳伴·用户版' : '暖阳伴·员工版';
+    if(hint) hint.style.display = 'none';
+
+    const brandH1 = document.querySelector('.brand h1');
+    const brandSub = document.querySelector('.brand .subtitle');
+    if(end === 'companion'){
+      if(brandH1) brandH1.textContent = '暖阳伴';
+      if(brandSub) brandSub.textContent = '老人 · 子女 · 手机 App';
+    } else if(end === 'volunteer'){
+      if(brandH1) brandH1.textContent = '暖阳志愿者';
+      if(brandSub) brandSub.textContent = '接单 · 服务 · 收益 · 手机 App';
+    } else {
+      if(brandH1) brandH1.textContent = '暖阳社区';
+      if(brandSub) brandSub.textContent = '社区服务中心 · 电脑端工作台';
+      if(isMobileDevice()) $('deskTip').classList.add('show');
+    }
   })();
 
-  /* ========== 首页：角色入口 ========== */
+  /* ========== 三端产品入口 ========== */
+  document.querySelectorAll('[data-product]').forEach(card => {
+    card.addEventListener('click', () => {
+      const product = card.dataset.product;
+      if(product === 'companion'){ showView('Companion'); return; }
+      if(product === 'community'){
+        if(isMobileDevice()){ $('deskTip').classList.add('show'); return; }
+        showView('Org');
+        return;
+      }
+      if(product === 'volunteer'){
+        toast('正在进入暖阳志愿者任务台…');
+        navTo('staff.html', 420);
+      }
+    });
+  });
+
+  /* ========== 暖阳伴内部：老人端 / 子女端 及机构内部演示入口 ========== */
   document.querySelectorAll('.role-card').forEach(card => {
     card.addEventListener('click', () => {
       const role = card.dataset.role;
@@ -670,7 +837,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         if(!(old && old.role === 'elder')){
           localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
         }
-        toast('正在进入老人设备端…');
+        toast('正在进入暖阳伴 · 老人端…');
         navTo('elder.html', 420);
       } else if(role === 'family'){
         showView('Family');
@@ -691,14 +858,6 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       } else if(role === 'consum'){
         toast('正在进入耗材偏差月报…');
         navTo('consumables.html', 320);
-      } else {
-        /* 机构版：大屏看板仅支持电脑端，手机直接进入拦截提示页（不展示登录表单） */
-        if(window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 768){
-          toast('机构管理端需在电脑端体验');
-          navTo('admin.html');
-          return;
-        }
-        showView('Org');
       }
     });
   });
@@ -708,9 +867,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     const session = loadJSON('ylh_session_v1', null);
     if(!session || !session.role) return;
     const bound = session.elderId ? loadElders().find(e => e.id === session.elderId) : null;
-    const ROLE_LABEL = { elder:'老人端', family:'家属端', admin:'机构端' };
+    const ROLE_LABEL = { elder:'暖阳伴 · 老人端', family:'暖阳伴 · 子女端', admin:'暖阳社区' };
     const label = session.role === 'admin'
-      ? (session.name || '机构管理员')
+      ? (ROLE_LABEL.admin + ' · ' + (session.name || '管理员'))
       : (bound ? bound.name + '（' + ROLE_LABEL[session.role] + '）' : ROLE_LABEL[session.role]);
     $('sessionText').textContent = '上次身份：' + (label || '未知');
     $('sessionTip').classList.add('show');

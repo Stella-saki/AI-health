@@ -1,119 +1,451 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="x-content-type" content="presentation" />
-<title>暖阳伴 · 护工任务台</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>暖阳志愿者 · 任务台</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}
-  body{background:#0E1A2B;color:#E6F4FF;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 14px}
-  .hd{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-  .hd h1{font-size:19px}
-  .hd .who{font-size:12px;color:#8CA3C0}
-  .chiprow{width:100%;max-width:520px;margin-bottom:14px}
-  .chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);color:#9DC6FF}
-  .chip .dot{width:8px;height:8px;border-radius:50%;background:#8C8C8C}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}
+  body{background:#0E1A2B;color:#E6F4FF;min-height:100vh;padding:16px 14px 90px}
+  .hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .ava{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#4C7DFF,#9DC6FF);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;flex-shrink:0}
+  .hd .info{min-width:0;flex:1}
+  .hd .info b{font-size:16px;display:block}
+  .hd .info small{font-size:11px;color:#8CA3C0}
+  .hd .sw{font-size:11px;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.1);color:#9DC6FF;border:none;cursor:pointer;flex-shrink:0}
+  .chip{display:inline-flex;align-items:center;gap:7px;font-size:11px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:#9DC6FF;margin-bottom:12px}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:#8C8C8C}
   .chip.on .dot{background:#52C41A;box-shadow:0 0 6px #52C41A}
   .chip.err{color:#FFA39E;background:rgba(255,77,79,.15)}
   .chip.err .dot{background:#FF4D4F}
-  .banner{width:100%;max-width:520px;display:none;background:linear-gradient(135deg,#FA541C,#FA8C16);border-radius:14px;padding:16px;margin-bottom:14px;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(250,84,28,.35)}
-  .banner.show{display:block;animation:pop .35s ease}
-  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
-  .list{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px}
-  .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px}
-  .card.done{opacity:.6}
-  .card .t{font-size:15px;font-weight:700}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-size:13px;background:rgba(255,255,255,.07);color:#8CA3C0;border:none;cursor:pointer;font-weight:600}
+  .tab.on{background:#4C7DFF;color:#fff}
+  .tab .n{font-size:11px;opacity:.9}
+  .banner{display:none;background:linear-gradient(135deg,#FA541C,#FA8C16);border-radius:14px;padding:15px;margin-bottom:12px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(250,84,28,.35)}
+  .banner.show{display:block;animation:pop .3s ease}
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+  .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-bottom:11px}
+  .card.done{opacity:.62}
+  .card .row1{display:flex;align-items:center;gap:8px}
+  .card .t{font-size:15px;font-weight:700;flex:1}
   .card.done .t{text-decoration:line-through}
-  .card .m{font-size:12px;color:#8CA3C0;margin-top:6px}
-  .card .st{font-size:11px;padding:2px 9px;border-radius:10px;margin-left:8px;font-weight:400}
-  .st.pending{background:#FFF3CD;color:#B26A00}
-  .st.done{background:#E8F5E9;color:#2E7D32}
-  .btn{width:100%;margin-top:12px;padding:12px;border:none;border-radius:11px;font-size:15px;font-weight:700;background:#4C7DFF;color:#fff;cursor:pointer}
+  .badge{font-size:10px;padding:2px 8px;border-radius:9px;font-weight:600;flex-shrink:0}
+  .b-pending{background:#FFF3CD;color:#B26A00}
+  .b-accepted{background:#E6F4FF;color:#0958D9}
+  .b-done{background:#E8F5E9;color:#2E7D32}
+  .meta{font-size:12px;color:#8CA3C0;margin-top:8px;line-height:1.65}
+  .meta b{color:#C9D4E3;font-weight:600}
+  .acts{display:flex;gap:8px;margin-top:12px}
+  .btn{flex:1;padding:10px;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.12);color:#C9D4E3}
+  .btn.primary{background:#4C7DFF;color:#fff}
+  .btn.warn{background:rgba(250,84,28,.85);color:#fff}
   .btn:active{transform:scale(.97)}
-  .empty{text-align:center;color:#8CA3C0;font-size:13px;padding:40px 0;width:100%}
+  .empty{text-align:center;color:#8CA3C0;font-size:13px;padding:40px 10px;line-height:1.8}
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:50}
+  .mask.show{display:flex}
+  .sheet{width:100%;background:#13233A;border-radius:18px 18px 0 0;padding:20px 16px 26px;max-height:88vh;overflow:auto;animation:up .28s ease}
+  @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h3{font-size:17px;margin-bottom:4px}
+  .sheet .s-sub{font-size:12px;color:#8CA3C0;margin-bottom:14px}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:12px;color:#8CA3C0;margin-bottom:6px}
+  .fld input,.fld textarea,.fld select{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:11px;color:#E6F4FF;font-size:14px;outline:none;font-family:inherit}
+  .fld textarea{min-height:86px;resize:vertical}
+  .photo-add{display:inline-flex;align-items:center;justify-content:center;width:70px;height:70px;border-radius:10px;border:1px dashed rgba(255,255,255,.3);color:#8CA3C0;font-size:22px;cursor:pointer}
+  .photo-list{display:flex;gap:8px;flex-wrap:wrap}
+  .photo-list img{width:70px;height:70px;object-fit:cover;border-radius:10px}
+  .earn-total{background:linear-gradient(135deg,#1D3557,#274C77);border-radius:14px;padding:18px;margin-bottom:14px;text-align:center}
+  .earn-total .lb{font-size:12px;color:#9DC6FF}
+  .earn-total .v{font-size:32px;font-weight:800;margin-top:6px}
+  .earn-total .sm{font-size:11px;color:#8CA3C0;margin-top:6px}
+  .eo{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+  .eo .l{min-width:0}
+  .eo .l b{display:block}
+  .eo .l small{color:#8CA3C0;font-size:11px}
+  .eo .r{text-align:right;flex-shrink:0}
+  .eo .r b{color:#FFD666}
+  .eo .r small{display:block;font-size:11px;color:#8CA3C0}
+  /* 视频远程指导（演示占位） */
+  .video-stage{margin:10px 0;height:200px;border-radius:14px;background:linear-gradient(135deg,#22303F,#3A4A5E);
+    display:flex;align-items:center;justify-content:center;gap:8px;color:#9DC6FF;font-size:13px;font-weight:700;
+    box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+  .vid-dot{width:8px;height:8px;border-radius:50%;background:#52C41A;box-shadow:0 0 8px #52C41A}
 </style>
 </head>
 <body>
   <div class="hd">
-    <h1>🛠 护工任务台</h1>
-    <span class="who" id="whoName"></span>
+    <div class="ava" id="myAva">志</div>
+    <div class="info"><b id="myName">未登录</b><small id="mySkill">请先选择志愿者身份</small></div>
+    <button class="sw" id="switchBtn">切换</button>
   </div>
-  <div class="chiprow"><span class="chip" id="rtChip"><i class="dot"></i><span id="rtText">连接中…</span></span></div>
-  <div class="banner" id="newBanner">📋 新任务来了！请查看下方列表</div>
-  <div class="list" id="taskList"><div class="empty">加载中…</div></div>
+  <div class="chip" id="rtChip"><i class="dot"></i><span id="rtText">连接中…</span></div>
 
-  <script src="deploy-config.js?v=20261211"></script>
-  <script src="supabase-init.js?v=20261211"></script>
-  <script src="db.js?v=20261211"></script>
+  <div class="banner" id="newBanner">📋 新任务来了！请查看待接单</div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="pool">待接单 <span class="n" id="nPool">0</span></button>
+    <button class="tab" data-tab="mine">我的任务 <span class="n" id="nMine">0</span></button>
+    <button class="tab" data-tab="earn">收益</button>
+  </div>
+
+  <div id="listPool"></div>
+  <div id="listMine" hidden></div>
+  <div id="listEarn" hidden></div>
+
+  <!-- 完成打卡 -->
+  <div class="mask" id="doneMask">
+    <div class="sheet">
+      <h3>完成打卡</h3>
+      <div class="s-sub" id="doneSub">上传服务记录，社区端实时可见并生成收益工单</div>
+      <div class="fld"><label>服务记录 *</label><textarea id="recText" placeholder="如：陪老人聊了 40 分钟，情绪明显好转；测得血压 128/80，已提醒按时服药。"></textarea></div>
+      <div class="fld"><label>上传照片（可选，最多 2 张）</label>
+        <div class="photo-list" id="photoList"><label class="photo-add" for="photoInput">＋</label></div>
+        <input type="file" id="photoInput" accept="image/*" style="display:none">
+      </div>
+      <div class="fld"><label>服务时长（分钟）</label><input id="recDur" type="number" min="5" step="5" value="40"></div>
+      <div class="fld"><label>本次收益预估</label><input id="recAmount" readonly value="¥30"></div>
+      <div class="acts">
+        <button class="btn" id="doneCancel">取消</button>
+        <button class="btn primary" id="doneSubmit">提交并完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 异常上报 -->
+  <div class="mask" id="excMask">
+    <div class="sheet">
+      <h3>上报异常</h3>
+      <div class="s-sub">社区端会实时收到，用于向社区询问工单异常与否</div>
+      <div class="fld"><label>异常说明 *</label><textarea id="excText" placeholder="如：老人不在家，电话无人接听；或需要社区追加物资。"></textarea></div>
+      <div class="acts">
+        <button class="btn" id="excCancel">取消</button>
+        <button class="btn warn" id="excSubmit">提交上报</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 视频远程指导（社区端发起，志愿者端接听） -->
+  <div class="mask" id="videoMask">
+    <div class="sheet">
+      <h3>社区视频远程指导</h3>
+      <div class="s-sub" id="videoSub">社区医生已接通，请按指导对老人施救</div>
+      <div class="video-stage"><i class="vid-dot"></i><span id="videoRoom">房间 --</span></div>
+      <div class="acts">
+        <button class="btn" id="videoHangup">结束视频</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 身份选择 -->
+  <div class="mask" id="idMask">
+    <div class="sheet">
+      <h3>选择志愿者身份</h3>
+      <div class="s-sub">身份与社区端志愿者库一致，接单后将记入你的收益</div>
+      <div class="fld"><label>我是</label><select id="idSelect"></select></div>
+      <div class="acts"><button class="btn primary" id="idConfirm">确认进入</button></div>
+    </div>
+  </div>
+
+  <script src="deploy-config.js?v=20261214"></script>
+  <script src="supabase-init.js?v=20261214"></script>
+  <script src="db.js?v=20261214c"></script>
   <script>
   (function(){
     'use strict';
-    var staffName = localStorage.getItem('ylh_staff_name');
-    if(!staffName){
-      staffName = prompt('护工您好！请输入你的姓名（用于完成打卡）：', '护工小李') || '护工';
-      try{ localStorage.setItem('ylh_staff_name', staffName); }catch(e){}
-    }
-    document.getElementById('whoName').textContent = '当班：' + staffName;
+    var UNIT = 30, SUBSIDY = 10;
+    var me = null;
+    var tasks = [], orders = [], photos = [];
+    var curTask = null, excTask = null, tab = 'pool';
 
-    var list = [];
-    var box = document.getElementById('taskList');
+    function $(id){ return document.getElementById(id); }
     function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-    function fmtTime(ts){ try{ return new Date(ts).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; } }
+    function hhmm(ts){ try{ return new Date(ts).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+    function money(min){ return Math.round(UNIT * (Number(min)||0) / 60 + SUBSIDY); }
 
-    function render(){
-      if(!list.length){ box.innerHTML = '<div class="empty">暂无任务 · 等待机构大屏派发…</div>'; return; }
-      box.innerHTML = list.map(function(t){
-        var done = t.status === 'done';
-        return '<div class="card' + (done ? ' done' : '') + '">'
-          + '<div class="t">' + esc(t.title) + '<span class="st ' + (done ? 'done' : 'pending') + '">' + (done ? '✓ 已完成' : '待处理') + '</span></div>'
-          + '<div class="m">' + esc(t.content || '') + (t.completedBy ? ' · 由 ' + esc(t.completedBy) + ' 完成打卡' : (t.createdAt ? ' · 派发于 ' + fmtTime(t.createdAt) : '')) + '</div>'
-          + (done ? '' : '<button class="btn" data-id="' + esc(t.id) + '" data-title="' + esc(t.title) + '">✅ 完成打卡</button>')
-          + '</div>';
+    /* ---------- 身份 ---------- */
+    function applyMe(v){
+      me = v;
+      $('myName').textContent = v ? v.name : '未登录';
+      $('myAva').textContent = v ? (v.name || '志').slice(0,1) : '志';
+      $('mySkill').textContent = v ? (v.skills || '通用服务') + ' · ' + (v.community || '阳光社区') : '请先选择志愿者身份';
+    }
+    function openIdPicker(list){
+      var sel = $('idSelect');
+      sel.innerHTML = list.map(function(v){
+        return '<option value="' + esc(v.id) + '">' + esc(v.name) + ' · ' + esc(v.skills || '通用') + ' · ' + (v.status === 'active' ? '在岗' : '休息') + '</option>';
       }).join('');
+      $('idMask').classList.add('show');
+    }
+    $('idConfirm').addEventListener('click', function(){
+      var id = $('idSelect').value;
+      DB.listVolunteers({}).then(function(list){
+        var v = list.find(function(x){ return x.id === id; });
+        if(v){ applyMe(v); try{ localStorage.setItem('ylh_vol_id', v.id); }catch(e){} }
+        $('idMask').classList.remove('show');
+        renderAll();
+      });
+    });
+    $('switchBtn').addEventListener('click', function(){
+      DB.listVolunteers({}).then(function(list){
+        if(!list.length){ alert('云端志愿者库为空，请先在社区端「志愿者库」新增志愿者'); return; }
+        openIdPicker(list); $('idMask').classList.add('show');
+      });
+    });
+
+    /* ---------- 渲染 ---------- */
+    function taskCard(t, mode){
+      var st = t.status || 'pending';
+      var badge = st === 'done' ? '<span class="badge b-done">✓ 已完成</span>'
+        : (st === 'accepted' ? '<span class="badge b-accepted">服务中</span>' : '<span class="badge b-pending">待接单</span>');
+      var btns = '';
+      if(mode === 'pool'){ btns = '<div class="acts"><button class="btn primary" data-accept="' + esc(t.id) + '">接单出发</button></div>'; }
+      else if(st === 'accepted'){
+        btns = '<div class="acts"><button class="btn warn" data-exc="' + esc(t.id) + '">上报异常</button>'
+             + '<button class="btn primary" data-done="' + esc(t.id) + '">完成打卡</button></div>';
+      }
+      if(t.serviceType === '应急处置' || /应急处置/.test(t.title || '')){
+        btns += '<div class="acts"><button class="btn" data-video="' + esc(t.id) + '">🎥 视频指导</button>'
+              + '<a class="btn" style="text-align:center;line-height:34px;text-decoration:none" href="tel:120">📞 拨 120</a></div>';
+      }
+      return '<div class="card' + (st === 'done' ? ' done' : '') + '">'
+        + '<div class="row1"><span class="t">' + esc(t.title || '') + '</span>' + badge + '</div>'
+        + '<div class="meta">'
+        + '<div>👤 <b>' + esc(t.elderName || '社区老人') + '</b>' + (t.serviceType ? ' · ' + esc(t.serviceType) : '') + '</div>'
+        + (t.address ? '<div>📍 ' + esc(t.address) + '</div>' : '')
+        + (t.contact ? '<div>📞 ' + esc(t.contact) + '</div>' : '')
+        + (t.note ? '<div>⚠ ' + esc(t.note) + '</div>' : '')
+        + (t.recordContent ? '<div>📝 我的记录：' + esc(t.recordContent) + '</div>' : '')
+        + (t.exception ? '<div style="color:#FFA39E">🚩 已上报：' + esc(t.exception) + '</div>' : '')
+        + (t.createdAt ? '<div style="opacity:.7;margin-top:4px">派发 ' + hhmm(t.createdAt) + (t.acceptedAt ? ' · 接单 ' + hhmm(t.acceptedAt) : '') + '</div>' : '')
+        + '</div>' + btns + '</div>';
+    }
+    function renderAll(){
+      var pool = tasks.filter(function(t){ return t.status === 'pending' && (!t.volunteerId || (me && t.volunteerId === me.id)); });
+      var mine = tasks.filter(function(t){ return me && t.volunteerId === me.id && t.status !== 'pending'; });
+      $('nPool').textContent = pool.length;
+      $('nMine').textContent = mine.length;
+      $('listPool').innerHTML = pool.length ? pool.map(function(t){ return taskCard(t, 'pool'); }).join('')
+        : '<div class="empty">暂无待接单任务<br>社区端派发后会实时推送给你</div>';
+      $('listMine').innerHTML = mine.length ? mine.map(function(t){ return taskCard(t, 'mine'); }).join('')
+        : '<div class="empty">还没有接单<br>去「待接单」看看社区派了什么</div>';
+      renderEarn();
+    }
+    function renderEarn(){
+      var mineOrders = me ? orders.filter(function(o){ return o.volunteerId === me.id; }) : [];
+      var unsettled = mineOrders.filter(function(o){ return o.status !== 'settled'; });
+      var total = unsettled.reduce(function(s, o){ return s + Number(o.amount || 0); }, 0);
+      var html = '<div class="earn-total"><div class="lb">本期待结算收益</div><div class="v">¥' + total.toFixed(0) + '</div>'
+        + '<div class="sm">' + unsettled.length + ' 单 · 计价 ' + UNIT + ' 元/小时 + 交通补贴 ' + SUBSIDY + ' 元/单</div></div>';
+      html += '<div class="card"><div class="row1"><span class="t">收益明细</span></div>';
+      if(!mineOrders.length){
+        html += '<div class="empty" style="padding:20px 0">完成服务后自动生成收益工单</div>';
+      } else {
+        html += mineOrders.map(function(o){
+          return '<div class="eo"><div class="l"><b>' + esc(o.elderName || '') + ' · ' + esc(o.serviceType || '') + '</b>'
+            + '<small>' + esc(o.id) + ' · ' + (o.durationMin || 0) + ' 分钟 · ' + esc(o.period || '') + '</small></div>'
+            + '<div class="r"><b>¥' + Number(o.amount || 0).toFixed(0) + '</b><small>' + (o.status === 'settled' ? '已结算' : '待结算') + '</small></div></div>';
+        }).join('');
+      }
+      html += '</div><div class="empty" style="padding:14px 0;font-size:12px">社区端「收益工单」页可打印结算单</div>';
+      $('listEarn').innerHTML = html;
     }
 
-    box.addEventListener('click', function(e){
-      var b = e.target.closest('button[data-id]');
+    /* ---------- 数据 ---------- */
+    function refresh(){
+      if(window.DB && DB.listCareTasks){
+        DB.listCareTasks({}).then(function(rows){ tasks = rows || []; renderAll(); });
+      }
+      if(window.DB && DB.listWorkOrders){
+        DB.listWorkOrders({}).then(function(rows){ orders = rows || []; renderEarn(); });
+      }
+    }
+
+    /* ---------- 交互 ---------- */
+    document.body.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-accept],button[data-done],button[data-exc],button[data-video]');
       if(!b) return;
-      b.disabled = true; b.textContent = '已打卡 ✓';
-      if(window.DB && DB.updateCareTaskStatus){
-        DB.updateCareTaskStatus(b.dataset.id, 'done', staffName);
-        alert('✅ 已完成打卡：' + b.dataset.title + '\n机构大屏会同步划掉这条任务');
+      if(b.dataset.video){
+        showEmgVideo({ videoRoom: 'TASK-' + String(b.dataset.video).slice(-6).toUpperCase() });
+        return;
+      }
+      if(b.dataset.accept){
+        if(!me){ alert('请先选择志愿者身份'); return; }
+        b.disabled = true; b.textContent = '接单中…';
+        DB.updateCareTask(b.dataset.accept, {
+          status: 'accepted', volunteerId: me.id, volunteerName: me.name,
+          acceptedAt: new Date().toISOString()
+        });
+        setTimeout(refresh, 500);
+        alert('✅ 已接单，请按地址上门服务');
+      } else if(b.dataset.done){
+        curTask = tasks.find(function(t){ return t.id === b.dataset.done; });
+        if(!curTask) return;
+        var dur = curTask.acceptedAt ? Math.max(5, Math.round((Date.now() - new Date(curTask.acceptedAt).getTime()) / 60000)) : 40;
+        $('recDur').value = dur;
+        $('recAmount').value = '¥' + money(dur);
+        $('recText').value = '';
+        photos = []; renderPhotos();
+        $('doneSub').textContent = '为「' + (curTask.title || '') + '」上传服务记录，社区端实时可见并生成收益工单';
+        $('doneMask').classList.add('show');
+      } else if(b.dataset.exc){
+        excTask = tasks.find(function(t){ return t.id === b.dataset.exc; });
+        $('excText').value = '';
+        $('excMask').classList.add('show');
       }
     });
 
-    function notify(){
-      var bn = document.getElementById('newBanner');
-      bn.classList.add('show');
-      if(navigator.vibrate) navigator.vibrate([300, 120, 300]);
-      setTimeout(function(){ bn.classList.remove('show'); }, 6000);
+    $('recDur').addEventListener('input', function(){ $('recAmount').value = '¥' + money(this.value); });
+
+    function renderPhotos(){
+      $('photoList').innerHTML = photos.map(function(p, i){
+        return '<img src="' + p + '" data-pi="' + i + '" alt="照片">';
+      }).join('') + (photos.length < 2 ? '<label class="photo-add" for="photoInput">＋</label>' : '');
     }
+    $('photoList').addEventListener('click', function(e){
+      var img = e.target.closest('img[data-pi]');
+      if(img){ photos.splice(Number(img.dataset.pi), 1); renderPhotos(); }
+    });
+    $('photoInput').addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if(!f) return;
+      var rd = new FileReader();
+      rd.onload = function(ev){
+        var im = new Image();
+        im.onload = function(){
+          var max = 700, sc = Math.min(1, max / Math.max(im.width, im.height));
+          var cv = document.createElement('canvas');
+          cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          photos.push(cv.toDataURL('image/jpeg', 0.6));
+          renderPhotos();
+        };
+        im.src = ev.target.result;
+      };
+      rd.readAsDataURL(f);
+      e.target.value = '';
+    });
+
+    $('doneCancel').addEventListener('click', function(){ $('doneMask').classList.remove('show'); });
+    $('doneSubmit').addEventListener('click', function(){
+      if(!curTask || !me) return;
+      var txt = $('recText').value.trim();
+      if(!txt){ alert('请填写服务记录再提交'); return; }
+      var dur = Number($('recDur').value) || 40;
+      var btn = this; btn.disabled = true; btn.textContent = '提交中…';
+      var t = curTask;
+      DB.updateCareTask(t.id, {
+        status: 'done', completedBy: me.name, volunteerName: me.name, volunteerId: me.id,
+        recordContent: txt, recordPhotos: photos.join(','), durationMin: dur
+      });
+      DB.insertWorkOrder({
+        volunteerId: me.id, volunteerName: me.name, taskId: t.id,
+        elderName: t.elderName || '社区老人', serviceType: t.serviceType || t.title || '志愿服务',
+        durationMin: dur, unitPrice: UNIT, subsidy: SUBSIDY, amount: money(dur), status: 'unsettled'
+      });
+      if(DB.updateVolunteer){ DB.updateVolunteer(me.id, { totalOrders: (me.totalOrders || 0) + 1 }); }
+      setTimeout(function(){
+        btn.disabled = false; btn.textContent = '提交并完成';
+        $('doneMask').classList.remove('show');
+        alert('✅ 已提交服务记录，收益工单已生成 ¥' + money(dur) + '\n社区端会实时看到你的记录');
+        refresh();
+      }, 700);
+    });
+
+    $('excCancel').addEventListener('click', function(){ $('excMask').classList.remove('show'); });
+    $('excSubmit').addEventListener('click', function(){
+      var txt = $('excText').value.trim();
+      if(!txt){ alert('请填写异常说明'); return; }
+      if(!excTask) return;
+      DB.updateCareTask(excTask.id, { exception: txt });
+      $('excMask').classList.remove('show');
+      alert('✅ 已上报社区端，请等待回复');
+      setTimeout(refresh, 500);
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(tb){
+      tb.addEventListener('click', function(){
+        tab = tb.dataset.tab;
+        Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(x){ x.classList.toggle('on', x === tb); });
+        $('listPool').hidden = tab !== 'pool';
+        $('listMine').hidden = tab !== 'mine';
+        $('listEarn').hidden = tab !== 'earn';
+      });
+    });
+
+    /* ---------- 连接状态 ---------- */
     function setChip(on, err){
-      var c = document.getElementById('rtChip'), t = document.getElementById('rtText');
+      var c = $('rtChip');
       c.classList.toggle('on', on); c.classList.toggle('err', !!err);
-      t.textContent = on ? '云端推送：已连接' : (err ? '断线重连中' : '连接中…');
+      $('rtText').textContent = on ? '云端推送：已连接' : (err ? '断线重连中' : '连接中…');
     }
     if(window.DB && DB.onRealtimeStatus){
       DB.onRealtimeStatus(function(s){ setChip(s === 'connected', s !== 'connected'); });
     }
-    function load(){
-      if(window.DB && DB.listCareTasks){
-        DB.listCareTasks({}).then(function(rows){ list = rows || []; render(); });
-      } else { setTimeout(load, 400); }
+
+    /* ---------- 视频远程指导（社区端发起） ---------- */
+    function showEmgVideo(d){
+      $('videoRoom').textContent = '房间 ' + (d.videoRoom || '--');
+      $('videoSub').textContent = '社区医生已接通 · 视频指导中（演示占位）';
+      $('videoMask').classList.add('show');
+      if(navigator.vibrate) navigator.vibrate([200,120,200]);
     }
-    load();
-    if(window.DB && DB.subscribeCareTasks){
-      DB.subscribeCareTasks(function(payload){
-        if(!payload.data) return;
-        if(payload.event === 'INSERT'){
-          list.unshift(payload.data); render(); notify();
-        } else if(payload.event === 'UPDATE'){
-          var i = list.findIndex(function(t){ return t.id === payload.data.id; });
-          if(i >= 0) list[i] = Object.assign(list[i], payload.data); else list.unshift(payload.data);
-          render();
+    $('videoHangup').addEventListener('click', function(){
+      $('videoMask').classList.remove('show');
+    });
+
+    /* ---------- 启动 ---------- */
+    function boot(){
+      if(!window.DB || !DB.listVolunteers){ setTimeout(boot, 400); return; }
+      DB.listVolunteers({}).then(function(list){
+        var savedId = null;
+        try{ savedId = localStorage.getItem('ylh_vol_id'); }catch(e){}
+        var v = list.find(function(x){ return x.id === savedId; });
+        if(v){ applyMe(v); }
+        else if(list.length){ applyMe(list[0]); try{ localStorage.setItem('ylh_vol_id', list[0].id); }catch(e){} }
+        else { openIdPicker([]); }
+        refresh();
+        if(window.DB.subscribeCareTasks){
+          DB.subscribeCareTasks(function(p){
+            if(!p.data) return;
+            var i = tasks.findIndex(function(t){ return t.id === p.data.id; });
+            if(i >= 0) tasks[i] = Object.assign(tasks[i], p.data); else tasks.unshift(p.data);
+            renderAll();
+            if(p.event === 'INSERT'){
+              $('newBanner').classList.add('show');
+              if(navigator.vibrate) navigator.vibrate([300,120,300]);
+              setTimeout(function(){ $('newBanner').classList.remove('show'); }, 6000);
+            }
+          });
+        }
+        if(window.DB.subscribeWorkOrders){
+          DB.subscribeWorkOrders(function(p){
+            if(p.event === 'INSERT' && p.data){ orders.unshift(p.data); renderEarn(); }
+          });
+        }
+        if(window.DB.subscribeEmergencyEvents){
+          DB.subscribeEmergencyEvents(function(p){
+            var d = p.data || {};
+            if(!d.id) return;
+            var mine = !d.volunteerId || (me && d.volunteerId === me.id);
+            if(d.status === 'closed' || !mine) return;
+            if(d.videoRoom){ showEmgVideo(d); return; }
+            if(p.event === 'INSERT' || (p.event === 'UPDATE' && d.volunteerName)){
+              var bn = $('newBanner');
+              bn.textContent = '🚨 社区应急调度：' + (d.elderName || '老人') + ' · ' + (d.address || '地址待补充');
+              bn.classList.add('show');
+              if(navigator.vibrate) navigator.vibrate([400,150,400]);
+              setTimeout(function(){
+                bn.classList.remove('show');
+                bn.textContent = '📋 新任务来了！请查看待接单';
+              }, 8000);
+            }
+          });
         }
       });
-    } else { setTimeout(function(){ location.reload(); }, 3000); }
+      setInterval(refresh, 20000);
+    }
+    boot();
   })();
   </script>
 </body>
