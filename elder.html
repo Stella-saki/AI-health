@@ -75,6 +75,8 @@ svg{display:block;flex-shrink:0}
 }
 .act-btn:active{transform:scale(.97)}
 .act-btn.ghost{background:#FFF3E2;color:#C46A12;box-shadow:none;border:1.5px solid rgba(255,154,61,.4);margin-top:13px}
+.act-input{width:100%;max-width:320px;height:48px;margin:0 0 12px;padding:0 14px;border:1.5px solid #E8D3B8;border-radius:12px;background:#FFFDF9;color:#5C4127;font-size:16px;text-align:center;outline:none}
+.act-input:focus{border-color:#E58B2A;box-shadow:0 0 0 3px rgba(229,139,42,.12)}
 .act-foot{font-size:13px;color:#B49A82;margin-top:16px;line-height:1.6}
 /* 主页未绑定家属的温和提示条 */
 .bind-hint{
@@ -670,7 +672,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 </style>
 <script src="deploy-config.js?v=20261214"></script>
 <script src="supabase-init.js?v=20261218a"></script>
-<script src="db.js?v=20261218a"></script>
+<script src="db.js?v=20261218p4c"></script>
 </head>
 <body>
 <div id="phone">
@@ -688,8 +690,9 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
           <small>子女在家属端点击「📸 扫一扫，绑定老人设备」即可完成绑定</small>
         </div>
       </div>
-      <button class="act-btn" id="actStart" type="button">子女已扫码？点击进入</button>
-      <button class="act-btn ghost" id="actSkip" type="button">暂不绑定，先体验（演示）</button>
+      <input class="act-input" id="actCode" autocomplete="off" placeholder="请输入老人授权码，如 2026121">
+      <button class="act-btn" id="actStart" type="button">验证授权码并进入</button>
+      <button class="act-btn ghost" id="actSkip" type="button" hidden>暂不绑定，先体验（演示）</button>
       <div class="act-foot">绑定后，家人可实时看到您的健康动态<br>也能第一时间收到您的呼叫</div>
     </div>
   </section>
@@ -1021,26 +1024,18 @@ var ELDER = (function(){
     community:'阳光社区', caregiver:'社区网格员 小李', family:'王小某（儿子）', phone:'', hr:78
   }, e);
 })();
-// ★ 后台异步从 Supabase 刷新老人档案
+// ★ 已激活设备通过服务端会话刷新本人档案，不再匿名读取老人列表
 (function refreshProfileFromCloud(){
-  if(!(window.DB && DB.waitReady)) return;
-  DB.waitReady().then(function(){
-    if(_session.elderId){
-      DB.getElder(_session.elderId).then(function(latest){
-        if(latest){
-          Object.assign(ELDER, latest);
-          console.log('[elder] 档案已从云端刷新:', ELDER.name);
-        }
-      });
-    }else{
-      DB.listElders().then(function(list){
-        if(list.length && !ELDER.inviteCode){
-          Object.assign(ELDER, list[0]);
-          console.log('[elder] 档案已从云端加载:', ELDER.name);
-        }
-      });
+  if(!(window.DB && DB.getElder) || !_session.elderId) return;
+  var auth = null;
+  try{ auth = JSON.parse(localStorage.getItem('ylh_elder_auth_v1') || 'null'); }catch(e){}
+  if(!auth || !auth.token) return;
+  DB.getElder(_session.elderId).then(function(latest){
+    if(latest){
+      Object.assign(ELDER, latest);
+      console.log('[elder] 本人档案已安全刷新:', ELDER.name);
     }
-  });
+  }).catch(function(e){ console.warn('[elder] 会话校验失败:', e.message); });
 })();
 // 老人端展示/播报用简称：优先取括号中的称呼，如“王建国（王爷爷）” → “王爷爷”
 const ELDER_SHORT = (String(ELDER.name || '').match(/（(.*?)）/)?.[1]) || ELDER.name || '您好';
@@ -1171,8 +1166,8 @@ function pushEmergency(source, text){
     type: 'emergency', level: 'critical', status: 'pending'
   };
   // Supabase 云端写入（db.js 内部自动同步 localStorage 兜底）
-  if(window.DB && DB.ready()){
-    DB.insertAlert(ev);
+  if(window.DB && DB.insertAlert){
+    DB.insertAlert(ev).catch(function(e){ console.warn('[elder] 告警写入失败:', e.message); });
   }else{
     // 无 Supabase 时手动写 localStorage
     const list = JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]');
@@ -1400,34 +1395,31 @@ function enterElderHome(){
   const banner = $('homeBindBanner');
   if(banner) banner.hidden = familyBoundOf(ELDER.id || 'e1');
 }
+function hasElderActivation(){
+  try{
+    const auth = JSON.parse(localStorage.getItem('ylh_elder_auth_v1') || 'null');
+    return !!(_session.elderId && auth && auth.token && auth.elderId === _session.elderId);
+  }catch(e){ return false; }
+}
 (function initActivate(){
-  const bound = familyBoundOf(ELDER.id || 'e1');
-  const activated = _session.elderId && String(_session.elderId) === String(ELDER.id || 'e1');
-  if(bound && activated) return;               // 已绑定 + 已激活：直接进陪伴主页
+  if(hasElderActivation()) return;
   renderFakeQR($('qrBox'), 8801, 21);
   showView('activate');
-  $('actStart').textContent = bound ? '进入陪伴主页' : '子女已扫码绑定？点击进入';
-  if(bound){ $('actSkip').hidden = true; }
 })();
-function confirmElderSession(){
-  const list = [];
-  try{ list.push(...(JSON.parse(localStorage.getItem('ylh_elders_v1') || '[]') || [])); }catch(e){}
-  const e = list.find(x => /王爷爷/.test(x.name || '')) || list[0];
-  if(e){
-    localStorage.setItem('ylh_session_v1', JSON.stringify({
-      role:'elder', elderId:e.id, name:e.name + '（老人端）', ts:Date.now()
-    }));
+$('actStart').addEventListener('click', async () => {
+  if(hasElderActivation()){ enterElderHome(); return; }
+  const code = $('actCode').value.trim();
+  if(!code){ toast('请输入老人授权码'); $('actCode').focus(); return; }
+  const btn = $('actStart'); btn.disabled = true; btn.textContent = '正在验证…';
+  try{
+    await DB.activateElder(code);
+    location.reload();
+  }catch(e){
+    toast(e.message || '激活失败，请核对授权码');
+    btn.disabled = false; btn.textContent = '验证授权码并进入';
   }
-  return e || null;
-}
-$('actStart').addEventListener('click', () => {
-  confirmElderSession();
-  enterElderHome();
 });
-$('actSkip').addEventListener('click', () => {
-  confirmElderSession();
-  enterElderHome();
-});
+$('actCode').addEventListener('keydown', e => { if(e.key === 'Enter') $('actStart').click(); });
 $('homeBindGo').addEventListener('click', () => showView('activate'));
 $('homeBindClose').addEventListener('click', () => { $('homeBindBanner').hidden = true; });
 
@@ -2351,7 +2343,14 @@ $('callHangup').addEventListener('click', () => {
 /* =====================================================
  * 退出登录
  * ===================================================== */
-$('logoutBtn').addEventListener('click', () => { localStorage.removeItem('ylh_session_v1'); location.href = 'index.html'; });
+$('logoutBtn').addEventListener('click', async () => {
+  let auth = null;
+  try{ auth = JSON.parse(localStorage.getItem('ylh_elder_auth_v1') || 'null'); }catch(e){}
+  if(auth && auth.token) await DB.revokePublicToken(auth.token);
+  localStorage.removeItem('ylh_elder_auth_v1');
+  localStorage.removeItem('ylh_session_v1');
+  location.href = 'index.html';
+});
 
 /* =====================================================
  * 任务二：老人端手表紧急呼救模拟

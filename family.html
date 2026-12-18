@@ -585,7 +585,7 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
 </style>
 <script src="deploy-config.js"></script>
 <script src="supabase-init.js?v=20261218a"></script>
-<script src="db.js?v=20261218a"></script>
+<script src="db.js?v=20261218p4c"></script>
 </head>
 <body>
 
@@ -606,7 +606,7 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
       <button class="bind-primary" id="bindBtn">确认绑定</button>
       <div class="bind-hint">* 演示环境，请直接点击【一键快捷绑定王建国】</div>
       <button class="bind-demo" id="demoBind">一键快捷绑定王建国</button>
-      <div class="bind-sub">同步绑定母亲「李秀兰」，便于演示多老人切换<br>演示授权码：202601（王建国） / 202602（李秀兰）</div>
+      <div class="bind-sub">同步绑定母亲「李秀兰」，便于演示多老人切换<br>演示授权码：2026121（王建国） / 2026122（李秀兰）</div>
     </div>
 
     <div class="bind-bound" id="boundCard" hidden>
@@ -945,7 +945,11 @@ const BIND_KEY = 'ylh_family_bind_v1';
 const REL_MAP = { e1:'父亲', e2:'母亲', e3:'父亲', e4:'母亲', e5:'父亲' };
 function getBinding(){
   const b = load(BIND_KEY, null);
-  return (b && Array.isArray(b.elders) && b.elders.length) ? b : null;
+  if(!b || !Array.isArray(b.elders)) return null;
+  b.elders = b.elders.filter(x => x && x.id && x.token);
+  if(!b.elders.length) return null;
+  if(!b.elders.some(x => x.id === b.activeId)) b.activeId = b.elders[0].id;
+  return b;
 }
 function saveBinding(b){ localStorage.setItem(BIND_KEY, JSON.stringify(b)); }
 function relOf(id){ return REL_MAP[id] || '家人'; }
@@ -1023,13 +1027,11 @@ const DEMO_LOGS = {
 function getElder(){
   const list = load('ylh_elders_v1', []);
   const b = getBinding();
-  let e = null;
-  if(b && b.activeId) e = list.find(x => x.id === b.activeId) || null;
-  if(!e && _session && _session.elderId) e = list.find(x => x.id === _session.elderId) || null;
-  if(!e && b && b.elders.length) e = list.find(x => x.id === b.elders[0].id) || null;
-  if(!e) e = list.find(x => /王爷爷/.test(x.name || '')) || list[0] || {};
+  const item = b ? (b.elders.find(x => x.id === b.activeId) || b.elders[0]) : null;
+  const id = item && item.id;
+  let e = (item && item.elder) || (id ? list.find(x => x.id === id) : null) || {};
   const merged = Object.assign({
-    id:'e1', name:'王建国（王爷爷）', living:'居家养老', ability:'完全自理',
+    id:id || 'e1', name:'王建国（王爷爷）', living:'居家养老', ability:'完全自理',
     history:'高血压、2型糖尿病', allergy:'青霉素过敏', careLevel:'二级护理', phone:DEMO_PHONE
   }, e);
   if(CARE_LEVELS[merged.id]) merged.careLevel = CARE_LEVELS[merged.id];
@@ -1781,7 +1783,13 @@ $('pushSave').addEventListener('click', () => {
   if(socket){ try{ socket.disconnect(); }catch(e){} socket = null; cloudConnected = false; }
   initCloud();
 });
-$('logoutBtn').addEventListener('click', () => { localStorage.removeItem('ylh_session_v1'); location.href = 'index.html'; });
+$('logoutBtn').addEventListener('click', async () => {
+  const b = getBinding();
+  if(b) await Promise.all(b.elders.map(x => DB.revokePublicToken(x.token)));
+  localStorage.removeItem(BIND_KEY);
+  localStorage.removeItem('ylh_session_v1');
+  location.href = 'index.html';
+});
 
 /* =====================================================
  * 多老人绑定：下拉切换 / 解除绑定
@@ -1790,7 +1798,7 @@ function getBoundElders(){
   const b = getBinding(); if(!b) return [];
   const list = load('ylh_elders_v1', []);
   return b.elders.map(x => {
-    const e = list.find(y => y.id === x.id);
+    const e = x.elder || list.find(y => y.id === x.id);
     return e ? Object.assign({}, e, {relation: x.relation || relOf(e.id)}) : null;
   }).filter(Boolean);
 }
@@ -1817,7 +1825,8 @@ function switchElder(id){
   if(!id || id === elderInfo.id){ closeSwitch(); return; }
   const b = getBinding(); if(!b) return;
   b.activeId = id; b.ts = Date.now(); saveBinding(b);
-  const e = load('ylh_elders_v1', []).find(x => x.id === id) || {};
+  const item = b.elders.find(x => x.id === id);
+  const e = (item && item.elder) || load('ylh_elders_v1', []).find(x => x.id === id) || {};
   setFamilySession(e);
   closeSwitch();
   // 不刷新页面，直接切换视图数据
@@ -1858,6 +1867,8 @@ $('cfOk').addEventListener('click', () => {
   const b = getBinding();
   if(!b) return;
   $('settingsModal').classList.remove('show');
+  const removed = b.elders.find(x => x.id === elderInfo.id);
+  if(removed) DB.revokePublicToken(removed.token);
   b.elders = b.elders.filter(x => x.id !== elderInfo.id);
   if(!b.elders.length){
     localStorage.removeItem(BIND_KEY);
@@ -1968,35 +1979,21 @@ function setFamilySession(e){
   const family = (e.family && e.family !== '家属（待绑定）') ? e.family.replace(/（.*?）/g, '') : '家属';
   localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', elderId:e.id, name:family + '（家属端）', ts:Date.now() }));
 }
-/** 从 Supabase elders 表查询（支持授权码/手机号/姓名） */
+/** 授权码/手机号只提交服务端校验，不再匿名查询老人表 */
 async function findElderByAuth(q){
   const raw = String(q || '').trim();
-  if(!raw) return null;
-  // 优先 Supabase
-  if(window.DB && DB.ready()){
-    // 1. 授权码（invite_code）
-    var byCode = await DB.findElderByInviteCode(raw);
-    if(byCode) return byCode;
-    // 2. 手机号
-    var byPhone = await DB.findElderByPhone(raw);
-    if(byPhone) return byPhone;
-    // 3. 姓名（本地兜底）
-    var list = await DB.listElders();
-    var byName = list.find(function(x){ return String(x.name || '') === raw; });
-    if(byName) return byName;
-    return null;
-  }
-  // 降级：localStorage
-  var list = load('ylh_elders_v1', []);
-  var digits = raw.replace(/\D/g, '');
-  var e = list.find(function(x){ return String(x.phone || '').replace(/\D/g, '') === digits && digits.length >= 6; });
-  if(!e) e = list.find(function(x){ return String(x.inviteCode || x.id || '').toUpperCase() === raw.toUpperCase(); });
-  if(!e) e = list.find(function(x){ return String(x.name || '') === raw; });
-  return e || null;
+  if(!raw) throw new Error('请输入老人手机号或授权码');
+  return DB.bindFamily(raw);
 }
-function bindOne(e){
+function bindOne(e, auth){
+  if(!e || !auth || !auth.token) throw new Error('绑定会话无效，请重新绑定');
   const b = getBinding() || { elders:[], activeId:null };
-  if(!b.elders.some(x => x.id === e.id)) b.elders.push({ id:e.id, relation:relOf(e.id), ts:Date.now() });
+  const item = {
+    id:e.id, relation:relOf(e.id), token:auth.token, expiresAt:auth.expiresAt,
+    elder:e, ts:Date.now()
+  };
+  const idx = b.elders.findIndex(x => x.id === e.id);
+  if(idx >= 0) b.elders[idx] = Object.assign({}, b.elders[idx], item); else b.elders.push(item);
   b.activeId = e.id; b.ts = Date.now();
   saveBinding(b);
   setFamilySession(e);
@@ -2011,7 +2008,7 @@ function renderBindBound(){
   $('bcCount').textContent = b.elders.length + ' 位';
   const list = load('ylh_elders_v1', []);
   $('bcList').innerHTML = b.elders.map(x => {
-    const e = list.find(y => y.id === x.id);
+    const e = x.elder || list.find(y => y.id === x.id);
     if(!e) return '';
     const on = e.id === b.activeId;
     return `<div class="bb-item">
@@ -2063,31 +2060,34 @@ function bindSuccess(e){
   }, 420);
 }
 $('demoBind').addEventListener('click', async () => {
-  var list = [];
-  if(window.DB && DB.ready()){
-    try{ list = await DB.listElders(); }catch(e){}
-  }
-  if(!list.length) list = load('ylh_elders_v1', []);
-  if(!list.length){ toast('暂无老人档案，请先在机构端录入'); return; }
-  var father = list.find(function(e){ return /王建国/.test(e.name || ''); }) || list[0];
-  var mother = list.find(function(e){ return /李秀兰/.test(e.name || ''); });
-  bindOne(father);
-  if(mother) bindOne(mother);
-  var b = getBinding(); b.activeId = father.id; b.ts = Date.now(); saveBinding(b); setFamilySession(father);
-  bindSuccess(father);
+  const btn = $('demoBind'); btn.disabled = true;
+  try{
+    const fatherAuth = await findElderByAuth('2026121');
+    const father = fatherAuth.elder;
+    bindOne(father, fatherAuth);
+    try{
+      const motherAuth = await findElderByAuth('2026122');
+      bindOne(motherAuth.elder, motherAuth);
+    }catch(e){ /* 未录入第二位老人时仍可完成主绑定 */ }
+    const b = getBinding(); b.activeId = father.id; b.ts = Date.now(); saveBinding(b); setFamilySession(father);
+    bindSuccess(father);
+  }catch(e){ toast(e.message || '快捷绑定失败，请核对机构端授权码'); }
+  finally{ btn.disabled = false; }
 });
 async function doBind(){
   var input = $('bindInput');
-  var e = await findElderByAuth(input.value);
-  if(!e){
+  const btn = $('bindBtn'); btn.disabled = true;
+  try{
+    var auth = await findElderByAuth(input.value);
+    var e = auth.elder;
+    bindOne(e, auth);
+    bindSuccess(e);
+  }catch(e){
     input.classList.add('err');
     setTimeout(function(){ input.classList.remove('err'); }, 600);
-    toast('未找到匹配的老人，请核对手机号或授权码');
+    toast(e.message || '未找到匹配的老人，请核对手机号或授权码');
     input.focus();
-    return;
-  }
-  bindOne(e);
-  bindSuccess(e);
+  }finally{ btn.disabled = false; }
 }
 $('bindBtn').addEventListener('click', doBind);
 $('bindInput').addEventListener('keydown', e => { if(e.key === 'Enter') doBind(); });
@@ -2095,7 +2095,8 @@ $('enterBtn').addEventListener('click', () => {
   const b = getBinding();
   if(!b){ toast('请先绑定老人'); return; }
   const list = load('ylh_elders_v1', []);
-  const e = list.find(x => x.id === b.activeId) || list.find(x => x.id === b.elders[0].id);
+  const item = b.elders.find(x => x.id === b.activeId) || b.elders[0];
+  const e = (item && item.elder) || list.find(x => x.id === item.id);
   if(!e){ toast('老人档案不存在，请重新绑定'); return; }
   setFamilySession(e);
   if(location.hash !== '#/dashboard') history.replaceState(null, '', '#/dashboard');

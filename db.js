@@ -16,6 +16,113 @@
   var LS_KEY_ELDERS = 'ylh_elders_v1';
   var LS_KEY_EMERGENCY = 'ylh_emergency_v1';
   var LS_KEY_DAILY = 'ylh_daily_v1';
+  var _staffOrgId = null;
+
+  function publicBase(){
+    return String((window.NYB_CONFIG && window.NYB_CONFIG.push) || '').replace(/\/+$/, '');
+  }
+  function publicContext(){
+    var onVolunteerPage = /\/staff\.html$/i.test(location.pathname);
+    var volunteerAuth = safeLS('ylh_volunteer_auth_v1', null);
+    if(onVolunteerPage) return { role: 'volunteer', token: volunteerAuth && volunteerAuth.token || '' };
+    var session = safeLS('ylh_session_v1', null);
+    if(session && session.role === 'elder'){
+      var elderAuth = safeLS('ylh_elder_auth_v1', null);
+      return { role: 'elder', token: elderAuth && elderAuth.token || '' };
+    }
+    if(session && session.role === 'family'){
+      var binding = safeLS('ylh_family_bind_v1', null);
+      var items = binding && Array.isArray(binding.elders) ? binding.elders : [];
+      var active = items.find(function(x){ return x.id === binding.activeId; }) || items[0] || null;
+      return { role: 'family', token: active && active.token || '' };
+    }
+    return null;
+  }
+  function publicApi(path, options, token){
+    var base = publicBase();
+    if(!base) return Promise.reject(new Error('未配置公共服务地址'));
+    var opts = Object.assign({}, options || {});
+    opts.headers = Object.assign({}, opts.headers || {}, { 'Content-Type': 'application/json' });
+    if(token) opts.headers.Authorization = 'Bearer ' + token;
+    return fetch(base + path, opts).then(function(resp){
+      return resp.text().then(function(text){
+        var data = {};
+        try{ data = text ? JSON.parse(text) : {}; }catch(e){ data = { error: { message: text } }; }
+        if(!resp.ok){
+          var err = new Error(data && data.error && data.error.message || ('公共端请求失败（HTTP ' + resp.status + '）'));
+          err.status = resp.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+  function publicData(action, params){
+    var ctx = publicContext();
+    if(!ctx || !ctx.token){
+      var e = new Error('请先完成老人激活、家属绑定或志愿者登录');
+      e.code = 'PUBLIC_AUTH_REQUIRED';
+      return Promise.reject(e);
+    }
+    return publicApi('/api/public/data', {
+      method: 'POST', body: JSON.stringify({ action: action, params: params || {} })
+    }, ctx.token).then(function(result){ return result.data; });
+  }
+  function cacheElder(elder){
+    if(!elder || !elder.id) return;
+    var list = safeLS(LS_KEY_ELDERS, []);
+    var idx = list.findIndex(function(x){ return x.id === elder.id; });
+    if(idx >= 0) list[idx] = Object.assign({}, list[idx], elder); else list.push(elder);
+    safeSetLS(LS_KEY_ELDERS, list);
+  }
+  function activateElder(code){
+    return publicApi('/api/public/elder/activate', {
+      method: 'POST', body: JSON.stringify({ code: code })
+    }).then(function(result){
+      var elder = camelRow(result.elder);
+      safeSetLS('ylh_elder_auth_v1', { token: result.token, expiresAt: result.expiresAt, elderId: elder.id });
+      safeSetLS('ylh_session_v1', { role: 'elder', elderId: elder.id, name: elder.name + '（老人端）', ts: Date.now() });
+      cacheElder(elder);
+      return { elder: elder, expiresAt: result.expiresAt };
+    });
+  }
+  function bindFamily(credential){
+    return publicApi('/api/public/family/bind', {
+      method: 'POST', body: JSON.stringify({ credential: credential })
+    }).then(function(result){
+      var elder = camelRow(result.elder);
+      cacheElder(elder);
+      return { elder: elder, token: result.token, expiresAt: result.expiresAt };
+    });
+  }
+  function loginVolunteer(identity, accessCode){
+    return publicApi('/api/public/volunteer/login', {
+      method: 'POST', body: JSON.stringify({ identity: identity, accessCode: accessCode })
+    }).then(function(result){
+      var volunteer = camelRow(result.volunteer);
+      safeSetLS('ylh_volunteer_auth_v1', {
+        token: result.token, expiresAt: result.expiresAt, volunteerId: volunteer.id
+      });
+      safeSetLS('ylh_vol_id', volunteer.id);
+      return volunteer;
+    });
+  }
+  function getPublicSession(){
+    var ctx = publicContext();
+    if(!ctx || !ctx.token) return Promise.reject(new Error('公共端登录已过期，请重新登录'));
+    return publicApi('/api/public/session', { method: 'GET' }, ctx.token).then(function(result){
+      if(result.elder) cacheElder(camelRow(result.elder));
+      return result;
+    });
+  }
+  function revokePublicToken(token){
+    if(!token) return Promise.resolve();
+    return publicApi('/api/public/logout', { method: 'POST', body: '{}' }, token).catch(function(){});
+  }
+  function withStaffOrg(row){
+    if(_staffOrgId) row.org_id = _staffOrgId;
+    return row;
+  }
 
   function isReady(){ return !!(window.SUPABASE && window.SUPABASE_READY); }
   function waitReady(timeout){
@@ -43,6 +150,7 @@
     if(!row) return row;
     return {
       id: row.id,
+      orgId: row.org_id,
       name: row.name,
       age: row.age,
       gender: row.gender,
@@ -84,6 +192,7 @@
       skills: row.skills,
       rating: row.rating,
       totalOrders: row.total_orders,
+      accessCode: row.access_code,
       joinedAt: row.joined_at,
       // work_orders
       taskId: row.task_id,
@@ -138,6 +247,7 @@
   // elders CRUD
   // ======================================================
   function listElders(){
+    if(publicContext()) return publicData('elder.get').then(function(row){ return [camelRow(row)]; });
     function run(){
       return window.SUPABASE.from('elders').select('*').then(function(r){
         if(r.error) throw r.error;
@@ -158,6 +268,7 @@
   }
 
   function getElder(id){
+    if(publicContext()) return publicData('elder.get').then(camelRow);
     if(!isReady()){
       return Promise.resolve(safeLS(LS_KEY_ELDERS, []).find(function(x){ return x.id === id; }) || null);
     }
@@ -242,6 +353,7 @@
     safeSetLS(LS_KEY_ELDERS, ls);
     // 云端：就绪前保存也要等待，避免页面刚打开时新增只写本地、刷新后丢失
     function cloudInsert(){
+      withStaffOrg(row);
       return window.SUPABASE.from('elders').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertElder]', r.error.message);
         else console.log('[DB.insertElder] ✓', row.name, '授权码:', inviteCode);
@@ -314,6 +426,7 @@
   // alerts CRUD
   // ======================================================
   function insertAlert(ev){
+    if(publicContext()) return publicData('alert.insert', ev).then(camelRow);
     var row = {
       id: ev.id || ('a' + Date.now() + Math.random().toString(36).slice(2,6)),
       elder_id: ev.elderId || null,
@@ -331,6 +444,7 @@
     lsList.unshift(ev);
     safeSetLS(LS_KEY_EMERGENCY, lsList, 20);
     if(isReady()){
+      withStaffOrg(row);
       window.SUPABASE.from('alerts').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertAlert]', r.error.message);
         else console.log('[DB.insertAlert] ✓', row.type, row.code);
@@ -341,6 +455,7 @@
 
   function listAlerts(filter){
     var f = filter || {};
+    if(publicContext()) return publicData('alert.list', f).then(camelRows);
     if(!isReady()){
       var all = safeLS(LS_KEY_EMERGENCY, []);
       if(f.elderId) all = all.filter(function(x){ return x.elderId === f.elderId; });
@@ -371,6 +486,7 @@
   // daily_records CRUD
   // ======================================================
   function insertDailyRecord(data){
+    if(publicContext()) return publicData('daily.insert', data).then(camelRow);
     var row = {
       elder_id: data.elderId,
       type: data.type,
@@ -381,6 +497,7 @@
       record_date: data.recordDate || new Date().toISOString().slice(0,10)
     };
     if(isReady()){
+      withStaffOrg(row);
       window.SUPABASE.from('daily_records').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertDailyRecord]', r.error.message);
         else console.log('[DB.insertDailyRecord] ✓', data.type, data.elderId);
@@ -395,6 +512,7 @@
 
   function listDailyRecords(filter){
     var f = filter || {};
+    if(publicContext()) return publicData('daily.list', f).then(camelRows);
     if(!isReady()){
       var all = safeLS(LS_KEY_DAILY, []);
       if(f.elderId) all = all.filter(function(x){ return x.elder_id === f.elderId; });
@@ -434,6 +552,7 @@
       service_type: data.serviceType || null
     };
     if(isReady()){
+      withStaffOrg(row);
       window.SUPABASE.from('care_tasks').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertCareTask]', r.error.message);
       });
@@ -452,6 +571,7 @@
 
   function listCareTasks(filter){
     var f = filter || {};
+    if(publicContext()) return publicData('care_task.list', f).then(camelRows);
     function run(){
       var q = window.SUPABASE.from('care_tasks').select('*').order('created_at', { ascending: false });
       if(f.elderId) q = q.eq('elder_id', f.elderId);
@@ -470,6 +590,10 @@
 
   // 通用更新（服务记录 / 接单 / 异常上报等）
   function updateCareTask(id, patch){
+    if(publicContext()){
+      var action = patch.status === 'accepted' ? 'care_task.accept' : 'care_task.update';
+      return publicData(action, Object.assign({}, patch, { id: id })).then(camelRow);
+    }
     if(!isReady()) return Promise.resolve();
     var row = {};
     if(patch.status !== undefined)        row.status = patch.status;
@@ -492,6 +616,7 @@
   // ======================================================
   function listVolunteers(filter){
     var f = filter || {};
+    if(publicContext()) return publicData('volunteer.me').then(function(row){ return [camelRow(row)]; });
     if(!isReady()) return Promise.resolve(safeLS('ylh_volunteers_v1', []));
     var q = window.SUPABASE.from('volunteers').select('*').order('joined_at', { ascending: true });
     if(f.status) q = q.eq('status', f.status);
@@ -518,6 +643,12 @@
   }
 
   function insertVolunteer(data){
+    var random = new Uint8Array(8);
+    if(window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(random);
+    else for(var i = 0; i < random.length; i++) random[i] = Math.floor(Math.random() * 256);
+    var accessCode = data.accessCode || Array.prototype.map.call(random, function(n){
+      return ('0' + n.toString(16)).slice(-2);
+    }).join('').slice(0, 10).toUpperCase();
     var row = {
       id: data.id || ('v' + Date.now()),
       name: data.name || '',
@@ -526,17 +657,20 @@
       community: data.community || null,
       status: data.status || 'active',
       rating: data.rating || 5.0,
-      total_orders: data.totalOrders || 0
+      total_orders: data.totalOrders || 0,
+      access_code: accessCode
     };
     if(isReady()){
+      withStaffOrg(row);
       window.SUPABASE.from('volunteers').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertVolunteer]', r.error.message);
       });
     }
-    return Promise.resolve(row.id);
+    return Promise.resolve({ id: row.id, accessCode: accessCode });
   }
 
   function updateVolunteer(id, patch){
+    if(publicContext()) return publicData('volunteer.incrementOrders', { id: id }).then(camelRow);
     if(!isReady()) return Promise.resolve();
     var row = {};
     if(patch.name !== undefined)   row.name = patch.name;
@@ -554,6 +688,7 @@
   // work_orders 收益工单
   // ======================================================
   function insertWorkOrder(data){
+    if(publicContext()) return publicData('work_order.insert', data).then(function(row){ return camelRow(row).id; });
     var row = {
       id: data.id || ('WO' + Date.now()),
       volunteer_id: data.volunteerId || null,
@@ -569,6 +704,7 @@
       period: data.period || (new Date().toISOString().slice(0, 7))
     };
     if(isReady()){
+      withStaffOrg(row);
       window.SUPABASE.from('work_orders').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertWorkOrder]', r.error.message);
       });
@@ -578,6 +714,7 @@
 
   function listWorkOrders(filter){
     var f = filter || {};
+    if(publicContext()) return publicData('work_order.list', f).then(camelRows);
     if(!isReady()) return Promise.resolve([]);
     var q = window.SUPABASE.from('work_orders').select('*').order('created_at', { ascending: false });
     if(f.volunteerId) q = q.eq('volunteer_id', f.volunteerId);
@@ -601,6 +738,7 @@
   // ======================================================
   function listMedications(filter){
     var f = filter || {};
+    if(publicContext()) return publicData('medication.list', f).then(camelRows);
     if(!isReady()) return Promise.resolve(safeLS('ylh_meds_v1', []));
     var q = window.SUPABASE.from('medications').select('*').order('created_at', { ascending: true });
     if(f.elderId) q = q.eq('elder_id', f.elderId);
@@ -628,6 +766,7 @@
       active: data.active !== false
     };
     if(isReady()){
+      withStaffOrg(row);
       window.SUPABASE.from('medications').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertMedication]', r.error.message);
       });
@@ -636,6 +775,7 @@
   }
 
   function updateMedication(id, patch){
+    if(publicContext()) return publicData('medication.take', { id: id }).then(camelRow);
     if(!isReady()) return Promise.resolve();
     var row = {};
     if(patch.stock !== undefined) row.stock = patch.stock;
@@ -655,6 +795,7 @@
 
   function listEmergencyEvents(filter){
     var f = filter || {};
+    if(publicContext()) return publicData('emergency.list', f).then(camelRows);
     if(!isReady()){
       var all = safeLS(LS_KEY_EMG_EVENTS, []);
       if(f.elderId) all = all.filter(function(x){ return x.elderId === f.elderId; });
@@ -701,6 +842,7 @@
     ls.unshift(camelRow(row));
     safeSetLS(LS_KEY_EMG_EVENTS, ls, 50);
     if(isReady()){
+      withStaffOrg(row);
       window.SUPABASE.from('emergency_events').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertEmergencyEvent]', r.error.message);
         else console.log('[DB.insertEmergencyEvent] ✓', row.id, row.type);
@@ -748,6 +890,7 @@
   }
 
   function signOut(){
+    _staffOrgId = null;
     return waitReady(5000).then(function(ok){
       if(!ok) return;
       return window.SUPABASE.auth.signOut();
@@ -785,6 +928,7 @@
       if(!r) return null;
       if(r.error) throw r.error;
       var p = (r.data || [])[0];
+      if(p && p.org_id) _staffOrgId = p.org_id;
       return p ? {
         id: p.id, orgId: p.org_id, role: p.role, name: p.name,
         phone: p.phone, createdAt: p.created_at
@@ -858,7 +1002,52 @@
     _statusCbs.forEach(function(cb){ try{ cb(s); }catch(e){} });
   }
 
+  function subscribePublicTable(table, onEvent){
+    var chName = 'rt-' + table;
+    if(_channels[chName]){ try{ _channels[chName].unsubscribe(); }catch(e){} }
+    var previous = {}, first = true, stopped = false, timer = null;
+    function loadRows(){
+      if(table === 'elders') return listElders();
+      if(table === 'alerts') return listAlerts({ limit: 50 });
+      if(table === 'daily_records') return listDailyRecords({ limit: 50 });
+      if(table === 'care_tasks') return listCareTasks({});
+      if(table === 'volunteers') return listVolunteers({});
+      if(table === 'work_orders') return listWorkOrders({});
+      if(table === 'medications') return listMedications({});
+      if(table === 'emergency_events') return listEmergencyEvents({ limit: 50 });
+      return Promise.resolve([]);
+    }
+    function poll(){
+      if(stopped) return;
+      loadRows().then(function(rows){
+        if(stopped) return;
+        setRtStatus('connected');
+        var current = {};
+        (rows || []).forEach(function(row){
+          if(!row || !row.id) return;
+          var serialized = JSON.stringify(row);
+          current[row.id] = serialized;
+          if(!first && previous[row.id] !== serialized){
+            onEvent({ event: previous[row.id] ? 'UPDATE' : 'INSERT', data: row, table: table });
+          }
+        });
+        if(!first) Object.keys(previous).forEach(function(id){
+          if(!current[id]) onEvent({ event: 'DELETE', data: { id: id }, table: table });
+        });
+        previous = current; first = false;
+      }).catch(function(e){
+        console.warn('[DB.publicRealtime]', table, e.message);
+        setRtStatus('error');
+      });
+    }
+    var channel = { unsubscribe: function(){ stopped = true; if(timer) clearInterval(timer); } };
+    _channels[chName] = channel;
+    poll(); timer = setInterval(poll, 10000);
+    return channel;
+  }
+
   function subscribeTable(table, onEvent){
+    if(publicContext()) return subscribePublicTable(table, onEvent);
     /* 订阅单表 postgres_changes，自动转换 snake_case → camelCase */
     waitReady(8000).then(function(ready){
       if(!ready){
@@ -960,6 +1149,11 @@
     signInWithPassword: signInWithPassword,
     signOut: signOut,
     getSession: getSession,
+    activateElder: activateElder,
+    bindFamily: bindFamily,
+    loginVolunteer: loginVolunteer,
+    getPublicSession: getPublicSession,
+    revokePublicToken: revokePublicToken,
     onAuthStateChange: onAuthStateChange,
     getProfile: getProfile,
     requireStaffSession: requireStaffSession,

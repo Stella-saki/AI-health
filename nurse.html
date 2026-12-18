@@ -216,7 +216,7 @@
 </style>
 <script src="deploy-config.js"></script>
 <script src="supabase-init.js?v=20261218a"></script>
-<script src="db.js?v=20261218a"></script>
+<script src="db.js?v=20261218p4c"></script>
 </head>
 <body>
 
@@ -773,7 +773,8 @@
   /* Supabase Realtime：订阅云端告警（老人端呼救也会推送到这里） */
   function subscribeSupabase(){
     if(!(window.DB && DB.subscribeAlerts)) return;
-    DB.subscribeAlerts(function(payload){
+    DB.requireStaffSession(['admin', 'nurse', 'doctor']).then(function(){
+      DB.subscribeAlerts(function(payload){
       if(payload.event === 'INSERT' && payload.data){
         var d = payload.data;
         // 转换为 nurse.html 期望的 alarm 格式
@@ -801,6 +802,10 @@
         afterAlarmChange();
         showPopup(a);
       }
+      });
+    }).catch(function(e){
+      console.warn('[nurse] 员工身份校验失败:', e.message);
+      location.replace('index.html');
     });
   }
 

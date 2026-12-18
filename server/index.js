@@ -7,6 +7,7 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
+const crypto = require('crypto');
 
 // 本地开发：自动读取根目录 .env（已在 .gitignore 中，密钥不会入库；Render 用平台环境变量）
 try{
@@ -35,7 +36,7 @@ app.get('/', (req, res) => {
 app.get('/healthz', (req, res) => res.json({ ok: true, ts: Date.now() }));
 
 /* ===== P2 · DeepSeek 代理：API Key 只存服务端环境变量，绝不下发前端 ===== */
-app.use(express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use('/api', (req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -207,6 +208,392 @@ app.post('/api/staff', async (req, res) => {
   }catch(e){
     res.status(e.status || 502).json({ error: { message: e.message || '员工账号创建失败' } });
   }
+});
+
+/* ===== P4 · 公共端身份与数据 API：service_role 仅在服务端，业务身份由随机会话绑定 ===== */
+const PUBLIC_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const publicLoginHits = new Map();
+
+function publicLoginRateOk(ip){
+  const now = Date.now();
+  const arr = (publicLoginHits.get(ip) || []).filter(t => now - t < 60000);
+  if(arr.length >= 20){ publicLoginHits.set(ip, arr); return false; }
+  arr.push(now); publicLoginHits.set(ip, arr); return true;
+}
+function serviceHeaders(prefer){
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!key){
+    const e = new Error('SUPABASE_SERVICE_ROLE_KEY 未配置，请在服务端设置环境变量');
+    e.status = 503; throw e;
+  }
+  const headers = {
+    apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'
+  };
+  if(prefer) headers.Prefer = prefer;
+  return headers;
+}
+async function serviceRest(path, options){
+  const opts = Object.assign({}, options || {});
+  opts.headers = serviceHeaders(opts.prefer);
+  delete opts.prefer;
+  const resp = await fetch(SUPABASE_URL + '/rest/v1/' + path, opts);
+  const data = await readJson(resp);
+  if(!resp.ok){
+    const e = new Error(data.message || data.error_description || '数据服务请求失败');
+    e.status = resp.status >= 400 && resp.status < 500 ? resp.status : 502;
+    throw e;
+  }
+  return data;
+}
+function queryString(params){
+  const q = new URLSearchParams();
+  Object.keys(params || {}).forEach(k => {
+    if(params[k] !== undefined && params[k] !== null && params[k] !== '') q.set(k, String(params[k]));
+  });
+  return q.toString();
+}
+async function serviceList(table, params){
+  const rows = await serviceRest(table + '?' + queryString(params));
+  return Array.isArray(rows) ? rows : [];
+}
+async function serviceOne(table, params){
+  return (await serviceList(table, Object.assign({}, params, { limit: 1 })))[0] || null;
+}
+function publicError(message, status){
+  const e = new Error(message); e.status = status || 400; return e;
+}
+function bearer(req){
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if(!token || token.length > 256) throw publicError('公共端会话无效，请重新激活或登录', 401);
+  return token;
+}
+function tokenHash(token){ return crypto.createHash('sha256').update(token).digest('hex'); }
+function volunteerView(v){
+  if(!v) return null;
+  return {
+    id: v.id, name: v.name, phone: v.phone, skills: v.skills, community: v.community,
+    status: v.status, rating: v.rating, total_orders: v.total_orders,
+    joined_at: v.joined_at, org_id: v.org_id
+  };
+}
+async function createPublicSession(role, subject){
+  const token = crypto.randomBytes(32).toString('base64url');
+  const expiresAt = new Date(Date.now() + PUBLIC_SESSION_TTL_MS).toISOString();
+  await serviceRest('public_sessions', {
+    method: 'POST', prefer: 'return=minimal',
+    body: JSON.stringify({
+      token_hash: tokenHash(token), role, org_id: subject.org_id,
+      elder_id: role === 'volunteer' ? null : subject.id,
+      volunteer_id: role === 'volunteer' ? subject.id : null,
+      expires_at: expiresAt
+    })
+  });
+  return { token, expiresAt };
+}
+async function requirePublicSession(req, roles){
+  const hash = tokenHash(bearer(req));
+  const session = await serviceOne('public_sessions', {
+    'token_hash': 'eq.' + hash,
+    'expires_at': 'gt.' + new Date().toISOString(),
+    'select': 'id,role,org_id,elder_id,volunteer_id,expires_at,created_at'
+  });
+  if(!session || (roles && roles.indexOf(session.role) < 0)){
+    throw publicError('公共端会话已过期或无权执行此操作', 401);
+  }
+  return session;
+}
+async function ownElder(session){
+  const elder = await serviceOne('elders', {
+    id: 'eq.' + session.elder_id, org_id: 'eq.' + session.org_id, select: '*'
+  });
+  if(!elder) throw publicError('老人档案不存在或已停用，请重新绑定', 404);
+  return elder;
+}
+async function ownVolunteer(session){
+  const volunteer = await serviceOne('volunteers', {
+    id: 'eq.' + session.volunteer_id, org_id: 'eq.' + session.org_id, select: '*'
+  });
+  if(!volunteer || volunteer.status !== 'active') throw publicError('志愿者账号不存在或已暂停，请联系机构管理员', 403);
+  return volunteer;
+}
+async function publicSessionPayload(session){
+  const payload = {
+    role: session.role, orgId: session.org_id,
+    elderId: session.elder_id, volunteerId: session.volunteer_id,
+    expiresAt: session.expires_at
+  };
+  if(session.role === 'volunteer') payload.volunteer = volunteerView(await ownVolunteer(session));
+  else payload.elder = await ownElder(session);
+  return payload;
+}
+function limitedText(value, max){
+  return String(value == null ? '' : value).slice(0, max || 1000);
+}
+function resultLimit(value){
+  return Math.max(1, Math.min(100, Number(value) || 50));
+}
+
+app.post('/api/public/elder/activate', async (req, res) => {
+  try{
+    if(!publicLoginRateOk(req.ip)) throw publicError('尝试过于频繁，请稍后再试', 429);
+    const code = limitedText(req.body && req.body.code, 64).trim().toUpperCase();
+    if(code.length < 4) throw publicError('请输入有效的老人授权码');
+    const elder = await serviceOne('elders', { invite_code: 'eq.' + code, select: '*' });
+    if(!elder) throw publicError('授权码不正确，请向机构工作人员或家属核对', 403);
+    const session = await createPublicSession('elder', elder);
+    res.json({ token: session.token, expiresAt: session.expiresAt, elder });
+  }catch(e){ res.status(e.status || 502).json({ error: { message: e.message || '激活失败' } }); }
+});
+
+app.post('/api/public/family/bind', async (req, res) => {
+  try{
+    if(!publicLoginRateOk(req.ip)) throw publicError('尝试过于频繁，请稍后再试', 429);
+    const credential = limitedText(req.body && req.body.credential, 64).trim();
+    if(credential.length < 4) throw publicError('请输入老人手机号或授权码');
+    const digits = credential.replace(/\D/g, '');
+    let elder = await serviceOne('elders', { invite_code: 'eq.' + credential.toUpperCase(), select: '*' });
+    if(!elder && digits.length >= 6 && digits === credential){
+      elder = await serviceOne('elders', { phone: 'eq.' + digits, select: '*' });
+    }
+    if(!elder) throw publicError('未找到匹配老人，请核对手机号或授权码', 403);
+    const session = await createPublicSession('family', elder);
+    res.json({ token: session.token, expiresAt: session.expiresAt, elder });
+  }catch(e){ res.status(e.status || 502).json({ error: { message: e.message || '绑定失败' } }); }
+});
+
+app.post('/api/public/volunteer/login', async (req, res) => {
+  try{
+    if(!publicLoginRateOk(req.ip)) throw publicError('尝试过于频繁，请稍后再试', 429);
+    const identity = limitedText(req.body && req.body.identity, 64).trim();
+    const accessCode = limitedText(req.body && req.body.accessCode, 64).trim().toUpperCase();
+    if(!identity || accessCode.length < 6) throw publicError('请输入手机号/志愿者编号和登录口令');
+    const params = { select: '*' };
+    if(/^\d{6,20}$/.test(identity)) params.phone = 'eq.' + identity;
+    else if(/^[A-Za-z0-9_-]{1,64}$/.test(identity)) params.id = 'eq.' + identity;
+    else throw publicError('手机号或志愿者编号格式不正确');
+    const volunteer = await serviceOne('volunteers', params);
+    if(!volunteer || String(volunteer.access_code || '').toUpperCase() !== accessCode){
+      throw publicError('志愿者身份或登录口令不正确', 403);
+    }
+    if(volunteer.status !== 'active') throw publicError('当前志愿者已暂停服务，请联系机构管理员', 403);
+    const session = await createPublicSession('volunteer', volunteer);
+    res.json({
+      token: session.token, expiresAt: session.expiresAt,
+      volunteer: volunteerView(volunteer)
+    });
+  }catch(e){ res.status(e.status || 502).json({ error: { message: e.message || '登录失败' } }); }
+});
+
+app.get('/api/public/session', async (req, res) => {
+  try{ res.json(await publicSessionPayload(await requirePublicSession(req))); }
+  catch(e){ res.status(e.status || 502).json({ error: { message: e.message || '会话校验失败' } }); }
+});
+
+app.post('/api/public/logout', async (req, res) => {
+  try{
+    const hash = tokenHash(bearer(req));
+    await serviceRest('public_sessions?token_hash=' + encodeURIComponent('eq.' + hash), {
+      method: 'DELETE', prefer: 'return=minimal'
+    });
+    res.json({ ok: true });
+  }catch(e){ res.status(e.status || 502).json({ error: { message: e.message || '退出失败' } }); }
+});
+
+async function handlePublicData(session, action, params){
+  const p = params || {};
+  if(action === 'elder.get'){
+    if(session.role !== 'elder' && session.role !== 'family') throw publicError('无权读取老人档案', 403);
+    return { data: await ownElder(session) };
+  }
+  if(action === 'alert.list'){
+    if(session.role !== 'elder' && session.role !== 'family') throw publicError('无权读取告警', 403);
+    const q = {
+      org_id: 'eq.' + session.org_id, elder_id: 'eq.' + session.elder_id,
+      select: '*', order: 'created_at.desc', limit: resultLimit(p.limit)
+    };
+    if(p.status) q.status = 'eq.' + limitedText(p.status, 30);
+    return { data: await serviceList('alerts', q) };
+  }
+  if(action === 'alert.insert'){
+    if(session.role !== 'elder') throw publicError('仅老人本人可以发起该告警', 403);
+    const elder = await ownElder(session);
+    const row = {
+      id: 'a' + Date.now() + crypto.randomBytes(3).toString('hex'),
+      org_id: session.org_id, elder_id: elder.id, elder_name: elder.name,
+      room: elder.room_no || elder.room || null,
+      type: limitedText(p.type || 'emergency', 30), source: limitedText(p.source, 40) || null,
+      level: limitedText(p.level || 'critical', 20), status: 'pending',
+      text: limitedText(p.text, 2000), code: limitedText(p.code, 40) || null,
+      ts: Number(p.ts) || Date.now()
+    };
+    const rows = await serviceRest('alerts', { method: 'POST', prefer: 'return=representation', body: JSON.stringify(row) });
+    return { data: rows[0] || row };
+  }
+  if(action === 'daily.list'){
+    if(session.role !== 'elder' && session.role !== 'family') throw publicError('无权读取日常记录', 403);
+    const q = {
+      org_id: 'eq.' + session.org_id, elder_id: 'eq.' + session.elder_id,
+      select: '*', order: 'created_at.desc', limit: resultLimit(p.limit)
+    };
+    if(p.type) q.type = 'eq.' + limitedText(p.type, 30);
+    if(p.date) q.record_date = 'eq.' + limitedText(p.date, 10);
+    return { data: await serviceList('daily_records', q) };
+  }
+  if(action === 'daily.insert'){
+    if(session.role !== 'elder') throw publicError('仅老人本人可以写入该记录', 403);
+    await ownElder(session);
+    const row = {
+      org_id: session.org_id, elder_id: session.elder_id,
+      type: limitedText(p.type || 'checkin', 30), title: limitedText(p.title, 100) || null,
+      content: limitedText(p.content, 4000) || null,
+      value: p.value == null || p.value === '' ? null : Number(p.value),
+      unit: limitedText(p.unit, 20) || null,
+      record_date: limitedText(p.recordDate || new Date().toISOString().slice(0, 10), 10)
+    };
+    if(row.value !== null && !Number.isFinite(row.value)) throw publicError('记录数值不正确');
+    const rows = await serviceRest('daily_records', { method: 'POST', prefer: 'return=representation', body: JSON.stringify(row) });
+    return { data: rows[0] || row };
+  }
+  if(action === 'medication.list'){
+    if(session.role !== 'elder' && session.role !== 'family') throw publicError('无权读取用药信息', 403);
+    const q = {
+      org_id: 'eq.' + session.org_id, elder_id: 'eq.' + session.elder_id,
+      select: '*', order: 'created_at.asc', limit: 100
+    };
+    if(p.active === true) q.active = 'eq.true';
+    return { data: await serviceList('medications', q) };
+  }
+  if(action === 'medication.take'){
+    if(session.role !== 'elder') throw publicError('仅老人本人可以服药打卡', 403);
+    const med = await serviceOne('medications', {
+      id: 'eq.' + limitedText(p.id, 80), org_id: 'eq.' + session.org_id,
+      elder_id: 'eq.' + session.elder_id, select: '*'
+    });
+    if(!med) throw publicError('药品不存在或不属于当前老人', 404);
+    const rows = await serviceRest('medications?id=' + encodeURIComponent('eq.' + med.id)
+      + '&org_id=' + encodeURIComponent('eq.' + session.org_id)
+      + '&elder_id=' + encodeURIComponent('eq.' + session.elder_id), {
+      method: 'PATCH', prefer: 'return=representation',
+      body: JSON.stringify({ stock: Math.max(0, (Number(med.stock) || 0) - 1) })
+    });
+    return { data: rows[0] || null };
+  }
+  if(action === 'volunteer.me'){
+    if(session.role !== 'volunteer') throw publicError('仅志愿者可读取本人档案', 403);
+    return { data: volunteerView(await ownVolunteer(session)) };
+  }
+  if(action === 'care_task.list'){
+    if(session.role !== 'volunteer') throw publicError('仅志愿者可读取任务', 403);
+    await ownVolunteer(session);
+    const volunteerId = session.volunteer_id;
+    return { data: await serviceList('care_tasks', {
+      org_id: 'eq.' + session.org_id, type: 'eq.volunteer', select: '*',
+      or: '(volunteer_id.eq.' + volunteerId + ',and(status.eq.pending,volunteer_id.is.null))',
+      order: 'created_at.desc', limit: 100
+    }) };
+  }
+  if(action === 'care_task.accept'){
+    if(session.role !== 'volunteer') throw publicError('仅志愿者可以接单', 403);
+    const volunteer = await ownVolunteer(session);
+    const volunteerId = session.volunteer_id;
+    const q = queryString({
+      id: 'eq.' + limitedText(p.id, 80), org_id: 'eq.' + session.org_id,
+      type: 'eq.volunteer', status: 'eq.pending',
+      or: '(volunteer_id.is.null,volunteer_id.eq.' + volunteerId + ')'
+    });
+    const rows = await serviceRest('care_tasks?' + q, {
+      method: 'PATCH', prefer: 'return=representation',
+      body: JSON.stringify({
+        status: 'accepted', volunteer_id: volunteerId, volunteer_name: volunteer.name,
+        accepted_at: new Date().toISOString()
+      })
+    });
+    if(!rows.length) throw publicError('任务已被接取、已处理或不属于当前机构', 409);
+    return { data: rows[0] };
+  }
+  if(action === 'care_task.update'){
+    if(session.role !== 'volunteer') throw publicError('仅志愿者可以更新服务任务', 403);
+    await ownVolunteer(session);
+    const row = {};
+    if(p.status === 'done'){
+      row.status = 'done'; row.completed_at = new Date().toISOString();
+      row.completed_by = limitedText(p.completedBy, 80) || null;
+      row.record_content = limitedText(p.recordContent, 4000);
+      row.record_photos = limitedText(p.recordPhotos, 1500000);
+      row.duration_min = Math.max(1, Math.min(1440, Number(p.durationMin) || 0));
+    }else if(p.exception){
+      row.exception = limitedText(p.exception, 1000);
+    }else throw publicError('不支持的任务更新操作');
+    const q = queryString({
+      id: 'eq.' + limitedText(p.id, 80), org_id: 'eq.' + session.org_id,
+      volunteer_id: 'eq.' + session.volunteer_id, status: 'eq.accepted'
+    });
+    const rows = await serviceRest('care_tasks?' + q, {
+      method: 'PATCH', prefer: 'return=representation', body: JSON.stringify(row)
+    });
+    if(!rows.length) throw publicError('任务不存在、未接单或已完成', 404);
+    return { data: rows[0] };
+  }
+  if(action === 'work_order.list'){
+    if(session.role !== 'volunteer') throw publicError('仅志愿者可读取本人收益', 403);
+    const q = {
+      org_id: 'eq.' + session.org_id, volunteer_id: 'eq.' + session.volunteer_id,
+      select: '*', order: 'created_at.desc', limit: 100
+    };
+    if(p.period) q.period = 'eq.' + limitedText(p.period, 7);
+    if(p.status) q.status = 'eq.' + limitedText(p.status, 20);
+    return { data: await serviceList('work_orders', q) };
+  }
+  if(action === 'work_order.insert'){
+    if(session.role !== 'volunteer') throw publicError('仅志愿者可以生成本人服务工单', 403);
+    const volunteer = await ownVolunteer(session);
+    const task = await serviceOne('care_tasks', {
+      id: 'eq.' + limitedText(p.taskId, 80), org_id: 'eq.' + session.org_id,
+      volunteer_id: 'eq.' + session.volunteer_id, status: 'eq.done', select: '*'
+    });
+    if(!task) throw publicError('仅已完成的本人的任务可以生成收益工单', 409);
+    const duration = Math.max(1, Math.min(1440, Number(task.duration_min) || 0));
+    const unitPrice = 30, subsidy = 10;
+    const row = {
+      id: 'WO' + Date.now() + crypto.randomBytes(2).toString('hex'),
+      org_id: session.org_id, volunteer_id: volunteer.id, volunteer_name: volunteer.name,
+      task_id: task.id, elder_name: task.elder_name || '社区老人',
+      service_type: task.service_type || task.title || '志愿服务', duration_min: duration,
+      unit_price: unitPrice, subsidy: subsidy,
+      amount: Math.round(unitPrice * duration / 60 + subsidy),
+      status: 'unsettled', period: new Date().toISOString().slice(0, 7)
+    };
+    const rows = await serviceRest('work_orders', { method: 'POST', prefer: 'return=representation', body: JSON.stringify(row) });
+    return { data: rows[0] || row };
+  }
+  if(action === 'volunteer.incrementOrders'){
+    if(session.role !== 'volunteer') throw publicError('仅志愿者可以更新本人服务次数', 403);
+    const volunteer = await ownVolunteer(session);
+    const rows = await serviceRest('volunteers?id=' + encodeURIComponent('eq.' + volunteer.id)
+      + '&org_id=' + encodeURIComponent('eq.' + session.org_id), {
+      method: 'PATCH', prefer: 'return=representation',
+      body: JSON.stringify({ total_orders: (Number(volunteer.total_orders) || 0) + 1 })
+    });
+    return { data: volunteerView(rows[0] || volunteer) };
+  }
+  if(action === 'emergency.list'){
+    const q = { org_id: 'eq.' + session.org_id, select: '*', order: 'created_at.desc', limit: resultLimit(p.limit) };
+    if(session.role === 'elder' || session.role === 'family') q.elder_id = 'eq.' + session.elder_id;
+    else if(session.role === 'volunteer') q.volunteer_id = 'eq.' + session.volunteer_id;
+    else throw publicError('无权读取应急事件', 403);
+    if(p.status) q.status = 'eq.' + limitedText(p.status, 30);
+    return { data: await serviceList('emergency_events', q) };
+  }
+  throw publicError('不支持的数据操作', 400);
+}
+
+app.post('/api/public/data', async (req, res) => {
+  try{
+    const body = req.body || {};
+    const action = limitedText(body.action, 60);
+    const session = await requirePublicSession(req);
+    res.json(await handlePublicData(session, action, body.params));
+  }catch(e){ res.status(e.status || 502).json({ error: { message: e.message || '公共端数据请求失败' } }); }
 });
 
 io.on('connection', (socket) => {

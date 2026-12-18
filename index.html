@@ -660,7 +660,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <button id="rebindBtn" type="button">重扫</button>
     </div>
     <div class="manual-row" id="manualRow">
-      <input id="manualInput" placeholder="输入 6 位授权码，如 202601" maxlength="6">
+      <input id="manualInput" placeholder="输入授权码，如 2026121" maxlength="32">
       <button id="manualUse" type="button">使用</button>
     </div>
     <div class="sheet-alt">扫不了码？<button id="manualToggle" type="button">手动输入授权码绑定</button></div>
@@ -704,7 +704,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 <script src="deploy-config.js"></script>
 <script src="app-type.js"></script>
 <script src="supabase-init.js?v=20261218a"></script>
-<script src="db.js?v=20261218a"></script>
+<script src="db.js?v=20261218p4c"></script>
 <script>
   const $ = id => document.getElementById(id);
   const ELDERS_KEY = 'ylh_elders_v1';
@@ -721,18 +721,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   }
   function saveElders(list){ localStorage.setItem(ELDERS_KEY, JSON.stringify(list)); }
 
-  /* ========== ★ 从 Supabase 加载真实老人档案 ========== */
-  (function loadEldersFromCloud(){
-    if(!(window.DB && DB.waitReady)) return;
-    DB.waitReady().then(function(){
-      DB.listElders().then(function(list){
-        if(list && list.length){
-          saveElders(list);
-          console.log('[index] 从 Supabase 加载', list.length, '位老人');
-        }
-      }).catch(function(){});
-    });
-  })();
+  /* 老人档案仅在授权激活/绑定后写入缓存；入口页不匿名读取云端列表。 */
 
   /* ========== Toast ========== */
   let toastTimer = null;
@@ -753,7 +742,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   /* ========== 路由跳转 ========== */
   function getBinding(){
     const b = loadJSON(BIND_KEY, null);
-    return (b && Array.isArray(b.elders) && b.elders.length) ? b : null;
+    if(!b || !Array.isArray(b.elders)) return null;
+    b.elders = b.elders.filter(x => x && x.id && x.token);
+    return b.elders.length ? b : null;
   }
   function navTo(page, delay){
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -870,6 +861,18 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         return;
       }
     }
+    if(session.role === 'elder' || session.role === 'family'){
+      try{
+        if(session.role === 'elder'){
+          const auth = loadJSON('ylh_elder_auth_v1', null);
+          if(!auth || !auth.token || auth.elderId !== session.elderId) throw new Error('老人设备未激活');
+        }else if(!getBinding()) throw new Error('家属绑定已失效');
+        await DB.getPublicSession();
+      }catch(e){
+        localStorage.removeItem('ylh_session_v1');
+        return;
+      }
+    }
     const bound = session.elderId ? loadElders().find(e => e.id === session.elderId) : null;
     const ROLE_LABEL = { elder:'暖阳伴 · 老人端', family:'暖阳伴 · 子女端', admin:'暖阳社区' };
     const label = session.role === 'admin'
@@ -889,6 +892,14 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     $('sessionClear').addEventListener('click', async () => {
       if(session.role === 'admin'){
         try{ await DB.signOut(); }catch(e){ console.warn('[index] 清除员工会话：', e.message); }
+      }else if(session.role === 'elder'){
+        const auth = loadJSON('ylh_elder_auth_v1', null);
+        if(auth && auth.token) await DB.revokePublicToken(auth.token);
+        localStorage.removeItem('ylh_elder_auth_v1');
+      }else if(session.role === 'family'){
+        const binding = getBinding();
+        if(binding) await Promise.all(binding.elders.map(x => DB.revokePublicToken(x.token)));
+        localStorage.removeItem(BIND_KEY);
       }
       localStorage.removeItem('ylh_session_v1');
       $('sessionTip').classList.remove('show');
@@ -898,9 +909,11 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   /* ========== 家属：模拟授权登录 → 完善身份抽屉 ========== */
   let authMethod = 'carrier';
   let boundElder = null;
+  let boundAuth = null;
   function openAuthSheet(method){
     authMethod = method;
     boundElder = null;
+    boundAuth = null;
     $('authMethodTip').innerHTML = method === 'carrier'
       ? '本机号码 <b>139****9999</b> · 中国移动'
       : '微信用户 <b>WX-8888</b> · 授权成功';
@@ -941,19 +954,23 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     $('camFrame').classList.remove('ok');
     $('camMask').classList.add('show');
     clearTimeout(camTimer);
-    camTimer = setTimeout(() => {
-      $('camFrame').classList.add('ok');
-      boundElder = loadElders().find(x => x.id === 'e1') || loadElders()[0] || null;
-      if(boundElder){
+    camTimer = setTimeout(async () => {
+      try{
+        boundAuth = await DB.bindFamily('2026121');
+        boundElder = boundAuth.elder;
+        $('camFrame').classList.add('ok');
         const rel = $('fRel').value || '子女';
         $('boundName').textContent = '已成功扫描并绑定：' + (boundElder.name || '王建国').replace(/（.*?）/g, '');
         $('boundMeta').textContent = rel + ' · ' + (boundElder.age || '--') + ' 岁 · ' + (boundElder.living || '居家养老') + (boundElder.community ? '（' + boundElder.community + '）' : '');
         $('boundChip').classList.add('show');
+        toast('✅ 已通过服务端校验并绑定：' + (boundElder.name || '老人'));
+        $('famDoneBtn').disabled = !($('fName').value.trim() && boundAuth);
+        setTimeout(() => $('camMask').classList.remove('show'), 850);
+      }catch(e){
+        toast(e.message || '扫码绑定失败，请改用手动授权码');
+        $('camMask').classList.remove('show');
       }
-      toast('✅ 已成功扫描并绑定：王建国');
-      $('famDoneBtn').disabled = !($('fName').value.trim() && boundElder);
-      setTimeout(() => $('camMask').classList.remove('show'), 850);
-    }, 2000);
+    }, 800);
   }
   $('scanBtn').addEventListener('click', openCamera);
   $('rebindBtn').addEventListener('click', openCamera);
@@ -964,18 +981,19 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     $('manualRow').classList.toggle('show');
     if($('manualRow').classList.contains('show')) $('manualInput').focus();
   });
-  function useManualCode(){
+  async function useManualCode(){
     const code = $('manualInput').value.trim();
-    const list = loadElders();
-    const e = list.find(x => String(AUTH6[x.id] || '') === code)
-      || list.find(x => String(x.phone || '').replace(/\D/g, '') === code);
-    if(!e){ toast('授权码不正确，可尝试 202601'); return; }
-    boundElder = e;
-    $('boundName').textContent = '已成功绑定：' + (e.name || '').replace(/（.*?）/g, '');
-    $('boundMeta').textContent = ($('fRel').value || '子女') + ' · ' + (e.age || '--') + ' 岁 · ' + (e.living || '居家养老');
-    $('boundChip').classList.add('show');
-    toast('绑定成功：' + (e.name || '老人'));
-    $('famDoneBtn').disabled = !$('fName').value.trim();
+    if(!code){ toast('请输入老人手机号或授权码'); return; }
+    try{
+      boundAuth = await DB.bindFamily(code);
+      boundElder = boundAuth.elder;
+      const e = boundElder;
+      $('boundName').textContent = '已成功绑定：' + (e.name || '').replace(/（.*?）/g, '');
+      $('boundMeta').textContent = ($('fRel').value || '子女') + ' · ' + (e.age || '--') + ' 岁 · ' + (e.living || '居家养老');
+      $('boundChip').classList.add('show');
+      toast('绑定成功：' + (e.name || '老人'));
+      $('famDoneBtn').disabled = !$('fName').value.trim();
+    }catch(e){ boundElder = null; boundAuth = null; toast(e.message || '授权码不正确'); }
   }
   $('manualUse').addEventListener('click', useManualCode);
   $('manualInput').addEventListener('keydown', e => { if(e.key === 'Enter') useManualCode(); });
@@ -989,10 +1007,15 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   $('famDoneBtn').addEventListener('click', () => {
     const name = $('fName').value.trim();
     if(!name){ $('fName').classList.add('err'); setTimeout(() => $('fName').classList.remove('err'), 600); toast('请填写您的姓名'); return; }
-    if(!boundElder){ toast('请先扫码或手动输入授权码绑定老人'); return; }
+    if(!boundElder || !boundAuth){ toast('请先扫码或手动输入授权码绑定老人'); return; }
     const rel = $('fRel').value;
     const b = getBinding() || { elders:[], activeId:null };
-    if(!b.elders.some(x => x.id === boundElder.id)) b.elders.push({ id:boundElder.id, relation:rel, ts:Date.now() });
+    const item = {
+      id:boundElder.id, relation:rel, token:boundAuth.token, expiresAt:boundAuth.expiresAt,
+      elder:boundElder, ts:Date.now()
+    };
+    const boundIdx = b.elders.findIndex(x => x.id === boundElder.id);
+    if(boundIdx >= 0) b.elders[boundIdx] = item; else b.elders.push(item);
     b.activeId = boundElder.id; b.ts = Date.now();
     localStorage.setItem(BIND_KEY, JSON.stringify(b));
     /* 回写家属称呼到老人档案 */

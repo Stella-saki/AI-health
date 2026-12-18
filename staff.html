@@ -137,19 +137,20 @@
     </div>
   </div>
 
-  <!-- 身份选择 -->
-  <div class="mask" id="idMask">
+  <!-- 志愿者登录：身份与口令均由服务端校验 -->
+  <div class="mask show" id="idMask">
     <div class="sheet">
-      <h3>选择志愿者身份</h3>
-      <div class="s-sub">身份与社区端志愿者库一致，接单后将记入你的收益</div>
-      <div class="fld"><label>我是</label><select id="idSelect"></select></div>
-      <div class="acts"><button class="btn primary" id="idConfirm">确认进入</button></div>
+      <h3>志愿者登录</h3>
+      <div class="s-sub">请使用机构管理员分发的登录口令，登录后仅可查看本人及待接任务</div>
+      <div class="fld"><label>手机号或志愿者编号</label><input id="idIdentity" autocomplete="username" placeholder="如：13911110001 或 v1"></div>
+      <div class="fld"><label>登录口令</label><input id="idCode" type="password" autocomplete="current-password" placeholder="10 位登录口令"></div>
+      <div class="acts"><button class="btn primary" id="idConfirm">验证并进入</button></div>
     </div>
   </div>
 
   <script src="deploy-config.js?v=20261214"></script>
   <script src="supabase-init.js?v=20261218a"></script>
-  <script src="db.js?v=20261218a"></script>
+  <script src="db.js?v=20261218p4c"></script>
   <script>
   (function(){
     'use strict';
@@ -163,34 +164,38 @@
     function hhmm(ts){ try{ return new Date(ts).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
     function money(min){ return Math.round(UNIT * (Number(min)||0) / 60 + SUBSIDY); }
 
-    /* ---------- 身份 ---------- */
+    /* ---------- 身份：服务端口令校验 + 随机会话 ---------- */
     function applyMe(v){
       me = v;
       $('myName').textContent = v ? v.name : '未登录';
       $('myAva').textContent = v ? (v.name || '志').slice(0,1) : '志';
-      $('mySkill').textContent = v ? (v.skills || '通用服务') + ' · ' + (v.community || '阳光社区') : '请先选择志愿者身份';
+      $('mySkill').textContent = v ? (v.skills || '通用服务') + ' · ' + (v.community || '阳光社区') : '请先登录志愿者账号';
     }
-    function openIdPicker(list){
-      var sel = $('idSelect');
-      sel.innerHTML = list.map(function(v){
-        return '<option value="' + esc(v.id) + '">' + esc(v.name) + ' · ' + esc(v.skills || '通用') + ' · ' + (v.status === 'active' ? '在岗' : '休息') + '</option>';
-      }).join('');
+    function openLogin(){
       $('idMask').classList.add('show');
+      setTimeout(function(){ $('idIdentity').focus(); }, 100);
     }
-    $('idConfirm').addEventListener('click', function(){
-      var id = $('idSelect').value;
-      DB.listVolunteers({}).then(function(list){
-        var v = list.find(function(x){ return x.id === id; });
-        if(v){ applyMe(v); try{ localStorage.setItem('ylh_vol_id', v.id); }catch(e){} }
-        $('idMask').classList.remove('show');
-        renderAll();
-      });
+    $('idConfirm').addEventListener('click', async function(){
+      var identity = $('idIdentity').value.trim();
+      var code = $('idCode').value.trim();
+      if(!identity || !code){ alert('请输入手机号/志愿者编号和登录口令'); return; }
+      var btn = this; btn.disabled = true; btn.textContent = '验证中…';
+      try{
+        await DB.loginVolunteer(identity, code);
+        location.reload();
+      }catch(e){
+        alert(e.message || '登录失败');
+        btn.disabled = false; btn.textContent = '验证并进入';
+      }
     });
-    $('switchBtn').addEventListener('click', function(){
-      DB.listVolunteers({}).then(function(list){
-        if(!list.length){ alert('云端志愿者库为空，请先在社区端「志愿者库」新增志愿者'); return; }
-        openIdPicker(list); $('idMask').classList.add('show');
-      });
+    $('idCode').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('idConfirm').click(); });
+    $('switchBtn').addEventListener('click', async function(){
+      var auth = null;
+      try{ auth = JSON.parse(localStorage.getItem('ylh_volunteer_auth_v1') || 'null'); }catch(e){}
+      if(auth && auth.token) await DB.revokePublicToken(auth.token);
+      localStorage.removeItem('ylh_volunteer_auth_v1');
+      localStorage.removeItem('ylh_vol_id');
+      location.reload();
     });
 
     /* ---------- 渲染 ---------- */
@@ -253,6 +258,7 @@
 
     /* ---------- 数据 ---------- */
     function refresh(){
+      if(!me) return;
       if(window.DB && DB.listCareTasks){
         DB.listCareTasks({}).then(function(rows){ tasks = rows || []; renderAll(); });
       }
@@ -270,14 +276,14 @@
         return;
       }
       if(b.dataset.accept){
-        if(!me){ alert('请先选择志愿者身份'); return; }
+        if(!me){ alert('请先登录志愿者账号'); return; }
         b.disabled = true; b.textContent = '接单中…';
-        DB.updateCareTask(b.dataset.accept, {
-          status: 'accepted', volunteerId: me.id, volunteerName: me.name,
-          acceptedAt: new Date().toISOString()
+        DB.updateCareTask(b.dataset.accept, { status: 'accepted' }).then(function(){
+          alert('✅ 已接单，请按地址上门服务');
+          refresh();
+        }).catch(function(e){
+          alert(e.message || '接单失败'); refresh();
         });
-        setTimeout(refresh, 500);
-        alert('✅ 已接单，请按地址上门服务');
       } else if(b.dataset.done){
         curTask = tasks.find(function(t){ return t.id === b.dataset.done; });
         if(!curTask) return;
@@ -327,40 +333,40 @@
     });
 
     $('doneCancel').addEventListener('click', function(){ $('doneMask').classList.remove('show'); });
-    $('doneSubmit').addEventListener('click', function(){
+    $('doneSubmit').addEventListener('click', async function(){
       if(!curTask || !me) return;
       var txt = $('recText').value.trim();
       if(!txt){ alert('请填写服务记录再提交'); return; }
       var dur = Number($('recDur').value) || 40;
       var btn = this; btn.disabled = true; btn.textContent = '提交中…';
       var t = curTask;
-      DB.updateCareTask(t.id, {
-        status: 'done', completedBy: me.name, volunteerName: me.name, volunteerId: me.id,
-        recordContent: txt, recordPhotos: photos.join(','), durationMin: dur
-      });
-      DB.insertWorkOrder({
-        volunteerId: me.id, volunteerName: me.name, taskId: t.id,
-        elderName: t.elderName || '社区老人', serviceType: t.serviceType || t.title || '志愿服务',
-        durationMin: dur, unitPrice: UNIT, subsidy: SUBSIDY, amount: money(dur), status: 'unsettled'
-      });
-      if(DB.updateVolunteer){ DB.updateVolunteer(me.id, { totalOrders: (me.totalOrders || 0) + 1 }); }
-      setTimeout(function(){
-        btn.disabled = false; btn.textContent = '提交并完成';
+      try{
+        await DB.updateCareTask(t.id, {
+          status: 'done', recordContent: txt, recordPhotos: photos.join(','), durationMin: dur
+        });
+        await DB.insertWorkOrder({ taskId: t.id });
+        await DB.updateVolunteer(me.id, { totalOrders: (me.totalOrders || 0) + 1 });
         $('doneMask').classList.remove('show');
         alert('✅ 已提交服务记录，收益工单已生成 ¥' + money(dur) + '\n社区端会实时看到你的记录');
         refresh();
-      }, 700);
+      }catch(e){
+        alert(e.message || '提交失败，请检查任务状态后重试');
+      }finally{
+        btn.disabled = false; btn.textContent = '提交并完成';
+      }
     });
 
     $('excCancel').addEventListener('click', function(){ $('excMask').classList.remove('show'); });
-    $('excSubmit').addEventListener('click', function(){
+    $('excSubmit').addEventListener('click', async function(){
       var txt = $('excText').value.trim();
       if(!txt){ alert('请填写异常说明'); return; }
       if(!excTask) return;
-      DB.updateCareTask(excTask.id, { exception: txt });
-      $('excMask').classList.remove('show');
-      alert('✅ 已上报社区端，请等待回复');
-      setTimeout(refresh, 500);
+      try{
+        await DB.updateCareTask(excTask.id, { exception: txt });
+        $('excMask').classList.remove('show');
+        alert('✅ 已上报社区端，请等待回复');
+        refresh();
+      }catch(e){ alert(e.message || '异常上报失败'); }
     });
 
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(tb){
@@ -394,56 +400,61 @@
       $('videoMask').classList.remove('show');
     });
 
-    /* ---------- 启动 ---------- */
+    /* ---------- 启动：先恢复服务端会话，再读取数据和订阅 ---------- */
+    function subscribeData(){
+      if(window.DB.subscribeCareTasks){
+        DB.subscribeCareTasks(function(p){
+          if(!p.data) return;
+          var i = tasks.findIndex(function(t){ return t.id === p.data.id; });
+          if(p.event === 'DELETE'){ if(i >= 0) tasks.splice(i, 1); renderAll(); return; }
+          if(i >= 0) tasks[i] = Object.assign(tasks[i], p.data); else tasks.unshift(p.data);
+          renderAll();
+          if(p.event === 'INSERT'){
+            $('newBanner').classList.add('show');
+            if(navigator.vibrate) navigator.vibrate([300,120,300]);
+            setTimeout(function(){ $('newBanner').classList.remove('show'); }, 6000);
+          }
+        });
+      }
+      if(window.DB.subscribeWorkOrders){
+        DB.subscribeWorkOrders(function(p){
+          if(p.event === 'INSERT' && p.data){ orders.unshift(p.data); renderEarn(); }
+        });
+      }
+      if(window.DB.subscribeEmergencyEvents){
+        DB.subscribeEmergencyEvents(function(p){
+          var d = p.data || {};
+          if(!d.id || !me || d.volunteerId !== me.id || d.status === 'closed') return;
+          if(d.videoRoom){ showEmgVideo(d); return; }
+          if(p.event === 'INSERT' || (p.event === 'UPDATE' && d.volunteerName)){
+            var bn = $('newBanner');
+            bn.textContent = '🚨 社区应急调度：' + (d.elderName || '老人') + ' · ' + (d.address || '地址待补充');
+            bn.classList.add('show');
+            if(navigator.vibrate) navigator.vibrate([400,150,400]);
+            setTimeout(function(){
+              bn.classList.remove('show');
+              bn.textContent = '📋 新任务来了！请查看待接单';
+            }, 8000);
+          }
+        });
+      }
+    }
     function boot(){
-      if(!window.DB || !DB.listVolunteers){ setTimeout(boot, 400); return; }
-      DB.listVolunteers({}).then(function(list){
-        var savedId = null;
-        try{ savedId = localStorage.getItem('ylh_vol_id'); }catch(e){}
-        var v = list.find(function(x){ return x.id === savedId; });
-        if(v){ applyMe(v); }
-        else if(list.length){ applyMe(list[0]); try{ localStorage.setItem('ylh_vol_id', list[0].id); }catch(e){} }
-        else { openIdPicker([]); }
-        refresh();
-        if(window.DB.subscribeCareTasks){
-          DB.subscribeCareTasks(function(p){
-            if(!p.data) return;
-            var i = tasks.findIndex(function(t){ return t.id === p.data.id; });
-            if(i >= 0) tasks[i] = Object.assign(tasks[i], p.data); else tasks.unshift(p.data);
-            renderAll();
-            if(p.event === 'INSERT'){
-              $('newBanner').classList.add('show');
-              if(navigator.vibrate) navigator.vibrate([300,120,300]);
-              setTimeout(function(){ $('newBanner').classList.remove('show'); }, 6000);
-            }
-          });
-        }
-        if(window.DB.subscribeWorkOrders){
-          DB.subscribeWorkOrders(function(p){
-            if(p.event === 'INSERT' && p.data){ orders.unshift(p.data); renderEarn(); }
-          });
-        }
-        if(window.DB.subscribeEmergencyEvents){
-          DB.subscribeEmergencyEvents(function(p){
-            var d = p.data || {};
-            if(!d.id) return;
-            var mine = !d.volunteerId || (me && d.volunteerId === me.id);
-            if(d.status === 'closed' || !mine) return;
-            if(d.videoRoom){ showEmgVideo(d); return; }
-            if(p.event === 'INSERT' || (p.event === 'UPDATE' && d.volunteerName)){
-              var bn = $('newBanner');
-              bn.textContent = '🚨 社区应急调度：' + (d.elderName || '老人') + ' · ' + (d.address || '地址待补充');
-              bn.classList.add('show');
-              if(navigator.vibrate) navigator.vibrate([400,150,400]);
-              setTimeout(function(){
-                bn.classList.remove('show');
-                bn.textContent = '📋 新任务来了！请查看待接单';
-              }, 8000);
-            }
-          });
-        }
+      if(!window.DB || !DB.loginVolunteer){ setTimeout(boot, 400); return; }
+      var auth = null;
+      try{ auth = JSON.parse(localStorage.getItem('ylh_volunteer_auth_v1') || 'null'); }catch(e){}
+      if(!auth || !auth.token){ openLogin(); return; }
+      DB.getPublicSession().then(function(session){
+        if(session.role !== 'volunteer' || !session.volunteer) throw new Error('志愿者会话无效');
+        applyMe(DB.camelRow(session.volunteer));
+        $('idMask').classList.remove('show');
+        refresh(); subscribeData();
+        setInterval(function(){ if(me) refresh(); }, 20000);
+      }).catch(function(e){
+        console.warn('[staff] 志愿者会话恢复失败:', e.message);
+        localStorage.removeItem('ylh_volunteer_auth_v1');
+        applyMe(null); openLogin();
       });
-      setInterval(refresh, 20000);
     }
     boot();
   })();
