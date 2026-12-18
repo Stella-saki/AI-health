@@ -14,6 +14,7 @@ Thumbs.db
 .screenshots/
 tools/
 *.apk
+backups/
 android/.gradle/
 android/local.properties
 campus-health-buddy-src.zip

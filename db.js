@@ -48,7 +48,7 @@
       gender: row.gender,
       elderId: row.elder_id,
       elderName: row.elder_name,
-      room: row.room,
+      room: row.room_no || row.room,
       type: row.type,
       source: row.source,
       level: row.level,
@@ -110,11 +110,20 @@
       ability: row.ability,
       history: row.history,
       allergy: row.allergy,
-      careLevel: row.care_level,
+      // 机构养老扩展（新字段优先，兼容旧字段）
+      livingType: row.living_type || row.living,
+      roomNo: row.room_no || row.room,
+      bedNo: row.bed_no,
+      nursingLevel: row.nursing_level || row.care_level,
+      primaryNurseId: row.primary_nurse_id,
+      doctorId: row.doctor_id,
+      admissionDate: row.admission_date,
+      baselineVitals: row.baseline_vitals,
+      careLevel: row.nursing_level || row.care_level,
       community: row.community,
       family: row.family,
       phone: row.phone,
-      living: row.living,
+      living: row.living_type || row.living,
       responder: row.responder,
       hr: row.hr,
       bp: row.bp,
@@ -129,16 +138,23 @@
   // elders CRUD
   // ======================================================
   function listElders(){
-    if(!isReady()) return Promise.resolve(safeLS(LS_KEY_ELDERS, []));
-    return window.SUPABASE.from('elders').select('*').then(function(r){
-      if(r.error) throw r.error;
-      var list = camelRows(r.data);
-      if(list.length) safeSetLS(LS_KEY_ELDERS, list);
-      return list;
-    }).catch(function(e){
-      console.warn('[DB.listElders]', e.message, '→ 本地');
+    function run(){
+      return window.SUPABASE.from('elders').select('*').then(function(r){
+        if(r.error) throw r.error;
+        var list = camelRows(r.data);
+        if(list.length) safeSetLS(LS_KEY_ELDERS, list);
+        return list;
+      }).catch(function(e){
+        console.warn('[DB.listElders]', e.message, '→ 本地');
+        return safeLS(LS_KEY_ELDERS, []);
+      });
+    }
+    // 页面初始化可能早于 Supabase 就绪：充分等待后查询；超时但客户端已存在时仍尝试查询
+    if(!isReady()) return waitReady(10000).then(function(ok){
+      if(ok || window.SUPABASE) return run();
       return safeLS(LS_KEY_ELDERS, []);
     });
+    return run();
   }
 
   function getElder(id){
@@ -190,18 +206,26 @@
     var row = {
       id: id,
       name: data.name,
-      room: data.room || null,
+      room: data.roomNo || data.room || null,
+      room_no: data.roomNo || data.room || null,
+      bed_no: data.bedNo || null,
       age: Number(data.age) || null,
       gender: data.gender || '男',
       ability: data.ability || '完全自理',
       history: data.history || '',
       allergy: data.allergy || '',
-      care_level: data.careLevel || '二级护理',
+      care_level: data.nursingLevel || data.careLevel || '二级护理',
+      nursing_level: data.nursingLevel || data.careLevel || '二级护理',
+      primary_nurse_id: data.primaryNurseId || null,
+      doctor_id: data.doctorId || null,
+      admission_date: data.admissionDate || null,
+      baseline_vitals: data.baselineVitals || null,
       community: data.community || '',
       address: data.address || null,
       family: data.family || '',
       phone: data.phone || null,
-      living: data.living || '机构养老',
+      living: data.livingType || data.living || '机构养老',
+      living_type: data.livingType || data.living || '机构养老',
       responder: data.responder || '院内护士',
       caregiver: data.caregiver || null,
       hr: Number(data.hr) || 75,
@@ -216,8 +240,8 @@
     var ls = safeLS(LS_KEY_ELDERS, []);
     ls.push(camelRow(row));
     safeSetLS(LS_KEY_ELDERS, ls);
-    // 云端
-    if(isReady()){
+    // 云端：就绪前保存也要等待，避免页面刚打开时新增只写本地、刷新后丢失
+    function cloudInsert(){
       return window.SUPABASE.from('elders').insert(row).then(function(r){
         if(r.error) console.warn('[DB.insertElder]', r.error.message);
         else console.log('[DB.insertElder] ✓', row.name, '授权码:', inviteCode);
@@ -227,7 +251,11 @@
         return Object.assign({ inviteCode: inviteCode }, data, { id: id });
       });
     }
-    return Promise.resolve(Object.assign({ inviteCode: inviteCode }, data, { id: id }));
+    if(isReady()) return cloudInsert();
+    return waitReady(8000).then(function(ok){
+      if(ok || window.SUPABASE) return cloudInsert();
+      return Object.assign({ inviteCode: inviteCode }, data, { id: id });
+    });
   }
 
   function updateElder(id, patch){
@@ -236,7 +264,7 @@
     var idx = ls.findIndex(function(x){ return x.id === id; });
     if(idx >= 0){ ls[idx] = Object.assign({}, ls[idx], patch); safeSetLS(LS_KEY_ELDERS, ls); }
     // 云端
-    if(isReady()){
+    function cloudUpdate(){
       var row = {};
       Object.keys(patch).forEach(function(k){
         // camelCase → snake_case（只映射已知字段）
@@ -247,12 +275,24 @@
                     name:'name', inviteCode:'invite_code', exitDate:'exit_date' };
         row[map[k] || k] = patch[k];
       });
+      // 机构养老字段：新旧字段双写，兼容老人端 / 家属端旧读取逻辑
+      if(patch.livingType !== undefined){ row.living_type = patch.livingType; row.living = patch.livingType; }
+      if(patch.living !== undefined){ row.living_type = patch.living; }
+      if(patch.roomNo !== undefined){ row.room_no = patch.roomNo; row.room = patch.roomNo; }
+      if(patch.room !== undefined){ row.room_no = patch.room; }
+      if(patch.bedNo !== undefined) row.bed_no = patch.bedNo;
+      if(patch.nursingLevel !== undefined){ row.nursing_level = patch.nursingLevel; row.care_level = patch.nursingLevel; }
+      if(patch.primaryNurseId !== undefined) row.primary_nurse_id = patch.primaryNurseId;
+      if(patch.doctorId !== undefined) row.doctor_id = patch.doctorId;
+      if(patch.admissionDate !== undefined) row.admission_date = patch.admissionDate || null;
+      if(patch.baselineVitals !== undefined) row.baseline_vitals = patch.baselineVitals;
       row.updated_at = new Date().toISOString();
       return window.SUPABASE.from('elders').update(row).eq('id', id).then(function(r){
         if(r.error) console.warn('[DB.updateElder]', r.error.message);
       });
     }
-    return Promise.resolve();
+    if(isReady()) return cloudUpdate();
+    return waitReady(8000).then(function(ok){ if(ok || window.SUPABASE) return cloudUpdate(); });
   }
 
   function deleteElder(id){
@@ -260,13 +300,14 @@
     var ls = safeLS(LS_KEY_ELDERS, []).filter(function(x){ return x.id !== id; });
     safeSetLS(LS_KEY_ELDERS, ls);
     // 云端
-    if(isReady()){
+    function cloudDelete(){
       return window.SUPABASE.from('elders').delete().eq('id', id).then(function(r){
         if(r.error) console.warn('[DB.deleteElder]', r.error.message);
         else console.log('[DB.deleteElder] ✓ 已办理出院', id);
       });
     }
-    return Promise.resolve();
+    if(isReady()) return cloudDelete();
+    return waitReady(8000).then(function(ok){ if(ok || window.SUPABASE) return cloudDelete(); });
   }
 
   // ======================================================
@@ -423,7 +464,7 @@
       }).catch(function(){ return []; });
     }
     // 页面初始化可能早于 Supabase 就绪：等一小段再查，避免误判为「无任务」
-    if(!isReady()) return waitReady(3500).then(function(ok){ return ok ? run() : []; });
+    if(!isReady()) return waitReady(10000).then(function(ok){ return ok ? run() : []; });
     return run();
   }
 
@@ -460,6 +501,20 @@
       safeSetLS('ylh_volunteers_v1', rows);
       return rows;
     }).catch(function(){ return safeLS('ylh_volunteers_v1', []); });
+  }
+
+  /* 机构员工（责任护士 / 医生）—— 下拉数据从 Supabase 读取 */
+  function listCareStaff(){
+    function run(){
+      return window.SUPABASE.from('care_staff').select('*').order('role', { ascending: true }).then(function(r){
+        if(r.error) throw r.error;
+        return (r.data || []).filter(function(x){ return x.active !== false; }).map(function(x){
+          return { id:x.id, name:x.name, role:x.role, phone:x.phone, active:x.active };
+        });
+      }).catch(function(){ return []; });
+    }
+    if(!isReady()) return waitReady(10000).then(function(ok){ return ok ? run() : []; });
+    return run();
   }
 
   function insertVolunteer(data){
@@ -774,6 +829,7 @@
     listCareTasks: listCareTasks,
     // volunteers
     listVolunteers: listVolunteers,
+    listCareStaff: listCareStaff,
     insertVolunteer: insertVolunteer,
     updateVolunteer: updateVolunteer,
     // work_orders

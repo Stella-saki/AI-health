@@ -973,6 +973,8 @@ if(settings.keyVersion !== DEFAULT_SETTINGS.keyVersion){
   localStorage.setItem('ylh_settings_v1', JSON.stringify(settings));
 }
 if(!settings.apiKey) settings.apiKey = DEFAULT_SETTINGS.apiKey;
+// P2：未手动填写 Key 时走服务端代理（密钥不落前端）
+const LLM_PROXY = (String(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || '').replace(/\/+$/,'')) + '/api/llm/chat';
 
 // LLM 请求锁：防止重复点击"重新分析"导致并发
 let insightBusy = false;
@@ -1212,8 +1214,9 @@ async function refreshInsight(){
   const apiKey = settings.apiKey || '';
   const baseUrl = settings.baseUrl || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
   const model = settings.model || 'qwen-turbo';
+  const useProxy = !apiKey;
 
-  if(!apiKey){
+  if(!apiKey && !LLM_PROXY){
     typeInsight(`今天${elderShort()}的饮食记录看起来不错，记得提醒多喝水，下午可以陪到院子里晒晒太阳 ☀️`, true);
     insightBusy = false;
     return;
@@ -1222,9 +1225,11 @@ async function refreshInsight(){
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 10000);
   try{
-    const resp = await fetch(baseUrl + '/chat/completions', {
+    const resp = await fetch(useProxy ? LLM_PROXY : (baseUrl + '/chat/completions'), {
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer ' + apiKey},
+      headers: useProxy
+        ? {'Content-Type':'application/json'}
+        : {'Content-Type':'application/json','Authorization':'Bearer ' + apiKey},
       body: JSON.stringify({
         model,
         messages:[

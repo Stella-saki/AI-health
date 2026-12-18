@@ -570,7 +570,7 @@
 </style>
 <script src="deploy-config.js?v=20261214"></script>
 <script src="supabase-init.js?v=20261214"></script>
-<script src="db.js?v=20261214c"></script>
+<script src="db.js?v=20261214e"></script>
 </head>
 <body>
 
@@ -983,21 +983,27 @@
     </div>
   </div>
 
-  <!-- 弹窗：新增 / 编辑老人档案 -->
+  <!-- 弹窗：新增 / 编辑老人档案（居家 / 机构） -->
   <div class="modal" id="addElderModal">
-    <div class="dialog">
+    <div class="dialog" style="max-height:90vh;overflow:auto">
       <h3 id="aelTitle">新增老人</h3>
       <div class="sub" id="aelSub">录入后立即显示在下方档案表格，并同步到 Supabase</div>
       <div class="f-row"><label>姓名 *</label><input id="fName" placeholder="如：刘奶奶"></div>
       <div class="f-row"><label>年龄 *</label><input id="fAge" type="number" min="60" max="110" placeholder="如：80"></div>
-      <div class="f-row"><label>房间 / 门牌 *</label><input id="fRoom" placeholder="如：206 / 3号楼2单元502"></div>
+      <div class="f-row"><label>居住状态 *</label><select id="fLivingType"><option>居家养老</option><option>机构养老</option></select></div>
       <div class="f-row"><label>能力标签</label><select id="fAbility"><option>完全自理</option><option>半失能</option></select></div>
-      <div class="f-row"><label>护理等级</label><select id="fCareLevel"><option>二级护理</option><option>一级护理</option></select></div>
+      <div class="f-row"><label>所属社区</label><input id="fCommunity" placeholder="如：阳光社区"></div>
+      <div class="f-row"><label>详细地址 <span style="color:var(--sub)">（居家必填）</span></label><input id="fAddress" placeholder="如：3号楼2单元502"></div>
+      <div class="f-row"><label>房间号 <span style="color:var(--sub)">（机构必填）</span></label><input id="fRoomNo" placeholder="如：206"></div>
+      <div class="f-row"><label>床位号 <span style="color:var(--sub)">（机构必填）</span></label><input id="fBedNo" placeholder="如：2"></div>
+      <div class="f-row"><label>护理等级</label><select id="fNursingLevel"><option>一级护理</option><option>二级护理</option><option>三级护理</option></select></div>
+      <div class="f-row"><label>责任护士</label><select id="fPrimaryNurse"><option value="">未指定</option></select></div>
+      <div class="f-row"><label>责任医生</label><select id="fDoctor"><option value="">未指定</option></select></div>
+      <div class="f-row"><label>入住日期</label><input id="fAdmissionDate" type="date"></div>
+      <div class="f-row"><label>基线血压</label><input id="fBaseBp" placeholder="如：128/78"></div>
+      <div class="f-row"><label>基线心率</label><input id="fBaseHr" type="number" min="30" max="180" placeholder="如：72"></div>
       <div class="f-row"><label>既往病史</label><input id="fHistory" placeholder="如：高血压、2型糖尿病"></div>
       <div class="f-row"><label>过敏史</label><input id="fAllergy" placeholder="如：青霉素过敏 / 无已知过敏"></div>
-      <div class="f-row"><label>居住状态</label><select id="fLiving"><option>机构养老</option><option>居家养老</option></select></div>
-      <div class="f-row"><label>所属社区</label><input id="fCommunity" placeholder="居家老人填写，如：阳光社区"></div>
-      <div class="f-row"><label>详细地址</label><input id="fAddress" placeholder="如：3号楼2单元502（120 与志愿者上门用）"></div>
       <div class="f-row"><label>责任响应人</label><select id="fResponder"><option>院内护士</option><option>家属</option><option>社区网格员</option></select></div>
       <div class="f-row"><label>家属姓名</label><input id="fFamily" placeholder="如：刘小明（儿子）"></div>
       <div class="f-row"><label>家属电话</label><input id="fPhone" placeholder="如：137****8899"></div>
@@ -1208,7 +1214,7 @@
   const saveBindings = () => localStorage.setItem('ylh_bindings_v1', JSON.stringify(state.bindings));
   const saveAck      = () => localStorage.setItem('ylh_alarm_ack_v1', JSON.stringify(state.ack));
   function elderById(id){ return state.elders.find(x => x.id === id); }
-  function elderLiving(id){ const e = elderById(id); return e ? (e.living || '院内照护') : '院内照护'; }
+  function elderLiving(id){ const e = elderById(id); return e ? (e.livingType || e.living || '机构养老') : '机构养老'; }
 
   let toastTimer = null;
   function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
@@ -1237,13 +1243,13 @@
       <div class="elder-card ${e.alert ? 'alert' : ''}">
         <div class="e-head">
           <div class="e-ava">${esc(e.name[0])}</div>
-          <div><div class="e-name">${esc(e.name)}</div><div class="e-meta">${e.living==='居家养老' ? esc(e.community||'居家') + (e.address ? ' · ' + esc(e.address) : '') : esc(e.room)+' 室'} · ${e.age} 岁 · <span class="chip-living ${e.living==='居家养老'?'home':'inst'}">${e.living||'机构养老'}</span> · <span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'完全自理'}</span></div></div>
-          <span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status)}</span>
+          <div><div class="e-name">${esc(e.name)}</div><div class="e-meta">${(e.livingType||e.living)==='居家养老' ? esc(e.community||'居家') + (e.address ? ' · ' + esc(e.address) : '') : ('房间 ' + esc(e.roomNo||e.room||'—') + (e.bedNo ? ' · ' + esc(e.bedNo) + ' 床' : '') + ' · ' + esc(staffNameById(e.primaryNurseId)))} · ${e.age ? e.age + ' 岁' : '年龄未录入'} · <span class="chip-living ${(e.livingType||e.living)==='居家养老'?'home':'inst'}">${e.livingType||e.living||'—'}</span> · <span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'完全自理'}</span></div></div>
+          <span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status || '良好')}</span>
         </div>
         <div class="e-vitals">
-          <div class="v-box ${e.hr > 90 ? 'bad' : ''}"><div class="k">心率</div><div class="v">${e.hr}<small>bpm</small></div></div>
-          <div class="v-box"><div class="k">血压</div><div class="v">${esc(e.bp)}<small>mmHg</small></div></div>
-          <div class="v-box"><div class="k">今日情绪</div><div class="v" style="font-size:14px">${esc(e.mood)}</div></div>
+          <div class="v-box ${e.hr > 90 ? 'bad' : ''}"><div class="k">心率</div><div class="v">${e.hr || '—'}<small>bpm</small></div></div>
+          <div class="v-box"><div class="k">血压</div><div class="v">${esc(e.bp || '—')}<small>mmHg</small></div></div>
+          <div class="v-box"><div class="k">今日情绪</div><div class="v" style="font-size:14px">${esc(e.mood || '—')}</div></div>
         </div>
         ${e.alert
           ? `<div class="alert-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>模拟手表报警：心率持续偏高</div>`
@@ -1277,7 +1283,11 @@
     if(!e) return;
     state.detailId = id;
     $('detailName').textContent = e.name + ' · 健康详情';
-    $('detailMeta').textContent = (e.living==='居家养老' ? (e.community||'居家') : e.room + ' 室') + ' · ' + e.age + ' 岁 · 近 7 天心率趋势';
+    const inst = (e.livingType || e.living) === '机构养老';
+    $('detailMeta').textContent = (inst
+      ? '房间 ' + (e.roomNo || e.room || '—') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '') + ' · ' + (e.nursingLevel || e.careLevel || '—') + ' · 责任护士 ' + staffNameById(e.primaryNurseId)
+      : (e.community || '居家') + (e.address ? ' · ' + e.address : ''))
+      + ' · ' + (e.age ? e.age + ' 岁' : '年龄未录入') + ' · 近 7 天心率趋势';
     $('detailModal').classList.add('show');
 
     // 生成近 7 天日期 + 以当前心率为基准的假数据
@@ -1349,36 +1359,35 @@
 
   /* ===== 渲染：档案 / 绑定 / 报警 ===== */
   function renderArchives(){
-    const opts = (arr, val) => arr.map(o => `<option${o===val?' selected':''}>${o}</option>`).join('');
     const rows = state.elders.length
-      ? state.elders.map(e => `
+      ? state.elders.map(e => {
+        const inst = (e.livingType || e.living) === '机构养老';
+        const roomText = inst
+          ? (e.roomNo || e.room || '—') + ' 室' + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '')
+          : esc(e.community || '居家') + (e.address ? '<br><span style="color:var(--sub);font-size:11px">' + esc(e.address) + '</span>' : '');
+        const nurseText = staffNameById(e.primaryNurseId);
+        return `
       <tr>
-        <td style="font-weight:700">${esc(e.name)}</td><td>${e.age} 岁</td>
+        <td style="font-weight:700">${esc(e.name)}</td>
+        <td>${e.age ? e.age + ' 岁' : '—'}</td>
         <td><span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'完全自理'}</span></td>
-        <td><span class="chip-living ${e.careLevel==='一级护理'?'home':'inst'}">${e.careLevel||'二级护理'}</span></td>
-        <td>${e.living==='居家养老'
-            ? esc(e.community||'居家') + (e.address ? '<br><span style="color:var(--sub);font-size:11px">' + esc(e.address) + '</span>' : '')
-            : esc(e.room)+' 室'}</td>
+        <td>${roomText}</td>
+        <td>${esc(e.nursingLevel || e.careLevel || '—')}</td>
+        <td>${esc(nurseText)}</td>
+        <td><span class="chip-living ${inst?'inst':'home'}">${e.livingType || e.living || '—'}</span></td>
+        <td><span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status || '良好')}</span></td>
         <td>${esc(e.family || '未绑定')}</td>
-        <td class="med-cell"><b>病史</b>${esc(e.history || '暂无记录')}<br><b>过敏</b>${esc(e.allergy || '无已知过敏')}</td>
-        <td><select class="mini-sel" data-field="living" data-id="${e.id}">${opts(LIVING_OPTS, e.living||'机构养老')}</select></td>
-        <td><select class="mini-sel" data-field="responder" data-id="${e.id}">${opts(RESPONDER_OPTS, e.responder||'院内护士')}</select></td>
-        <td><span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status)}</span></td>
         <td style="white-space:nowrap">
           <button class="sm-btn primary" data-edit-elder="${e.id}" style="margin-right:6px">编辑</button>
           <button class="sm-btn" data-discharge="${e.id}">出院</button>
         </td>
-      </tr>`).join('')
-      : `<tr class="empty-row"><td colspan="11">${emptyHTML('暂无老人档案', '去「数据总览」点击「新增老人」')}</td></tr>`;
+      </tr>`;
+      }).join('')
+      : `<tr class="empty-row"><td colspan="10">${emptyHTML('暂无老人档案', '点击「新增老人」录入第一位老人')}</td></tr>`;
     $('archiveTbl').innerHTML = `
-      <tr><th>姓名</th><th>年龄</th><th>能力标签</th><th>护理等级</th><th>房间/社区/地址</th><th>绑定家属</th><th>健康档案</th><th>居住状态</th><th>责任响应人</th><th>健康状态</th><th>操作</th></tr>` + rows;
+      <tr><th>姓名</th><th>年龄</th><th>能力标签</th><th>房间/床位</th><th>护理等级</th><th>责任护士</th><th>居住状态</th><th>健康状态</th><th>绑定家属</th><th>操作</th></tr>` + rows;
     document.querySelectorAll('[data-edit-elder]').forEach(btn => btn.addEventListener('click', () => openEditElder(btn.dataset.editElder)));
     document.querySelectorAll('[data-discharge]').forEach(btn => btn.addEventListener('click', () => dischargeElder(btn.dataset.discharge)));
-    document.querySelectorAll('.mini-sel').forEach(sel => sel.addEventListener('change', () => {
-      const e = elderById(sel.dataset.id);
-      if(e){ e[sel.dataset.field] = sel.value; saveElders(); renderCards(); }
-      toast('已更新 ' + (e?e.name:'') + ' 的档案');
-    }));
   }
   function renderBindings(){
     const rows = state.bindings.length
@@ -1443,9 +1452,9 @@
 
   function emgAddressOf(e){
     if(!e) return '地址待补充';
-    return e.living === '居家养老'
-      ? ((e.community || '阳光社区') + (e.room ? ' · ' + e.room : '') + (e.address ? ' · ' + e.address : ''))
-      : ((e.room || '--') + ' 室');
+    return (e.livingType || e.living) === '居家养老'
+      ? ((e.community || '阳光社区') + (e.address ? ' · ' + e.address : (e.room ? ' · ' + e.room : '')))
+      : ('房间 ' + (e.roomNo || e.room || '--') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : ''));
   }
   function emgTimeText(ts){
     const d = new Date(ts || Date.now());
@@ -1674,7 +1683,7 @@
     const sel = $('briefElder'); if(!sel) return;
     const cur = sel.value;
     sel.innerHTML = state.elders.map(e =>
-      `<option value="${e.id}">${esc(e.name)} · ${esc(e.living||'机构养老')} · ${esc(e.ability||'完全自理')}</option>`).join('');
+      `<option value="${e.id}">${esc(e.name)} · ${esc(e.livingType||e.living||'居家养老')} · ${esc(e.ability||'完全自理')}</option>`).join('');
     if(cur && state.elders.some(e => e.id === cur)) sel.value = cur;
   }
 
@@ -1687,10 +1696,10 @@
     const nursing = load(NURSING_KEY, []).filter(n => n.ts >= t0 && (n.elderId === e.id || n.elderName === e.name));
     const doneOrders = orders.filter(o => o.status === 'done').length;
     const maxHr = hrs.length ? Math.max(...hrs) : (e.hr || 0);
-    const home = e.living === '居家养老';
+    const home = (e.livingType || e.living) === '居家养老';
     const diet = records.length
       ? records.map(r => r.raw).slice(0, 4).join('；')
-      : (home ? '早餐：小米粥、鸡蛋；午餐：青菜面、苹果（家属代记）' : '早餐：小米粥、鸡蛋；午餐：软米饭、清蒸鱼、青菜（护工登记）');
+      : '今日暂无饮食记录';
     const nursingText = [
       nursing.length ? '物理理疗 ' + nursing.length + ' 次（护士站已派单）' : '',
       orders.length ? '生活服务工单 ' + orders.length + ' 单（已完成 ' + doneOrders + ' 单）' : ''
@@ -1795,52 +1804,12 @@
   const TASKS_KEY = 'ylh_tasks_v1';
   const STAFF_NAME = '张护工';
   let curTaskId = null;
-  function loadTasks(){ return load(TASKS_KEY, []); }
+  function loadTasks(){ return load(TASKS_KEY, []).filter(t => !String(t.id).startsWith('t-seed')); }
   function saveTasks(l){ localStorage.setItem(TASKS_KEY, JSON.stringify(l)); }
   function hhmm(ts){ const d = new Date(ts); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
 
-  /* 演示种子：未处理 SOS 报警 + 待办任务（报警中心 ⇄ 工作台联动）；已有人工报警时直接挂到最新未处理报警上 */
-    (function seedStaffDemo(){
-    const emgs = load('ylh_emergency_v1', []);
-    let tasks = loadTasks();
-    const repairSeedAlarm = () => {
-      /* 兼容旧数据：t-seed-sos 已存在但引用的报警记录缺失时，补一条对应报警 */
-      if(tasks.some(t => t.id === 't-seed-sos') && !emgs.some(x => x.id === 'emg-seed-1')){
-        const ts = Date.now() - 12*60000, d = new Date(ts);
-        emgs.unshift({ id:'emg-seed-1', ts, time:p2(d.getHours()) + ':' + p2(d.getMinutes()),
-          code:'SOS-8842', source:'button', elderId:'e1', elderName:'王建国（王爷爷）',
-          living:'居家养老', text:'按下床头 SOS 紧急呼叫按钮', hr:115 });
-        localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgs));
-      }
-    };
-    if(!tasks.length){
-      const unacked = emgs.find(ev => !state.ack[ev.id]);
-      let sosTask;
-      if(unacked){
-        sosTask = { id:'t-seed-sos', level:'high', tag:'紧急', elderId:unacked.elderId || 'e1',
-          elderName:unacked.elderName || '王建国（王爷爷）', living:unacked.living || '居家养老',
-          type:'SOS 紧急呼叫', text:unacked.text || '触发 SOS 报警，需立即上门查看老人情况',
-          status:'pending', alarmId:unacked.id, ts:unacked.ts || Date.now()-4*60000, src:'sos' };
-      } else {
-        const ts = Date.now() - 12*60000, d = new Date(ts);
-        emgs.unshift({ id:'emg-seed-1', ts, time:p2(d.getHours()) + ':' + p2(d.getMinutes()),
-          code:'SOS-8842', source:'button', elderId:'e1', elderName:'王建国（王爷爷）',
-          living:'居家养老', text:'按下床头 SOS 紧急呼叫按钮', hr:115 });
-        localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgs));
-        sosTask = { id:'t-seed-sos', level:'high', tag:'紧急', elderId:'e1', elderName:'王建国（王爷爷）', living:'居家养老',
-          type:'SOS 紧急呼叫', text:'触发 SOS 报警，需立即上门查看老人情况', status:'pending',
-          alarmId:'emg-seed-1', ts:Date.now()-4*60000, src:'sos' };
-      }
-      tasks = [sosTask, { id:'t-seed-clean', level:'normal', tag:'普通', elderId:'e2', elderName:'李秀兰（李奶奶）', living:'机构养老',
-        place:'203 室', type:'保洁服务', text:'预约打扫卫生（房间保洁 + 阳台清理）', status:'pending',
-        ts:Date.now()-30*60000, src:'booking' }];
-      saveTasks(tasks);
-    } else {
-      repairSeedAlarm();
-    }
-  })();
-
-  function staffServedCount(){ return 3 + loadTasks().filter(t => t.status === 'done').length; }
+  /* 已移除写死的演示任务：任务列表只来自报警派单 / Supabase 同步 */
+  function staffServedCount(){ return loadTasks().filter(t => t.status === 'done').length; }
   function renderStaffBadge(){
     const n = loadTasks().filter(t => t.status !== 'done').length;
     const b = $('staffBadge');
@@ -2045,10 +2014,10 @@
     curBriefElder = e; curBriefReport = null;
     $('dwAva').textContent = (e.name || '老')[0];
     $('dwName').textContent = e.name;
-    $('dwMeta').textContent = (e.living === '居家养老'
+    $('dwMeta').textContent = ((e.livingType || e.living) === '居家养老'
         ? (e.community || '居家') + ' · 居家养老'
-        : (e.room || '--') + ' 室 · 机构养老')
-      + ' · ' + e.age + ' 岁 · ' + (e.careLevel || '二级护理');
+        : '房间 ' + (e.roomNo || e.room || '--') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '') + ' · 机构养老')
+      + ' · ' + (e.age ? e.age + ' 岁' : '年龄未录入') + ' · ' + (e.nursingLevel || e.careLevel || '二级护理');
     $('dwGenBtn').textContent = '✨ AI 生成今日简报';
     $('dwGenBtn').disabled = false;
     $('dwGenBtn').classList.remove('regenerate');
@@ -2072,7 +2041,7 @@
     const bp = e.bp || '135/85';
     const family = [
       '今天是 ' + fmtDate(new Date()) + '，' + nm + '今日三餐正常'
-        + (e.living === '居家养老'
+        + ((e.livingType || e.living) === '居家养老'
           ? '，午餐摄入 350g 面条（碳水偏高，AI 已建议增加蛋白质）。'
           : '，均在机构食堂就餐，午餐碳水偏高，已建议增加蛋白质。'),
       '上午参与了半小时听曲活动，情绪平稳' + (anom ? '，午后稍感疲惫，已安排午休。' : '，精神不错。'),
@@ -2188,21 +2157,61 @@
     if(!$('userMenu').contains(e.target)){ userDrop.classList.remove('show'); userBtn.setAttribute('aria-expanded', 'false'); }
   });
 
-  /* ===== 新增老人账号 ===== */
-  function openAddElder(){ ['fName','fAge','fRoom','fFamily','fPhone'].forEach(id => $(id).value = ''); $('addElderModal').classList.add('show'); $('fName').focus(); }
+  /* ===== 新增 / 编辑老人档案（居家 / 机构） ===== */
   let editingElderId = null;
-  const ELDER_FORM_FIELDS = ['fName','fAge','fRoom','fAbility','fCareLevel','fHistory','fAllergy','fLiving','fCommunity','fAddress','fResponder','fFamily','fPhone'];
+  let careStaffList = [];
+  const ELDER_FORM_FIELDS = ['fName','fAge','fLivingType','fAbility','fCommunity','fAddress','fRoomNo','fBedNo','fNursingLevel','fPrimaryNurse','fDoctor','fAdmissionDate','fBaseBp','fBaseHr','fHistory','fAllergy','fResponder','fFamily','fPhone'];
+  function staffNameById(id){
+    if(!id) return '—';
+    const s = careStaffList.find(x => x.id === id);
+    return s ? s.name : id;
+  }
+  function fillStaffSelects(){
+    const nurse = $('fPrimaryNurse'), doc = $('fDoctor');
+    if(!nurse || !doc) return;
+    const mk = arr => '<option value="">未指定</option>' + arr.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    const nv = nurse.value, dv = doc.value;
+    nurse.innerHTML = mk(careStaffList.filter(x => x.role === 'nurse'));
+    doc.innerHTML = mk(careStaffList.filter(x => x.role === 'doctor'));
+    if(nv) nurse.value = nv;
+    if(dv) doc.value = dv;
+  }
+  async function loadCareStaff(){
+    try{ careStaffList = (window.DB && DB.listCareStaff) ? await DB.listCareStaff() : []; }
+    catch(e){ careStaffList = []; }
+    fillStaffSelects();
+    if($('archiveTbl')) renderArchives();
+    if($('elderCards')) renderCards();
+  }
+  function ensureOption(sel, id, label){
+    if(!sel || !id) return;
+    if(!Array.from(sel.options).some(o => o.value === id)){
+      const o = document.createElement('option');
+      o.value = id; o.textContent = label || id;
+      sel.appendChild(o);
+    }
+  }
   function fillElderForm(e){
+    fillStaffSelects();
     $('fName').value = e.name || '';
     $('fAge').value = e.age || '';
-    $('fRoom').value = e.room || '';
+    $('fLivingType').value = e.livingType || e.living || '居家养老';
     $('fAbility').value = e.ability || '完全自理';
-    $('fCareLevel').value = e.careLevel || '二级护理';
-    $('fHistory').value = e.history || '';
-    $('fAllergy').value = e.allergy || '';
-    $('fLiving').value = e.living || '机构养老';
     $('fCommunity').value = e.community || '';
     $('fAddress').value = e.address || '';
+    $('fRoomNo').value = e.roomNo || e.room || '';
+    $('fBedNo').value = e.bedNo || '';
+    $('fNursingLevel').value = e.nursingLevel || e.careLevel || '二级护理';
+    ensureOption($('fPrimaryNurse'), e.primaryNurseId, staffNameById(e.primaryNurseId));
+    ensureOption($('fDoctor'), e.doctorId, e.doctorId);
+    $('fPrimaryNurse').value = e.primaryNurseId || '';
+    $('fDoctor').value = e.doctorId || '';
+    $('fAdmissionDate').value = (e.admissionDate || '').slice(0, 10);
+    const bv = e.baselineVitals || {};
+    $('fBaseBp').value = bv.bp || e.bp || '';
+    $('fBaseHr').value = bv.hr || '';
+    $('fHistory').value = e.history || '';
+    $('fAllergy').value = e.allergy || '';
     $('fResponder').value = e.responder || '院内护士';
     $('fFamily').value = e.family || '';
     $('fPhone').value = e.phone || '';
@@ -2210,8 +2219,11 @@
   function openAddElder(){
     editingElderId = null;
     ELDER_FORM_FIELDS.forEach(id => { const el = $(id); if(!el) return; if(el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; });
-    $('fAbility').value = '完全自理'; $('fCareLevel').value = '二级护理';
-    $('fLiving').value = '机构养老'; $('fResponder').value = '院内护士';
+    fillStaffSelects();
+    $('fLivingType').value = '居家养老';
+    $('fAbility').value = '完全自理';
+    $('fNursingLevel').value = '二级护理';
+    $('fResponder').value = '院内护士';
     $('aelTitle').textContent = '新增老人';
     $('aelSub').textContent = '录入后立即显示在下方档案表格，并同步到 Supabase';
     $('addElderSave').textContent = '确认录入';
@@ -2223,7 +2235,7 @@
     editingElderId = id;
     fillElderForm(e);
     $('aelTitle').textContent = '编辑档案 · ' + e.name;
-    $('aelSub').textContent = '可修改基础资料、详细地址与家属联系方式，保存后三端实时同步';
+    $('aelSub').textContent = '可修改基础资料、房间床位、责任护士与家属联系方式，保存后同步 Supabase';
     $('addElderSave').textContent = '保存修改';
     $('addElderModal').classList.add('show');
   }
@@ -2241,34 +2253,51 @@
   $('addElderBtn').addEventListener('click', openAddElder);
   $('addElderBtn2').addEventListener('click', openAddElder);
   $('addElderCancel').addEventListener('click', () => { $('addElderModal').classList.remove('show'); editingElderId = null; });
-  ['fName','fAge','fRoom','fFamily','fPhone','fAddress','fCommunity'].forEach(id => $(id).addEventListener('input', () => $(id).classList.remove('err')));
+  ['fName','fAge','fRoomNo','fBedNo','fFamily','fPhone','fAddress','fCommunity'].forEach(id => $(id).addEventListener('input', () => $(id).classList.remove('err')));
   $('addElderSave').addEventListener('click', async () => {
-    const name = $('fName').value.trim(), age = parseInt($('fAge').value, 10), room = $('fRoom').value.trim();
-    const living = $('fLiving').value;
+    const name = $('fName').value.trim();
+    const age = parseInt($('fAge').value, 10);
+    const livingType = $('fLivingType').value;
     const community = $('fCommunity').value.trim();
     const address = $('fAddress').value.trim();
+    const roomNo = $('fRoomNo').value.trim();
+    const bedNo = $('fBedNo').value.trim();
     const missing = [];
     if(!name) missing.push('fName');
     if(!age) missing.push('fAge');
-    if(living === '机构养老' && !room) missing.push('fRoom');
-    if(living === '居家养老' && !address) missing.push('fAddress');
+    if(livingType === '机构养老'){
+      if(!roomNo) missing.push('fRoomNo');
+      if(!bedNo) missing.push('fBedNo');
+    } else if(!address) missing.push('fAddress');
     if(missing.length){
       missing.forEach(id => { const el = $(id); el.classList.add('err'); setTimeout(() => el.classList.remove('err'), 1500); });
-      toast(living === '居家养老' ? '请填写姓名、年龄和详细地址' : '请填写必填项：姓名、年龄、房间号');
+      toast(livingType === '机构养老' ? '机构养老必须填写房间号和床位号' : '居家养老必须填写详细地址');
       $(missing[0]).focus();
       return;
     }
+    const baseHr = parseInt($('fBaseHr').value, 10) || null;
+    const baseBp = $('fBaseBp').value.trim() || null;
+    const nursingLevel = $('fNursingLevel').value;
     const payload = {
-      name: name, room: room || address, age: age,
+      name: name, age: age,
+      livingType: livingType,
+      living: livingType,
       ability: $('fAbility').value,
-      careLevel: $('fCareLevel').value,
+      nursingLevel: nursingLevel,
+      careLevel: nursingLevel,
+      primaryNurseId: $('fPrimaryNurse').value || null,
+      doctorId: $('fDoctor').value || null,
+      admissionDate: $('fAdmissionDate').value || null,
+      baselineVitals: { bp: baseBp, hr: baseHr },
+      roomNo: roomNo || null,
+      bedNo: bedNo || null,
+      room: roomNo || address,
       history: $('fHistory').value.trim() || '暂无记录',
       allergy: $('fAllergy').value.trim() || '无已知过敏',
-      living: living,
       responder: $('fResponder').value,
       family: $('fFamily').value.trim() || '未绑定',
       phone: $('fPhone').value.trim() || '',
-      community: community || (living === '居家养老' ? '阳光社区' : ''),
+      community: community || (livingType === '居家养老' ? '阳光社区' : ''),
       address: address || null
     };
     try{
@@ -2277,17 +2306,21 @@
         await loadEldersAsync();
         const saved = state.elders.find(x => x.id === editingElderId);
         if(saved) Object.assign(saved, payload);
+        saveElders();
         renderCards(); renderArchives(); renderBriefElders(); renderStats();
         $('addElderModal').classList.remove('show');
         editingElderId = null;
         toast('✓ 已保存「' + name + '」的档案修改');
       } else {
-        const base = 68 + Math.round(Math.random() * 18);
-        var result = await DB.insertElder(Object.assign({}, payload, {
-          hr: base, bp: (118 + Math.round(Math.random() * 16)) + '/' + (74 + Math.round(Math.random() * 10)),
+        const result = await DB.insertElder(Object.assign({}, payload, {
+          hr: baseHr || 75, bp: baseBp || '120/80',
           status: '良好', mood: '平静', alert: false, careSent: false
         }));
         await loadEldersAsync();
+        if(!state.elders.some(x => x.id === result.id)){
+          state.elders.push(Object.assign({}, payload, { id: result.id }));
+          saveElders();
+        }
         renderCards(); renderArchives(); renderBriefElders(); renderStats();
         $('addElderModal').classList.remove('show');
         toast('✓ 已录入「' + name + '」 授权码: ' + (result.inviteCode || '自动生成'));
@@ -2559,9 +2592,9 @@
     const nm = (e.name || '').replace(/（.*?）/g, '');
     $('dispSub').textContent = '为「' + nm + '」指派志愿者上门服务，志愿者端实时接收';
     $('dispTitle').value = '上门查看 ' + nm + ' 的身体状况';
-    $('dispAddr').value = e.living === '居家养老'
-      ? (e.community || '阳光社区') + ' · ' + (e.room || '') + (e.address ? ' · ' + e.address : '')
-      : (e.room || '') + ' 室';
+    $('dispAddr').value = (e.livingType || e.living) === '居家养老'
+      ? (e.community || '阳光社区') + (e.address ? ' · ' + e.address : '')
+      : '房间 ' + (e.roomNo || e.room || '') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '');
     $('dispContact').value = e.phone || '';
     $('dispNote').value = (e.allergy && e.allergy !== '无已知过敏' ? e.allergy + '；' : '') + '需带血压计';
     fillVolSelect();
@@ -2807,6 +2840,7 @@
   loadPayroll();
   loadMeds();
   loadEmergencyEvents();
+  loadCareStaff();
 
   /* ===== 体征模拟刷新 ===== */
   setInterval(() => {

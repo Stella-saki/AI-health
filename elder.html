@@ -670,7 +670,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 </style>
 <script src="deploy-config.js?v=20261214"></script>
 <script src="supabase-init.js?v=20261214"></script>
-<script src="db.js?v=20261214c"></script>
+<script src="db.js?v=20261214e"></script>
 </head>
 <body>
 <div id="phone">
@@ -1068,6 +1068,9 @@ if(settings.keyVersion !== DEFAULT_SETTINGS.keyVersion){
 }
 // localStorage 里若留了空 key，回退到默认 key
 if(!settings.apiKey) settings.apiKey = DEFAULT_SETTINGS.apiKey;
+// P2：未手动填写 Key 时走服务端代理（密钥不落前端，代理与推送服务同地址）
+const LLM_PROXY = (String(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || '').replace(/\/+$/,'')) + '/api/llm/chat';
+const hasLLM = () => !!(settings.apiKey || LLM_PROXY);
 // 旧默认值迁移：避免继续请求海外接口导致 ERR_CONNECTION_TIMED_OUT
 if(settings.baseUrl === 'https://api.openai.com/v1') settings.baseUrl = DEFAULT_SETTINGS.baseUrl;
 if(settings.model === 'gpt-4o-mini') settings.model = DEFAULT_SETTINGS.model;
@@ -1082,13 +1085,15 @@ function updateSettingsStatus(){
     pill.classList.add('ok');
     pill.innerHTML = '<i></i>AI 已连接 · ' + esc(settings.model);
   } else {
-    pill.classList.remove('ok');
-    pill.innerHTML = '<i></i>未配置 AI 服务 · 点此填入 API Key，开启真实语音对话';
+    pill.classList.add('ok');
+    pill.innerHTML = '<i></i>AI 服务端代理 · ' + esc(settings.model);
   }
   const st = $('settingsStatus');
   if(st){
-    st.textContent = settings.apiKey ? '已保存：AI 服务已连接（' + settings.model + '）' : '尚未配置：当前可真实录音识别，但 AI 回复需先填入 API Key';
-    st.classList.toggle('ok', !!settings.apiKey);
+    st.textContent = settings.apiKey
+      ? '已保存：AI 服务已连接（' + settings.model + '）'
+      : 'AI 由服务端代理提供，无需填写 Key；在此填入个人 Key 可改为直连';
+    st.classList.add('ok');
   }
 }
 const LLM_SYSTEM_PROMPT =
@@ -1573,14 +1578,17 @@ function itemCard(it){
  * AI 陪伴回复：OpenAI 兼容接口（真实大模型）
  * ===================================================== */
 async function askLLM(signal){
-  if(!settings.apiKey) return null;
-  const url = settings.baseUrl.replace(/\/+$/, '') + '/chat/completions';
-  console.log('[LLM] → 请求', url, '| model:', settings.model, '| key前缀:', (settings.apiKey.slice(0,14)+'…'));
+  if(!hasLLM()) return null;
+  const useProxy = !settings.apiKey;
+  const url = useProxy ? LLM_PROXY : settings.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+  console.log('[LLM] → 请求', url, '| model:', settings.model, useProxy ? '(服务端代理)' : '(直连)');
   try{
     const res = await fetch(url, {
       method:'POST',
       signal,
-      headers:{'Content-Type':'application/json','Authorization':'Bearer ' + settings.apiKey},
+      headers: useProxy
+        ? {'Content-Type':'application/json'}
+        : {'Content-Type':'application/json','Authorization':'Bearer ' + settings.apiKey},
       body: JSON.stringify({
         model: settings.model,
         temperature: 0.7,
@@ -1846,8 +1854,8 @@ async function handleUserText(raw, echoArea){
   const aiEl = isHome ? addBubble('ai', '…') : null;
   if(aiEl){ const w = aiEl.querySelector('#liveWave'); if(w) w.style.display='inline-flex'; }
 
-  // 未配置 API Key：引导用户去设置填入，而不是给假回复
-  if(!settings.apiKey){
+  // 未配置 API Key 且代理不可用：引导用户去设置填入，而不是给假回复
+  if(!hasLLM()){
     const tip = '我还没连上大脑呢，您点右上角齿轮，把AI的钥匙填进去，我就能陪您聊天啦。';
     if(aiEl){
       aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[待连接]</span></span><span class="txt"></span>';
@@ -1876,6 +1884,7 @@ async function handleUserText(raw, echoArea){
         reason = '网络连接失败或跨域拦截，请检查网络';
       else if(llmRes.errName === 'AbortError') reason = 'AI 响应超时（10秒），请再试一次';
       else if(llmRes.status === 401) reason = '401 权限错误：API Key 无效，请重新配置';
+      else if(llmRes.status === 402) reason = 'AI 账户余额不足，请充值后再试';
       else if(llmRes.status === 429) reason = '限流了（' + (svcErr || '请求过于频繁') + '），请 3 秒后再试';
       else if(llmRes.status >= 500) reason = 'AI 服务端异常（HTTP ' + llmRes.status + '）' + (svcErr ? '：' + svcErr : '');
       else if(llmRes.status) reason = 'AI 服务异常：HTTP ' + llmRes.status + (svcErr ? '：' + svcErr : (llmRes.body ? ' ' + llmRes.body.slice(0,60) : ''));
@@ -2166,12 +2175,15 @@ function localCareTip(k, ctx){
 }
 
 async function askLLMText(sys, user){
-  if(!settings.apiKey) return null;
-  const url = settings.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+  if(!hasLLM()) return null;
+  const useProxy = !settings.apiKey;
+  const url = useProxy ? LLM_PROXY : settings.baseUrl.replace(/\/+$/, '') + '/chat/completions';
   try{
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.apiKey },
+      headers: useProxy
+        ? { 'Content-Type': 'application/json' }
+        : { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.apiKey },
       body: JSON.stringify({
         model: settings.model, temperature: 0.85,
         messages: [{ role: 'system', content: sys }, { role: 'user', content: user }]
@@ -2192,7 +2204,7 @@ async function renderCareTip(force){
   const ctx = careContext();
   $('careIco').textContent = cat.ico;
   $('careTitle').textContent = '小暖关心您 · ' + cat.name;
-  $('careSrc').textContent = settings.apiKey ? 'AI 结合今日数据' : '基于今日记录';
+  $('careSrc').textContent = hasLLM() ? 'AI 结合今日数据' : '基于今日记录';
 
   const key = careDateKey() + '|' + cat.k + '|' + careManual;
   let cache = {};
