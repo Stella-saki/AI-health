@@ -1213,25 +1213,20 @@ async function refreshInsight(){
     (records.slice(-10).map(r => (r.items||[]).map(i => i.name + (i.level ? '('+i.level+')' : '')).join(', ')).filter(Boolean).join('; ') || '暂无记录') +
     '\n' + (emg ? '最近警报: ' + (emg.text || SOURCE_LABEL[emg.source] || '未知') : '今日暂无紧急事件');
 
-  const apiKey = settings.apiKey || '';
-  const baseUrl = settings.baseUrl || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
-  const model = settings.model || 'qwen-turbo';
-  const useProxy = !apiKey;
-
-  if(!apiKey && !LLM_PROXY){
+  const model = settings.model || 'deepseek-chat';
+  // P4：强制走服务端代理，前端永不直连任何模型供应商，彻底消除 401
+  if(!LLM_PROXY){
     typeInsight(`今天${elderShort()}的饮食记录看起来不错，记得提醒多喝水，下午可以陪到院子里晒晒太阳 ☀️`, true);
     insightBusy = false;
     return;
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
   try{
-    const resp = await fetch(useProxy ? LLM_PROXY : (baseUrl + '/chat/completions'), {
+    const resp = await fetch(LLM_PROXY, {
       method:'POST',
-      headers: useProxy
-        ? {'Content-Type':'application/json'}
-        : {'Content-Type':'application/json','Authorization':'Bearer ' + apiKey},
+      headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
         model,
         messages:[
@@ -1243,7 +1238,13 @@ async function refreshInsight(){
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
-    if(!resp.ok) throw new Error('HTTP ' + resp.status);
+    if(!resp.ok){
+      // 把上游模型的错误也一并回显，方便定位（余额不足/限流等）
+      const errText = await resp.text().catch(() => '');
+      let upstreamMsg = '';
+      try{ upstreamMsg = (JSON.parse(errText) || {}).error?.message || ''; }catch(e){}
+      throw new Error((upstreamMsg ? upstreamMsg + ' · ' : '') + 'HTTP ' + resp.status);
+    }
     const j = await resp.json();
     const text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content)
       || `${elderShort()}今天看起来状态还不错，记得按时提醒吃药，有什么情况随时联系护士站哦。`;

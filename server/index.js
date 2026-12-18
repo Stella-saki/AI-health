@@ -4,6 +4,9 @@
  * 公网部署：仓库根目录已含 render.yaml，可在 Render 一键部署，得到 https://xxx.onrender.com
  * 各端在页面「设置 → 跨设备推送服务器」填入该地址即可实时互推。
  */
+process.on('uncaughtException', (e) => { console.error('[FATAL] uncaughtException:', e && e.stack); });
+process.on('unhandledRejection', (r) => { console.error('[FATAL] unhandledRejection:', r && (r.stack || r)); });
+
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -35,7 +38,12 @@ app.get('/', (req, res) => {
 });
 app.get('/healthz', (req, res) => res.json({ ok: true, ts: Date.now() }));
 
-/* ===== P2 · DeepSeek 代理：API Key 只存服务端环境变量，绝不下发前端 ===== */
+/* ===== LLM 统一代理：前端永不直连模型供应商 =====
+ * 支持多供应商自动回退（按 PRIORITY 顺序尝试，首个成功返回）：
+ *   1) DEEPSEEK_API_KEY  →  https://api.deepseek.com/v1  →  deepseek-chat
+ *   2) DASHSCOPE_API_KEY  →  https://dashscope.aliyuncs.com/compatible-mode/v1  →  qwen-turbo
+ * 模型 Key 只存在服务端环境变量中，绝不向下游下发。
+ */
 app.use(express.json({ limit: '2mb' }));
 app.use('/api', (req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*');
@@ -45,8 +53,27 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-const LLM_BASE = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1';
-const llmHits = new Map();          // IP → 时间戳数组（简单限流，P4 鉴权后可按用户限流）
+// 供应商优先级列表（按数组顺序尝试，全部失败才回 503）
+const LLM_PROVIDERS = [];
+const deepseekKey = process.env.DEEPSEEK_API_KEY;
+if(deepseekKey) LLM_PROVIDERS.push({
+  name: 'deepseek',
+  base: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1',
+  key: deepseekKey,
+  defaultModel: 'deepseek-chat',
+  // 余额/鉴权失败时不要立即放弃，让下一个供应商接手
+  retryOnStatus: new Set([401, 402, 403, 429]),
+});
+const dashscopeKey = process.env.DASHSCOPE_API_KEY || process.env.DASHSCOPE_KEY;
+if(dashscopeKey) LLM_PROVIDERS.push({
+  name: 'dashscope',
+  base: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  key: dashscopeKey,
+  defaultModel: 'qwen-turbo',
+  retryOnStatus: new Set([401, 402, 403, 429]),
+});
+
+const llmHits = new Map();          // IP → 时间戳数组（简单限流）
 const LLM_RATE_LIMIT = 30;          // 每 IP 每分钟 30 次
 function llmRateOk(ip){
   const now = Date.now();
@@ -56,36 +83,61 @@ function llmRateOk(ip){
 }
 
 app.get('/api/llm/health', (req, res) => {
-  res.json({ ok: true, keyConfigured: !!process.env.DEEPSEEK_API_KEY });
+  res.json({
+    ok: true,
+    providers: LLM_PROVIDERS.map(p => p.name),
+    configured: LLM_PROVIDERS.length > 0,
+  });
 });
 
 app.post('/api/llm/chat', async (req, res) => {
-  const key = process.env.DEEPSEEK_API_KEY;
-  if(!key) return res.status(503).json({ error: { message: 'DEEPSEEK_API_KEY 未配置，请在服务端设置环境变量' } });
-  if(!llmRateOk(req.ip)) return res.status(429).json({ error: { message: '请求过于频繁，请稍后再试' } });
-  const body = req.body || {};
-  if(!Array.isArray(body.messages) || !body.messages.length){
-    return res.status(400).json({ error: { message: 'messages 不能为空' } });
+  if(!LLM_PROVIDERS.length){
+    if(!res.headersSent) return res.status(503).json({ error: { message: 'LLM 未配置：请设置 DEEPSEEK_API_KEY 或 DASHSCOPE_API_KEY' } });
+    return;
   }
+  if(!res.headersSent && !llmRateOk(req.ip)) return res.status(429).json({ error: { message: '请求过于频繁' } });
+  const body = req.body || {};
+  if(!res.headersSent && (!Array.isArray(body.messages) || !body.messages.length))
+    return res.status(400).json({ error: { message: 'messages 不能为空' } });
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
+  const errors = [];
   try{
-    const upstream = await fetch(LLM_BASE + '/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({
-        model: body.model || 'deepseek-chat',
-        messages: body.messages,
-        temperature: body.temperature,
-        max_tokens: body.max_tokens,
-        stream: false
-      })
-    });
-    const text = await upstream.text();
-    res.status(upstream.status).type('application/json').send(text);
+    for(const provider of LLM_PROVIDERS){
+      if(res.headersSent) return;
+      const upstream = await fetch(provider.base + '/chat/completions', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + provider.key },
+        body: JSON.stringify({
+          model: (body.model && provider.name === 'deepseek') ? body.model : provider.defaultModel,
+          messages: body.messages,
+          temperature: body.temperature,
+          max_tokens: body.max_tokens,
+          stream: false
+        })
+      });
+      const text = await upstream.text();
+      if(upstream.ok){
+        if(!res.headersSent) res.status(upstream.status).type('application/json').send(text);
+        return;
+      }
+      let msg = '';
+      try{ msg = (JSON.parse(text) || {}).error?.message || text.slice(0, 160); }catch(_){ msg = text.slice(0, 160); }
+      errors.push({ provider: provider.name, status: upstream.status, message: msg });
+      if(!provider.retryOnStatus.has(upstream.status)){
+        // 非重试类错误（如 400 参数错）直接返回
+        if(!res.headersSent) res.status(upstream.status).type('application/json').send(text);
+        return;
+      }
+      // 余额/鉴权/限流：记录后试下一个供应商
+    }
+    // 全部供应商失败
+    const summary = errors.map(e => `[${e.provider}] ${e.status}: ${e.message}`).join(' | ');
+    if(!res.headersSent) res.status(503).json({ error: { message: `所有 LLM 供应商均不可用：${summary}` }, providers: LLM_PROVIDERS.map(p => p.name) });
   }catch(e){
-    res.status(502).json({ error: { message: '上游模型服务不可用: ' + (e && e.message) } });
+    if(!res.headersSent) res.status(502).json({ error: { message: '上游不可用: ' + (e && e.message) } });
   }finally{
     clearTimeout(timer);
   }

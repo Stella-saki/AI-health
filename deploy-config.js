@@ -20,13 +20,13 @@
     push: 'https://nuanyangban-push.onrender.com',
     web: 'https://nuanyangban-web.onrender.com'
   };
-  // DeepSeek 大模型（老人端 AI 陪伴"小暖"）
-  // P2：API Key 已移至服务端代理（推送服务 /api/llm/chat），前端不再持有密钥
+  // LLM 统一走服务端代理 /api/llm/chat，前端不再持有任何模型供应商 Key
+  // keyVersion: 5 —— 强制清掉历史遗留直连 Key，彻底消除 401
   var llm = {
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
     apiKey: '',
-    keyVersion: 4
+    keyVersion: 5
   };
   window.NYB_CONFIG = (isApp || !isLocal)
     ? { mode:'cloud', edge:cloud.edge, care:cloud.care, push:cloud.push, web:cloud.web, supabase:supabase, llm:llm }
