@@ -569,8 +569,8 @@
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
 <script src="deploy-config.js?v=20261214"></script>
-<script src="supabase-init.js?v=20261214"></script>
-<script src="db.js?v=20261214e"></script>
+<script src="supabase-init.js?v=20261218a"></script>
+<script src="db.js?v=20261218a"></script>
 </head>
 <body>
 
@@ -630,7 +630,7 @@
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <div class="user-drop" id="userDrop" role="menu">
-          <div class="ud-head"><b id="udName">护士站管理员</b><span>机构管理员 · 联合后台</span></div>
+          <div class="ud-head"><b id="udName">护士站管理员</b><span id="udRole">机构管理员 · 联合后台</span></div>
           <button class="ud-item" id="logoutBtn" role="menuitem">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             退出登录
@@ -668,6 +668,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="10" y1="19" x2="14" y2="19"/></svg>
       <span class="mi-label">员工工作台</span>
       <span class="badge" id="staffBadge">0</span>
+    </div>
+    <div class="menu-item" data-page="accounts" title="员工账号">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 11h6M19 8v6"/></svg>
+      <span class="mi-label">员工账号</span>
     </div>
     <div class="menu-item" data-page="volunteers" title="志愿者库">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -906,6 +910,17 @@
         </div>
       </div>
     </section>
+
+    <!-- 员工账号：仅机构管理员可见，账号由服务端 Admin API 创建 -->
+    <section class="page" id="page-accounts">
+      <div class="page-head">
+        <h2>员工账号</h2>
+        <span class="sub">本机构员工使用邮箱和密码登录 · 不开放公开注册</span>
+        <span class="sp"></span>
+        <button class="sm-btn primary" id="addStaffBtn">＋ 新增员工</button>
+      </div>
+      <div class="tbl-card"><table id="staffAccountTbl"></table></div>
+    </section>
   </main>
 
   <!-- 弹窗：语音报告录制（员工工作台） -->
@@ -1010,6 +1025,23 @@
       <div class="acts">
         <button class="btn" id="addElderCancel">取消</button>
         <button class="btn primary" id="addElderSave">确认录入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：新增员工账号 -->
+  <div class="modal" id="addStaffModal">
+    <div class="dialog">
+      <h3>新增员工账号</h3>
+      <div class="sub">账号归属当前机构，创建后即可使用邮箱和初始密码登录</div>
+      <div class="f-row"><label>姓名 *</label><input id="sfName" autocomplete="off" placeholder="如：王护士"></div>
+      <div class="f-row"><label>登录邮箱 *</label><input id="sfEmail" type="email" autocomplete="off" placeholder="nurse@example.com"></div>
+      <div class="f-row"><label>角色 *</label><select id="sfRole"><option value="nurse">护士</option><option value="doctor">医生</option><option value="admin">机构管理员</option></select></div>
+      <div class="f-row"><label>手机号</label><input id="sfPhone" autocomplete="off" placeholder="选填"></div>
+      <div class="f-row"><label>初始密码 *</label><input id="sfPassword" type="password" autocomplete="new-password" placeholder="8-72 个字符"></div>
+      <div class="acts">
+        <button class="btn" id="addStaffCancel">取消</button>
+        <button class="btn primary" id="addStaffSave">创建账号</button>
       </div>
     </div>
   </div>
@@ -1141,6 +1173,7 @@
 <!-- ECharts 图表库（本地静态，避免 CDN 离线导致图表缺失） -->
 <script src="./echarts.min.js"></script>
 <script>
+(async function(){
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1172,9 +1205,32 @@
     return s + '</div>';
   }
 
-  /* 会话守卫：机构端仅 admin 角色可进入 */
-  const _session = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null');
-  if(!_session || _session.role !== 'admin'){ location.replace('index.html'); }
+  /* 会话守卫：仅信任 Supabase Session 与 profiles，不再信任可伪造的本地会话 */
+  let staffAuth = null;
+  try{
+    staffAuth = await DB.requireStaffSession(['admin', 'nurse', 'doctor']);
+  }catch(e){
+    const old = loadJSONSafe('ylh_session_v1');
+    if(old && old.role === 'admin') localStorage.removeItem('ylh_session_v1');
+    location.replace('index.html?view=org&auth=' + encodeURIComponent(e.code || 'AUTH_REQUIRED'));
+    return;
+  }
+  const _session = {
+    role: 'admin', profileRole: staffAuth.profile.role, userId: staffAuth.user.id,
+    orgId: staffAuth.profile.orgId, name: staffAuth.profile.name || staffAuth.user.email,
+    email: staffAuth.user.email || '', ts: Date.now()
+  };
+  localStorage.setItem('ylh_session_v1', JSON.stringify(_session));
+  DB.onAuthStateChange(function(event){
+    if(event === 'SIGNED_OUT'){
+      const current = loadJSONSafe('ylh_session_v1');
+      if(current && current.role === 'admin') localStorage.removeItem('ylh_session_v1');
+      location.replace('index.html?view=org&auth=SIGNED_OUT');
+    }
+  });
+  function loadJSONSafe(key){
+    try{ return JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){ return null; }
+  }
 
   /* ===== 本地数据仓库 ===== */
   const LIVING_OPTS = ['机构养老','居家养老'];
@@ -2125,6 +2181,63 @@
   });
   $('dwToDoc').addEventListener('click', () => toast('发送成功：已推送至医生工作站（演示）'));
 
+  /* ===== 员工账号：列表从本机构 profiles 读取，创建走服务端 Admin API ===== */
+  const STAFF_ROLE_NAMES = { admin:'机构管理员', nurse:'护士', doctor:'医生' };
+  function renderStaffAccounts(accounts){
+    const rows = accounts || [];
+    if(!rows.length){
+      $('staffAccountTbl').innerHTML = '<thead><tr><th>姓名</th><th>登录邮箱</th><th>角色</th><th>手机号</th><th>创建时间</th></tr></thead>'
+        + '<tbody><tr class="empty-row"><td colspan="5">暂无员工账号，点击右上角「新增员工」创建</td></tr></tbody>';
+      return;
+    }
+    $('staffAccountTbl').innerHTML = '<thead><tr><th>姓名</th><th>登录邮箱</th><th>角色</th><th>手机号</th><th>创建时间</th></tr></thead><tbody>'
+      + rows.map(function(a){
+        const current = a.id === _session.userId ? ' <span class="on-chip">当前账号</span>' : '';
+        const date = a.createdAt ? new Date(a.createdAt).toLocaleString('zh-CN', { hour12:false }) : '—';
+        return '<tr><td><b>' + esc(a.name || '未命名') + '</b>' + current + '</td>'
+          + '<td>' + esc(a.email || '—') + '</td><td>' + esc(STAFF_ROLE_NAMES[a.role] || a.role) + '</td>'
+          + '<td>' + esc(a.phone || '—') + '</td><td>' + esc(date) + '</td></tr>';
+      }).join('') + '</tbody>';
+  }
+  async function loadStaffAccounts(){
+    $('staffAccountTbl').innerHTML = skeletonRows(3, 5);
+    try{
+      const data = await DB.listStaffAccounts();
+      renderStaffAccounts(data.accounts || []);
+    }catch(e){
+      $('staffAccountTbl').innerHTML = '<tbody><tr class="empty-row"><td colspan="5">' + esc(e.message) + '</td></tr></tbody>';
+      toast('员工账号加载失败：' + e.message);
+    }
+  }
+  $('addStaffBtn').addEventListener('click', function(){
+    $('sfName').value = ''; $('sfEmail').value = ''; $('sfPhone').value = ''; $('sfPassword').value = '';
+    $('sfRole').value = 'nurse';
+    $('addStaffModal').classList.add('show');
+    $('sfName').focus();
+  });
+  $('addStaffCancel').addEventListener('click', () => $('addStaffModal').classList.remove('show'));
+  $('addStaffSave').addEventListener('click', async function(){
+    const data = {
+      name: $('sfName').value.trim(), email: $('sfEmail').value.trim(),
+      role: $('sfRole').value, phone: $('sfPhone').value.trim(), password: $('sfPassword').value
+    };
+    if(!data.name || !data.email || !data.password){ toast('请填写姓名、登录邮箱和初始密码'); return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)){ toast('请输入有效的登录邮箱'); return; }
+    if(data.password.length < 8 || data.password.length > 72){ toast('初始密码需为 8-72 个字符'); return; }
+    const btn = $('addStaffSave');
+    btn.disabled = true; btn.textContent = '创建中…';
+    try{
+      await DB.createStaffAccount(data);
+      $('addStaffModal').classList.remove('show');
+      toast('员工账号已创建，可使用该邮箱登录');
+      await loadStaffAccounts();
+    }catch(e){
+      toast('创建失败：' + e.message);
+    }finally{
+      btn.disabled = false; btn.textContent = '创建账号';
+    }
+  });
+
   /* ===== 菜单切换 ===== */
   document.querySelectorAll('.menu-item').forEach(mi => mi.addEventListener('click', () => {
     document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('on'));
@@ -2140,6 +2253,7 @@
     else if(p === 'volunteers'){ setTimeout(loadVolunteers, 200); }
     else if(p === 'payroll'){ setTimeout(loadPayroll, 200); }
     else if(p === 'meds'){ setTimeout(loadMeds, 200); }
+    else if(p === 'accounts'){ setTimeout(loadStaffAccounts, 100); }
   }));
 
   /* ===== 侧边栏折叠 & 顶部用户下拉 ===== */
@@ -2852,7 +2966,12 @@
   }, 2000);
 
   /* ===== 退出登录 ===== */
-  $('logoutBtn').addEventListener('click', () => { localStorage.removeItem('ylh_session_v1'); location.href = 'index.html'; });
+  $('logoutBtn').addEventListener('click', async () => {
+    $('logoutBtn').disabled = true;
+    try{ await DB.signOut(); }catch(e){ console.warn('[admin] 退出登录：', e.message); }
+    localStorage.removeItem('ylh_session_v1');
+    location.replace('index.html?view=org');
+  });
 
   /* ===== 初始化（async：先加载老人档案再渲染） ===== */
   (async function init(){
@@ -2860,6 +2979,10 @@
     $('whoName').textContent = session.name || '护士站管理员';
     $('whoAva').textContent = (session.name || '护')[0];
     if($('udName')) $('udName').textContent = session.name || '护士站管理员';
+    if($('udRole')) $('udRole').textContent = (STAFF_ROLE_NAMES[session.profileRole] || '机构员工') + ' · 联合后台';
+    const accountMenu = document.querySelector('.menu-item[data-page="accounts"]');
+    if(accountMenu) accountMenu.style.display = session.profileRole === 'admin' ? '' : 'none';
+    if(session.profileRole === 'admin') loadStaffAccounts();
     // 首屏骨架屏 → 数据就绪后渲染
     renderBriefElders();
     $('elderCards').innerHTML = skeletonCards(6);
@@ -2903,6 +3026,7 @@
       });
     }
   })();
+})();
 </script>
 </body>
 </html>

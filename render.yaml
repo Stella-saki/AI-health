@@ -11,6 +11,14 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "20"
+      - key: SUPABASE_URL
+        value: https://ktfszowtrlgpkcsufdir.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_yEoFStELPzDkTid5ihEBMA_umPCRyG9
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
 
   # 边缘网关（安全监护：告警/设备/热力图/日报）
   - type: web

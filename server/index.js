@@ -90,6 +90,125 @@ app.post('/api/llm/chat', async (req, res) => {
   }
 });
 
+/* ===== P3 · 员工账号：管理员 JWT 鉴权，service_role 仅在服务端使用 ===== */
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ktfszowtrlgpkcsufdir.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_yEoFStELPzDkTid5ihEBMA_umPCRyG9';
+const STAFF_ROLES = ['admin', 'nurse', 'doctor'];
+
+async function readJson(resp){
+  const text = await resp.text();
+  try{ return text ? JSON.parse(text) : {}; }catch(e){ return { message: text }; }
+}
+
+async function requireStaffAdmin(req){
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if(!token){
+    const e = new Error('请先登录机构管理员账号'); e.status = 401; throw e;
+  }
+  const authHeaders = { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token };
+  const userResp = await fetch(SUPABASE_URL + '/auth/v1/user', { headers: authHeaders });
+  if(!userResp.ok){
+    const e = new Error('登录已过期，请重新登录'); e.status = 401; throw e;
+  }
+  const user = await readJson(userResp);
+  const profileResp = await fetch(
+    SUPABASE_URL + '/rest/v1/profiles?id=eq.' + encodeURIComponent(user.id)
+      + '&select=id,org_id,role,name&limit=1',
+    { headers: authHeaders }
+  );
+  if(!profileResp.ok){
+    const e = new Error('无法校验员工身份'); e.status = 403; throw e;
+  }
+  const rows = await readJson(profileResp);
+  const profile = Array.isArray(rows) ? rows[0] : null;
+  if(!profile || !profile.org_id || profile.role !== 'admin'){
+    const e = new Error('仅机构管理员可以管理员工账号'); e.status = 403; throw e;
+  }
+  return { token, user, profile };
+}
+
+app.get('/api/staff', async (req, res) => {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try{
+    const ctx = await requireStaffAdmin(req);
+    if(!serviceKey) return res.status(503).json({ error: { message: 'SUPABASE_SERVICE_ROLE_KEY 未配置，请在服务端设置环境变量' } });
+    const profileResp = await fetch(
+      SUPABASE_URL + '/rest/v1/profiles?org_id=eq.' + encodeURIComponent(ctx.profile.org_id)
+        + '&select=id,org_id,role,name,phone,created_at&order=created_at.asc',
+      { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + ctx.token } }
+    );
+    if(!profileResp.ok) return res.status(profileResp.status).send(await profileResp.text());
+    const profiles = await readJson(profileResp);
+    const usersResp = await fetch(SUPABASE_URL + '/auth/v1/admin/users?page=1&per_page=1000', {
+      headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey }
+    });
+    if(!usersResp.ok) return res.status(usersResp.status).send(await usersResp.text());
+    const payload = await readJson(usersResp);
+    const users = Array.isArray(payload) ? payload : (payload.users || []);
+    const emailById = {};
+    users.forEach(u => { emailById[u.id] = u.email || ''; });
+    res.json({ accounts: profiles.map(p => ({
+      id: p.id, orgId: p.org_id, role: p.role, name: p.name, phone: p.phone,
+      createdAt: p.created_at, email: emailById[p.id] || ''
+    })) });
+  }catch(e){
+    res.status(e.status || 502).json({ error: { message: e.message || '员工账号读取失败' } });
+  }
+});
+
+app.post('/api/staff', async (req, res) => {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try{
+    const ctx = await requireStaffAdmin(req);
+    if(!serviceKey) return res.status(503).json({ error: { message: 'SUPABASE_SERVICE_ROLE_KEY 未配置，请在服务端设置环境变量' } });
+    const body = req.body || {};
+    const email = String(body.email || '').trim().toLowerCase();
+    const name = String(body.name || '').trim();
+    const phone = String(body.phone || '').trim();
+    const password = String(body.password || '');
+    const role = String(body.role || 'nurse');
+    if(!name || name.length > 50) return res.status(400).json({ error: { message: '请输入 1-50 个字符的员工姓名' } });
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: { message: '请输入有效的登录邮箱' } });
+    if(password.length < 8 || password.length > 72) return res.status(400).json({ error: { message: '初始密码需为 8-72 个字符' } });
+    if(STAFF_ROLES.indexOf(role) < 0) return res.status(400).json({ error: { message: '员工角色不正确' } });
+
+    const serviceHeaders = {
+      apikey: serviceKey, Authorization: 'Bearer ' + serviceKey, 'Content-Type': 'application/json'
+    };
+    const createResp = await fetch(SUPABASE_URL + '/auth/v1/admin/users', {
+      method: 'POST', headers: serviceHeaders,
+      body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { name } })
+    });
+    const created = await readJson(createResp);
+    if(!createResp.ok){
+      const msg = created.msg || created.message || created.error_description || '创建登录账号失败';
+      const duplicate = createResp.status === 422 || /already|exists|registered/i.test(msg);
+      return res.status(duplicate ? 409 : createResp.status).json({ error: { message: duplicate ? '该邮箱已存在，请更换邮箱' : msg } });
+    }
+    const userId = created.id || (created.user && created.user.id);
+    if(!userId) return res.status(502).json({ error: { message: '认证服务未返回用户 ID' } });
+
+    const profileResp = await fetch(SUPABASE_URL + '/rest/v1/profiles', {
+      method: 'POST', headers: Object.assign({}, serviceHeaders, { Prefer: 'return=representation' }),
+      body: JSON.stringify({
+        id: userId, org_id: ctx.profile.org_id, role, name, phone: phone || null
+      })
+    });
+    if(!profileResp.ok){
+      // 资料写入失败时回收刚创建的登录账号，避免留下无法登录的孤立账号
+      await fetch(SUPABASE_URL + '/auth/v1/admin/users/' + encodeURIComponent(userId), {
+        method: 'DELETE', headers: serviceHeaders
+      }).catch(() => {});
+      return res.status(500).json({ error: { message: '员工资料写入失败，请重试' } });
+    }
+    res.status(201).json({ account: {
+      id: userId, orgId: ctx.profile.org_id, role, name, phone, email
+    } });
+  }catch(e){
+    res.status(e.status || 502).json({ error: { message: e.message || '员工账号创建失败' } });
+  }
+});
+
 io.on('connection', (socket) => {
   console.log('已连接：' + socket.id);
 

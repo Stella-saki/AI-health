@@ -735,6 +735,118 @@
   }
 
   // ======================================================
+  // Supabase Auth：机构员工邮箱登录 + 员工资料
+  // ======================================================
+  function signInWithPassword(email, password){
+    return waitReady(10000).then(function(ok){
+      if(!ok) throw new Error('认证服务连接失败，请检查网络后重试');
+      return window.SUPABASE.auth.signInWithPassword({ email: email, password: password });
+    }).then(function(r){
+      if(r.error) throw r.error;
+      return r.data;
+    });
+  }
+
+  function signOut(){
+    return waitReady(5000).then(function(ok){
+      if(!ok) return;
+      return window.SUPABASE.auth.signOut();
+    }).then(function(r){
+      if(r && r.error) throw r.error;
+    });
+  }
+
+  function getSession(){
+    return waitReady(10000).then(function(ok){
+      if(!ok) throw new Error('认证服务连接失败，请检查网络后重试');
+      return window.SUPABASE.auth.getSession();
+    }).then(function(r){
+      if(r.error) throw r.error;
+      return r.data.session || null;
+    });
+  }
+
+  function onAuthStateChange(cb){
+    return waitReady(10000).then(function(ok){
+      return ok ? window.SUPABASE.auth.onAuthStateChange(cb) : null;
+    });
+  }
+
+  function getProfile(userId){
+    var idPromise = userId ? Promise.resolve(userId) : getSession().then(function(session){
+      return session && session.user ? session.user.id : null;
+    });
+    return idPromise.then(function(id){
+      if(!id) return null;
+      return window.SUPABASE.from('profiles')
+        .select('id,org_id,role,name,phone,created_at')
+        .eq('id', id).limit(1);
+    }).then(function(r){
+      if(!r) return null;
+      if(r.error) throw r.error;
+      var p = (r.data || [])[0];
+      return p ? {
+        id: p.id, orgId: p.org_id, role: p.role, name: p.name,
+        phone: p.phone, createdAt: p.created_at
+      } : null;
+    });
+  }
+
+  function requireStaffSession(roles){
+    var allowed = roles || ['admin', 'nurse', 'doctor'];
+    return getSession().then(function(session){
+      if(!session || !session.user){
+        var e = new Error('请先使用员工邮箱和密码登录');
+        e.code = 'AUTH_REQUIRED';
+        throw e;
+      }
+      return getProfile(session.user.id).then(function(profile){
+        if(!profile || !profile.orgId){
+          var e = new Error('该账号尚未配置员工档案或所属机构，请联系管理员');
+          e.code = 'PROFILE_REQUIRED';
+          throw e;
+        }
+        if(allowed.indexOf(profile.role) < 0){
+          var e = new Error('当前账号无权进入机构工作台');
+          e.code = 'ROLE_FORBIDDEN';
+          throw e;
+        }
+        profile.email = session.user.email || '';
+        return { user: session.user, accessToken: session.access_token, profile: profile };
+      });
+    });
+  }
+
+  function staffApi(path, options){
+    return getSession().then(function(session){
+      if(!session) throw new Error('登录已过期，请重新登录');
+      var base = String((window.NYB_CONFIG && window.NYB_CONFIG.push) || '').replace(/\/+$/, '');
+      if(!base) throw new Error('未配置员工管理服务器地址');
+      var opts = options || {};
+      opts.headers = Object.assign({}, opts.headers || {}, {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + session.access_token
+      });
+      return fetch(base + path, opts);
+    }).then(function(resp){
+      return resp.text().then(function(text){
+        var data = {};
+        try{ data = text ? JSON.parse(text) : {}; }catch(e){ data = { error: { message: text } }; }
+        if(!resp.ok){
+          var msg = data && data.error && data.error.message;
+          throw new Error(msg || ('员工管理请求失败（HTTP ' + resp.status + '）'));
+        }
+        return data;
+      });
+    });
+  }
+
+  function listStaffAccounts(){ return staffApi('/api/staff', { method: 'GET' }); }
+  function createStaffAccount(data){
+    return staffApi('/api/staff', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  // ======================================================
   // Realtime：多表订阅 + 全局连接状态跟踪
   // ======================================================
   var _channels = {};
@@ -844,6 +956,15 @@
     listEmergencyEvents: listEmergencyEvents,
     insertEmergencyEvent: insertEmergencyEvent,
     updateEmergencyEvent: updateEmergencyEvent,
+    // auth + 员工账号
+    signInWithPassword: signInWithPassword,
+    signOut: signOut,
+    getSession: getSession,
+    onAuthStateChange: onAuthStateChange,
+    getProfile: getProfile,
+    requireStaffSession: requireStaffSession,
+    listStaffAccounts: listStaffAccounts,
+    createStaffAccount: createStaffAccount,
     // realtime
     subscribeTable: subscribeTable,
     subscribeAlerts: subscribeAlerts,

@@ -33,7 +33,11 @@
   loadSupabase(function(){
     try{
       window.SUPABASE = window.supabase.createClient(url, key, {
-        auth: { persistSession: false },  // 演示：不使用 Supabase Auth，纯 anon key + RLS 全开放
+        auth: {
+          persistSession: true,       // 员工会话保存在浏览器，刷新后自动恢复
+          autoRefreshToken: true,     // access token 到期前自动刷新
+          detectSessionInUrl: true
+        },
         realtime: { params: { eventsPerSecond: 2 } }  // 限流防抖，弱网下防超时
       });
       window.SUPABASE_READY = true;
