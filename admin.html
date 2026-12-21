@@ -1255,14 +1255,78 @@
     bindings: load('ylh_bindings_v1', []),
     ack:      load('ylh_alarm_ack_v1', {}),
   };
-  /* 数据加载：优先 Supabase，降级 localStorage */
+  /* ===== 演示种子：确保 Supabase 和 localStorage 都空时也有数据 ===== */
+  const SEED_ELDERS = [
+    {id:'e1',name:'王建国（王爷爷）',room:'301',age:82,gender:'男',ability:'完全自理',history:'高血压、2型糖尿病',allergy:'青霉素过敏',careLevel:'二级护理',community:'阳光社区',family:'王小某（儿子）',phone:'13800005678',living:'居家养老',responder:'社区网格员',hr:115,bp:'138/86',status:'心率异常',mood:'焦躁不安',alert:true,careSent:false},
+    {id:'e2',name:'李秀兰（李奶奶）',room:'203',age:79,gender:'女',ability:'半失能',history:'冠心病、骨质疏松',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'李小红（女儿）',phone:'13900002211',living:'机构养老',responder:'院内护士',hr:78,bp:'128/82',status:'良好',mood:'心情不错',alert:false,careSent:false},
+    {id:'e3',name:'张卫东（张爷爷）',room:'105',age:85,gender:'男',ability:'完全自理',history:'慢性支气管炎',allergy:'磺胺类过敏',careLevel:'二级护理',community:'',family:'张小强（儿子）',phone:'13600003344',living:'机构养老',responder:'院内护士',hr:84,bp:'132/84',status:'午休中',mood:'平稳',alert:false,careSent:false},
+    {id:'e4',name:'赵桂芳（赵奶奶）',room:'208',age:81,gender:'女',ability:'半失能',history:'2型糖尿病、白内障术后',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'赵小梅（女儿）',phone:'13500007788',living:'机构养老',responder:'院内护士',hr:76,bp:'126/80',status:'良好',mood:'平静',alert:false,careSent:false},
+    {id:'e5',name:'孙德明（孙爷爷）',room:'112',age:80,gender:'男',ability:'完全自理',history:'高血压、高血脂',allergy:'无已知过敏',careLevel:'二级护理',community:'',family:'孙小刚（儿子）',phone:'13300009911',living:'机构养老',responder:'院内护士',hr:92,bp:'140/90',status:'偏高关注',mood:'平稳',alert:false,careSent:false},
+    {id:'e6',name:'刘凤英（刘奶奶）',room:'305',age:77,gender:'女',ability:'完全自理',history:'轻度痴呆',allergy:'无已知过敏',careLevel:'三级护理',community:'和谐社区',family:'刘小丽（女儿）',phone:'13700005566',living:'居家养老',responder:'家属+网格员',hr:80,bp:'125/78',status:'良好',mood:'心情不错',alert:false,careSent:false},
+    {id:'e7',name:'周国强（周爷爷）',room:'115',age:88,gender:'男',ability:'半失能',history:'冠心病、脑梗后遗症',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'周小红（女儿）',phone:'13100007788',living:'机构养老',responder:'院内护士',hr:72,bp:'122/75',status:'稳定',mood:'平稳',alert:false,careSent:false},
+    {id:'e8',name:'陈梅芳（陈奶奶）',room:'215',age:76,gender:'女',ability:'完全自理',history:'关节炎',allergy:'无已知过敏',careLevel:'三级护理',community:'幸福社区',family:'陈小兵（儿子）',phone:'13200008899',living:'居家养老',responder:'社区网格员',hr:88,bp:'130/82',status:'良好',mood:'心情不错',alert:false,careSent:false},
+    {id:'e9',name:'吴建华（吴爷爷）',room:'118',age:83,gender:'男',ability:'完全自理',history:'高血压、前列腺增生',allergy:'无已知过敏',careLevel:'二级护理',community:'',family:'吴小丽（女儿）',phone:'13500009911',living:'机构养老',responder:'院内护士',hr:74,bp:'128/80',status:'良好',mood:'平稳',alert:false,careSent:false},
+    {id:'e10',name:'郑淑贞（郑奶奶）',room:'308',age:80,gender:'女',ability:'半失能',history:'糖尿病、腰间盘突出',allergy:'磺胺类过敏',careLevel:'一级护理',community:'温馨社区',family:'郑小龙（儿子）',phone:'13400006677',living:'居家养老',responder:'家属+网格员',hr:70,bp:'120/72',status:'稳定',mood:'平静',alert:false,careSent:false},
+    {id:'e11',name:'黄志远（黄爷爷）',room:'218',age:86,gender:'男',ability:'半失能',history:'慢阻肺、骨质疏松',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'黄小红（女儿）',phone:'13800004455',living:'机构养老',responder:'院内护士',hr:76,bp:'132/85',status:'稳定',mood:'平稳',alert:false,careSent:false},
+    {id:'e12',name:'林秀珍（林奶奶）',room:'310',age:75,gender:'女',ability:'完全自理',history:'轻度高血压',allergy:'无已知过敏',careLevel:'三级护理',community:'花园社区',family:'林小燕（女儿）',phone:'13600002233',living:'居家养老',responder:'社区网格员',hr:82,bp:'126/78',status:'良好',mood:'心情不错',alert:false,careSent:false}
+  ];
+  const SEED_VOLUNTEERS = [
+    {id:'v1',name:'张小燕',phone:'13800001111',status:'active'},
+    {id:'v2',name:'李大强',phone:'13900002222',status:'active'},
+    {id:'v3',name:'王美华',phone:'13700003333',status:'active'},
+    {id:'v4',name:'赵志刚',phone:'13600004444',status:'idle'},
+    {id:'v5',name:'陈小玲',phone:'13500005555',status:'active'}
+  ];
+
+  /* ===== 数据加载：Supabase 优先 → 空/失败→localStorage → 种子兜底 ===== */
   async function loadEldersAsync(){
+    console.log('[admin.loadElders] session=', JSON.stringify({role: staffAuth.profile.role, orgId: staffAuth.profile.orgId}));
     try{
-      state.elders = await DB.listElders();
-      console.log('[admin] 从 Supabase 加载', state.elders.length, '位老人');
+      if(!window.SUPABASE){ console.warn('[admin.loadElders] SUPABASE 不存在，走 localStorage'); throw new Error('Supabase not ready'); }
+      var cloud = await DB.listElders();
+      console.log('[admin.loadElders] Supabase 返回 elders:', cloud.length, '( error? 无 )');
+      if(cloud && cloud.length > 0){
+        state.elders = cloud;
+        localStorage.setItem('ylh_elders_v1', JSON.stringify(cloud));
+        return;
+      }
+      console.warn('[admin.loadElders] Supabase 空 → 检查 localStorage');
     }catch(e){
-      console.warn('[admin] 加载老人失败：', e.message);
-      state.elders = load('ylh_elders_v1', []);
+      console.warn('[admin.loadElders] Supabase error:', e.message, '→ 检查 localStorage');
+    }
+    // 回退：localStorage → 种子
+    var lsElders = load('ylh_elders_v1', null);
+    if(lsElders && lsElders.length > 0){
+      console.log('[admin.loadElders] 使用 localStorage 缓存:', lsElders.length);
+      state.elders = lsElders;
+    }else{
+      console.warn('[admin.loadElders] localStorage 也空 → 使用硬编码种子:', SEED_ELDERS.length);
+      state.elders = SEED_ELDERS.slice();
+      localStorage.setItem('ylh_elders_v1', JSON.stringify(SEED_ELDERS));
+    }
+  }
+
+  async function loadVolunteersAsync(){
+    try{
+      if(!window.SUPABASE) throw new Error('Supabase not ready');
+      var cloud = await DB.listVolunteers({});
+      console.log('[admin.loadVolunteers] Supabase 返回 volunteers:', cloud ? cloud.length : 0);
+      if(cloud && cloud.length > 0){
+        state.volunteers = cloud;
+        localStorage.setItem('ylh_volunteers_v1', JSON.stringify(cloud));
+        return;
+      }
+      console.warn('[admin.loadVolunteers] Supabase 空 → 检查 localStorage');
+    }catch(e){
+      console.warn('[admin.loadVolunteers] Supabase error:', e.message);
+    }
+    var lsV = load('ylh_volunteers_v1', null);
+    if(lsV && lsV.length > 0){
+      state.volunteers = lsV;
+    }else{
+      console.warn('[admin.loadVolunteers] localStorage 空 → 硬编码种子');
+      state.volunteers = SEED_VOLUNTEERS.slice();
+      localStorage.setItem('ylh_volunteers_v1', JSON.stringify(SEED_VOLUNTEERS));
     }
   }
   function saveElders(){
@@ -2764,8 +2828,7 @@
       }).join('');
   }
   async function loadVolunteers(){
-    try{ state.volunteers = (window.DB && DB.listVolunteers) ? await DB.listVolunteers({}) : []; }
-    catch(e){ state.volunteers = []; }
+    await loadVolunteersAsync();   // 走统一的：Supabase → localStorage → 种子
     renderVolunteers(); fillVolSelect();
   }
   $('volTbl').addEventListener('click', async (ev) => {
