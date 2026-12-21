@@ -8,6 +8,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 *.log
+*.err
+*.out
 .vscode/
 .trae/
 .trae-html-share-packages/
@@ -17,4 +19,12 @@ tools/
 backups/
 android/.gradle/
 android/local.properties
+android/app/build/
 campus-health-buddy-src.zip
+
+# temp scripts / debug artifacts
+_boot.ps1
+_install-jdk21.ps1
+_server-check.ps1
+_jdk21.zip
+jdk21/
