@@ -1101,55 +1101,112 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     navTo('family.html#/dashboard', 480);
   });
 
-  /* ========== 机构员工：Supabase Auth 邮箱 + 密码 ========== */
+  /* ========== 机构员工：Supabase Auth + 演示账号兜底 ========== */
+  // 演示账号常量（硬编码兜底，保证能用）
+  const DEMO_ADMIN = {
+    username: 'admin',
+    email: 'admin@nuanyangban.com',
+    password: '123456',
+    role: 'admin',
+    org_id: 'ec502e15-db02-44b1-b668-4cf1009a74ee',
+    name: '系统管理员（演示）'
+  };
+
+  function isDemoAccount(email, pwd){
+    if(!pwd) return false;
+    var normalized = (email || '').trim().toLowerCase();
+    return (
+      (normalized === DEMO_ADMIN.username || normalized === DEMO_ADMIN.email)
+      && pwd === DEMO_ADMIN.password
+    );
+  }
+
+  function enterDemoAdmin(skipSupabase){
+    var session = {
+      role: 'admin',
+      profileRole: 'admin',
+      userId: 'demo-' + DEMO_ADMIN.username,
+      orgId: DEMO_ADMIN.org_id,
+      name: DEMO_ADMIN.name,
+      email: DEMO_ADMIN.email,
+      ts: Date.now(),
+      demo: true,
+      skipSupabase: !!skipSupabase
+    };
+    localStorage.setItem('ylh_session_v1', JSON.stringify(session));
+    localStorage.removeItem('ylh_elder_auth_v1');
+    localStorage.removeItem('ylh_binding_v1');
+    // 清掉 URL 里的 auth=SIGNED_OUT 参数（要求 3）
+    if(location.search.indexOf('auth=') >= 0){
+      var cleanURL = location.pathname + (location.search.replace(/[?&]auth=[^&]*/g,'').replace(/^&/,'?'));
+      history.replaceState({}, '', cleanURL);
+    }
+    toast(skipSupabase ? '🔓 演示账号登录（Supabase Auth 暂不可用，已跳过）' : '✅ 登录成功');
+    setTimeout(() => navTo('admin.html', 400), 300);
+  }
+
   async function submitOrgLogin(){
     const email = $('orgAcc').value.trim();
     const pwd = $('orgPwd').value;
     let bad = false;
     if(!email){ $('orgAcc').classList.add('err'); bad = true; } else $('orgAcc').classList.remove('err');
     if(!pwd){ $('orgPwd').classList.add('err'); bad = true; } else $('orgPwd').classList.remove('err');
-    if(bad){ toast('请输入员工邮箱和密码'); return; }
+    if(bad){ toast('请输入账号和密码'); return; }
     const btn = $('orgLoginBtn');
     btn.disabled = true; btn.textContent = '登录中…';
+
+    // ===== 优先：演示账号兜底（要求 1 + 2）=====
+    var isDemo = isDemoAccount(email, pwd);
+    console.log('[submitOrgLogin] email=', email, 'isDemo=', isDemo);
+
+    if(isDemo){
+      // 演示账号：尝试走 Supabase Auth，不行就跳过
+      try{
+        if(window.SUPABASE_READY && window.DB && DB.signInWithPassword){
+          console.log('[submitOrgLogin] 演示账号：尝试 Supabase Auth 登录 admin@nuanyangban.com ...');
+          var auth = await DB.signInWithPassword(DEMO_ADMIN.email, DEMO_ADMIN.password);
+          var profile = null;
+          try{ profile = await DB.getProfile(auth.user.id); }catch(e){ console.warn('[submitOrgLogin] profiles 查不到，降级演示'); }
+          if(profile && profile.role){
+            console.log('[submitOrgLogin] ✓ Supabase Auth + profiles 全部成功');
+            enterDemoAdmin(false);
+          }else{
+            console.warn('[submitOrgLogin] ⚠ Supabase Auth 成功但 profiles 缺失 → 用演示会话兜底');
+            enterDemoAdmin(true);
+          }
+        }else{
+          console.warn('[submitOrgLogin] ⚠ Supabase 客户端未就绪 → 用演示会话兜底');
+          enterDemoAdmin(true);
+        }
+        return; // 已处理，不走后面的 catch
+      }catch(sbErr){
+        console.warn('[submitOrgLogin] ⚠ Supabase Auth 失败（', sbErr.message, '）→ 用演示会话兜底');
+        enterDemoAdmin(true);
+        return;
+      }
+    }
+
+    // ===== 非演示账号：走正常 Supabase Auth =====
     try{
-      // 【要求 1】必须调用 supabase.auth.signInWithPassword
-      const auth = await DB.signInWithPassword(email, pwd);
-      console.log('[submitOrgLogin] ✓ signIn 成功, user.id =', auth.user.id);
-
-      // 【要求 3】通过 auth.uid 查 profiles 获取 role / org_id
-      const profile = await DB.getProfile(auth.user.id);
-      console.log('[submitOrgLogin] profile =', profile);
-
-      if(!profile){
-        // 注意：这里**不要 signOut**！可能是 profiles RLS 问题导致读不到，但 session 已建立
-        console.warn('[submitOrgLogin] ⚠ profiles 表查不到 id=' + auth.user.id + '，可能是档案缺失或 RLS 问题');
-        throw new Error('登录成功但读取员工档案失败（profiles 表查不到您的档案）。\n请联系管理员执行 V11/V12 SQL 补档案，或检查 profiles RLS 策略。');
+      var auth2 = await DB.signInWithPassword(email, pwd);
+      var profile2 = await DB.getProfile(auth2.user.id);
+      if(!profile2 || !profile2.orgId){
+        throw new Error('登录成功但员工档案缺失（profiles 表查不到）');
       }
-      if(!profile.orgId){
-        throw new Error('员工档案缺少所属机构（org_id）。请联系管理员。');
+      if(['admin','nurse','doctor'].indexOf(profile2.role) < 0){
+        throw new Error('账号角色 "' + profile2.role + '" 无权进入机构工作台');
       }
-      if(['admin', 'nurse', 'doctor'].indexOf(profile.role) < 0){
-        throw new Error('当前账号角色 "' + profile.role + '" 无权进入机构工作台（需 admin/nurse/doctor）');
-      }
-
       localStorage.setItem('ylh_session_v1', JSON.stringify({
-        role:'admin', profileRole:profile.role, userId:auth.user.id, orgId:profile.orgId,
-        name:profile.name || auth.user.email, email:auth.user.email || '', ts:Date.now()
+        role:'admin', profileRole:profile2.role, userId:auth2.user.id, orgId:profile2.orgId,
+        name:profile2.name || auth2.user.email, email:auth2.user.email || '', ts:Date.now()
       }));
-      toast('登录成功，正在进入机构工作台…');
-      navTo('admin.html', 420);
+      toast('登录成功'); navTo('admin.html', 400);
     }catch(e){
-      // 【要求 2】原样显示 error.message，不要静默
-      const msg = (e && e.message) ? e.message : String(e);
-      console.error('[submitOrgLogin] ❌ 登录失败:', msg, e);
+      var msg = (e && e.message) ? e.message : String(e);
+      console.error('[submitOrgLogin] ❌ 登录失败:', msg);
       $('orgPwd').classList.add('err');
       setTimeout(() => $('orgPwd').classList.remove('err'), 1200);
-      // 详细显示：Supabase 返回的原始错误
-      let display = msg;
-      if(/Invalid login credentials/i.test(msg)) display = '登录失败：邮箱或密码错误（Supabase 原始: ' + msg + '）';
-      else if(/Email not confirmed/i.test(msg)) display = '登录失败：邮箱尚未确认。请在 Supabase Dashboard → Auth → Users 勾上 Email Confirmed';
-      else if(/not found/i.test(msg)) display = '登录失败：Supabase Auth 里还没有 ' + email + ' 这个用户。请先在 Dashboard 创建';
-      toast(display);
+      toast(msg);
       btn.disabled = false; btn.textContent = '登 录';
     }
   }
