@@ -849,35 +849,36 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       $('#loginBtn').textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
     });
   });
-  $('#loginBtn').addEventListener('click', async function(){
-    var btn = this; btn.disabled = true; btn.textContent = '登录中…';
-    var user = $('#loginUser').value.trim();
-    var pass = $('#loginPass').value.trim();
-    try{
-      if(currentTab === 'family'){
-        // 子女端：走 family.html 的绑定流程
-        localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', ts:Date.now() }));
-        toast('正在进入子女端…'); navTo('family.html', 420);
-      }else if(currentTab === 'elder'){
-        localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
-        toast('正在进入老人端…'); navTo('elder.html', 420);
-      }else{
-        // 社区/志愿：如果是邮箱格式 → Supabase Auth；否则 → 志愿者口令登录
-        if(user && /^.+@.+$/.test(user) && window.DB && DB.signIn){
-          var auth = await DB.signIn(user, pass);
-          var session = { role:auth.profile.role||'admin', orgId:auth.profile.orgId, name:auth.profile.name||auth.user.email, email:user, ts:Date.now() };
-          localStorage.setItem('ylh_session_v1', JSON.stringify(session));
-          toast('登录成功！');
-          setTimeout(() => { location.href = session.role==='admin' ? 'admin.html' : 'nurse.html'; }, 400);
+  // 【修复】旧统一登录面板元素可能不存在 → 空值保护，别让后面的机构登录绑定炸掉
+  var _oldLoginBtn = $('#loginBtn');
+  if(_oldLoginBtn){
+    _oldLoginBtn.addEventListener('click', async function(){
+      var btn = this; btn.disabled = true; btn.textContent = '登录中…';
+      var user = $('#loginUser').value.trim();
+      var pass = $('#loginPass').value.trim();
+      try{
+        if(currentTab === 'family'){
+          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', ts:Date.now() }));
+          toast('正在进入子女端…'); navTo('family.html', 420);
+        }else if(currentTab === 'elder'){
+          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
+          toast('正在进入老人端…'); navTo('elder.html', 420);
         }else{
-          // 志愿者 → staff.html 处理
-          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'volunteer', ts:Date.now() }));
-          toast('正在进入志愿者任务台…'); navTo('staff.html', 420);
+          if(user && /^.+@.+$/.test(user) && window.DB && DB.signIn){
+            var auth = await DB.signIn(user, pass);
+            var session = { role:auth.profile.role||'admin', orgId:auth.profile.orgId, name:auth.profile.name||auth.user.email, email:user, ts:Date.now() };
+            localStorage.setItem('ylh_session_v1', JSON.stringify(session));
+            toast('登录成功！');
+            setTimeout(() => { location.href = session.role==='admin' ? 'admin.html' : 'nurse.html'; }, 400);
+          }else{
+            localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'volunteer', ts:Date.now() }));
+            toast('正在进入志愿者任务台…'); navTo('staff.html', 420);
+          }
         }
-      }
-    }catch(e){ alert('登录失败：' + (e.message || '请检查账号密码')); }
-    btn.disabled = false; btn.textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
-  });
+      }catch(e){ alert('登录失败：' + (e.message || '请检查账号密码')); }
+      btn.disabled = false; btn.textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
+    });
+  }
 
   /* ========== 暖阳伴内部：老人端 / 子女端 及机构内部演示入口 ========== */
   document.querySelectorAll('.role-card').forEach(card => {
