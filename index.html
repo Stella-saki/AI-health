@@ -1112,16 +1112,26 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     const btn = $('orgLoginBtn');
     btn.disabled = true; btn.textContent = '登录中…';
     try{
+      // 【要求 1】必须调用 supabase.auth.signInWithPassword
       const auth = await DB.signInWithPassword(email, pwd);
+      console.log('[submitOrgLogin] ✓ signIn 成功, user.id =', auth.user.id);
+
+      // 【要求 3】通过 auth.uid 查 profiles 获取 role / org_id
       const profile = await DB.getProfile(auth.user.id);
-      if(!profile || !profile.orgId){
-        await DB.signOut().catch(function(){});
-        throw new Error('该账号尚未配置员工档案或所属机构，请联系管理员');
+      console.log('[submitOrgLogin] profile =', profile);
+
+      if(!profile){
+        // 注意：这里**不要 signOut**！可能是 profiles RLS 问题导致读不到，但 session 已建立
+        console.warn('[submitOrgLogin] ⚠ profiles 表查不到 id=' + auth.user.id + '，可能是档案缺失或 RLS 问题');
+        throw new Error('登录成功但读取员工档案失败（profiles 表查不到您的档案）。\n请联系管理员执行 V11/V12 SQL 补档案，或检查 profiles RLS 策略。');
+      }
+      if(!profile.orgId){
+        throw new Error('员工档案缺少所属机构（org_id）。请联系管理员。');
       }
       if(['admin', 'nurse', 'doctor'].indexOf(profile.role) < 0){
-        await DB.signOut().catch(function(){});
-        throw new Error('当前账号无权进入机构工作台');
+        throw new Error('当前账号角色 "' + profile.role + '" 无权进入机构工作台（需 admin/nurse/doctor）');
       }
+
       localStorage.setItem('ylh_session_v1', JSON.stringify({
         role:'admin', profileRole:profile.role, userId:auth.user.id, orgId:profile.orgId,
         name:profile.name || auth.user.email, email:auth.user.email || '', ts:Date.now()
@@ -1129,11 +1139,17 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       toast('登录成功，正在进入机构工作台…');
       navTo('admin.html', 420);
     }catch(e){
-      if(e.message && /Invalid login credentials/i.test(e.message)) e.message = '邮箱或密码错误';
-      if(e.message && /Email not confirmed/i.test(e.message)) e.message = '邮箱尚未确认，请联系管理员处理';
+      // 【要求 2】原样显示 error.message，不要静默
+      const msg = (e && e.message) ? e.message : String(e);
+      console.error('[submitOrgLogin] ❌ 登录失败:', msg, e);
       $('orgPwd').classList.add('err');
-      setTimeout(() => $('orgPwd').classList.remove('err'), 800);
-      toast(e.message || '登录失败，请稍后重试');
+      setTimeout(() => $('orgPwd').classList.remove('err'), 1200);
+      // 详细显示：Supabase 返回的原始错误
+      let display = msg;
+      if(/Invalid login credentials/i.test(msg)) display = '登录失败：邮箱或密码错误（Supabase 原始: ' + msg + '）';
+      else if(/Email not confirmed/i.test(msg)) display = '登录失败：邮箱尚未确认。请在 Supabase Dashboard → Auth → Users 勾上 Email Confirmed';
+      else if(/not found/i.test(msg)) display = '登录失败：Supabase Auth 里还没有 ' + email + ' 这个用户。请先在 Dashboard 创建';
+      toast(display);
       btn.disabled = false; btn.textContent = '登 录';
     }
   }

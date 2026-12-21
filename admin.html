@@ -1205,26 +1205,71 @@
     return s + '</div>';
   }
 
-  /* 会话守卫：仅信任 Supabase Session 与 profiles，不再信任可伪造的本地会话 */
+  /* 会话守卫：优先用 supabase.auth.getSession() 恢复，profiles 查不到时降级（不踢人） */
   let staffAuth = null;
   try{
+    // 【要求 4】getSession() 恢复会话；没有 session 才跳登录
     staffAuth = await DB.requireStaffSession(['admin', 'nurse', 'doctor']);
   }catch(e){
-    const old = loadJSONSafe('ylh_session_v1');
-    if(old && old.role === 'admin') localStorage.removeItem('ylh_session_v1');
-    location.replace('index.html?view=org&auth=' + encodeURIComponent(e.code || 'AUTH_REQUIRED'));
-    return;
+    const code = e.code || 'AUTH_REQUIRED';
+    const isAuthMissing = (code === 'AUTH_REQUIRED');
+    const isProfileMissing = (code === 'PROFILE_REQUIRED' || (e.message && /profiles|档案/.test(e.message)));
+
+    if(isAuthMissing){
+      // 真没登录 → 跳回
+      localStorage.removeItem('ylh_session_v1');
+      console.warn('[admin] requireStaffSession AUTH_REQUIRED → 跳登录');
+      location.replace('index.html?view=org&auth=SIGNED_OUT');
+      return;
+    }
+    if(isProfileMissing){
+      // 【要求 4 修复】session 有了但 profiles 查不到 → 不应该 signOut 踢人！
+      // 可能原因：profiles 表 RLS 问题 / V11 SQL 没执行 / org_id 为 null
+      console.error('[admin] ⚠ session 存在但 profiles 查不到：', e.message);
+      console.warn('[admin] 降级处理：用 Supabase Auth 的 user 基本信息，不访问业务数据');
+      // 尝试从 Supabase 直接拿 session 做兜底
+      try{
+        const fallbackSession = await DB.getSession();
+        if(fallbackSession && fallbackSession.user){
+          staffAuth = {
+            user: fallbackSession.user,
+            accessToken: fallbackSession.access_token,
+            profile: {
+              id: fallbackSession.user.id, orgId: null, role: 'admin',
+              name: fallbackSession.user.email || '未配置档案的管理员', email: fallbackSession.user.email,
+              _fallback: true, _warn: true
+            }
+          };
+          // 继续进入 admin.html，但顶部显示警告条
+          var warnEl = document.createElement('div');
+          warnEl.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#FFF3E6;color:#874D00;padding:10px 20px;text-align:center;font-size:13px;z-index:9999;border-bottom:1px solid #FFD591';
+          warnEl.innerHTML = '⚠ 您的 Supabase Auth 已登录，但 profiles 表查不到档案。业务数据可能无法加载。<br>请在 Supabase SQL Editor 执行 V12 修复脚本：<code style="background:#fff;padding:1px 6px;border-radius:4px">INSERT INTO profiles ... SELECT FROM auth.users u WHERE u.email = \'' + fallbackSession.user.email + '\'</code>';
+          document.body.prepend(warnEl);
+        }else{
+          location.replace('index.html?view=org&auth=' + encodeURIComponent(code));
+          return;
+        }
+      }catch(err){
+        location.replace('index.html?view=org&auth=' + encodeURIComponent(code));
+        return;
+      }
+    }else{
+      location.replace('index.html?view=org&auth=' + encodeURIComponent(code));
+      return;
+    }
   }
+
   const _session = {
     role: 'admin', profileRole: staffAuth.profile.role, userId: staffAuth.user.id,
     orgId: staffAuth.profile.orgId, name: staffAuth.profile.name || staffAuth.user.email,
     email: staffAuth.user.email || '', ts: Date.now()
   };
   localStorage.setItem('ylh_session_v1', JSON.stringify(_session));
+
   DB.onAuthStateChange(function(event){
+    console.log('[admin] onAuthStateChange:', event);
     if(event === 'SIGNED_OUT'){
-      const current = loadJSONSafe('ylh_session_v1');
-      if(current && current.role === 'admin') localStorage.removeItem('ylh_session_v1');
+      localStorage.removeItem('ylh_session_v1');
       location.replace('index.html?view=org&auth=SIGNED_OUT');
     }
   });

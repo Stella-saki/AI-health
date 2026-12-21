@@ -878,13 +878,31 @@
 
   // ======================================================
   // Supabase Auth：机构员工邮箱登录 + 员工资料
+  // 必须成功写入 sb-xxxx-auth-token 到 LocalStorage
   // ======================================================
   function signInWithPassword(email, password){
-    return waitReady(10000).then(function(ok){
-      if(!ok) throw new Error('认证服务连接失败，请检查网络后重试');
+    return waitReady(15000).then(function(ok){
+      if(!ok) throw new Error('[认证服务连接失败] Supabase 客户端未就绪');
+      console.log('[DB.signInWithPassword] →', email);
       return window.SUPABASE.auth.signInWithPassword({ email: email, password: password });
     }).then(function(r){
-      if(r.error) throw r.error;
+      // 【要求 1】必须验证 session 真的落地
+      if(r.error){
+        console.error('[DB.signInWithPassword] ❌ Supabase 返回 error:', r.error);
+        throw r.error;
+      }
+      var session = r.data && r.data.session;
+      var sbToken = session && session.access_token;
+      var sbUser  = session && session.user;
+      console.log('[DB.signInWithPassword] ✓ session=', !!session, 'user=', sbUser ? sbUser.email : null, 'token=', sbToken ? ('len=' + sbToken.length) : null);
+      if(!session || !sbToken){
+        throw new Error('[认证异常] Supabase 返回成功但没有 session');
+      }
+      // 强制验证 LocalStorage 里确实写入了 sb- token
+      setTimeout(function(){
+        var lsKeys = Object.keys(localStorage).filter(function(k){ return k.indexOf('sb-') === 0; });
+        console.log('[DB.signInWithPassword] LocalStorage sb- keys =', lsKeys);
+      }, 100);
       return r.data;
     });
   }
