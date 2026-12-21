@@ -30,10 +30,15 @@ CREATE POLICY anon_insert_emergency_events ON emergency_events
 -- 5. 确保 DEFAULT 机构存在（V9 已创建，这里做幂等）
 INSERT INTO orgs (name, code) VALUES ('默认机构', 'DEFAULT') ON CONFLICT (code) DO NOTHING;
 
--- 6. 给 Supabase Realtime 恢复 anon 的订阅权限（机构端护士大屏要能监听新告警）
---    注意：Realtime 订阅本身是独立权限，不依赖 SELECT policy
-ALTER PUBLICATION supabase_realtime ADD TABLE alerts;
-ALTER PUBLICATION supabase_realtime ADD TABLE emergency_events;
+-- 6. 给 Supabase Realtime 恢复 anon 的订阅权限
+--    注意：alter publication add table 幂等需 DO block，直接 ADD 会报已存在
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'alerts')
+    THEN ALTER PUBLICATION supabase_realtime ADD TABLE alerts; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'emergency_events')
+    THEN ALTER PUBLICATION supabase_realtime ADD TABLE emergency_events; END IF;
+END $$;
 
 -- 7. 志愿者注册：anon 可以 INSERT volunteers（注册入口在 staff.html）
 --    限制：只能填自己的基本信息，status 必须是 pending（审核中）

@@ -28,9 +28,24 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    // Kotlin stdlib 版本冲突（1.8.22 vs 1.6.21）——优先用新版本
+    packagingOptions {
+        pickFirst '**/kotlin/**'
+        pickFirst 'META-INF/*.kotlin_module'
+        exclude 'META-INF/DEPENDENCIES'
+    }
 }
 
 dependencies {
+    // 强制 Kotlin stdlib 统一版本（cordova-android 拉了旧的 1.6.21）
+    configurations.all {
+        resolutionStrategy {
+            force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+        }
+    }
+
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"

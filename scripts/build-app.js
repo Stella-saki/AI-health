@@ -59,6 +59,71 @@ try {
   console.log('[3/5] Capacitor Sync…');
   execSync('npx cap sync android', {stdio:'inherit', env: process.env});
 
+  // Capacitor 9 默认 compileSdk 37 + AndroidX 太新（core 1.19.1 要 37）
+  // 降级：compileSdk 34 + 配套 AndroidX 版本（AGP 8.7.3 + Java 17 兼容）
+  const varsPath = p.join(ROOT, 'android', 'variables.gradle');
+  let varsContent = fs.readFileSync(varsPath, 'utf8');
+  varsContent = varsContent.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 35');
+  varsContent = varsContent.replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 35');
+  varsContent = varsContent.replace(/androidxActivityVersion\s*=\s*'[^']+'/,     "androidxActivityVersion = '1.9.3'");
+  varsContent = varsContent.replace(/androidxCoreVersion\s*=\s*'[^']+'/,        "androidxCoreVersion = '1.15.0'");
+  varsContent = varsContent.replace(/androidxAppCompatVersion\s*=\s*'[^']+'/,    "androidxAppCompatVersion = '1.7.0'");
+  varsContent = varsContent.replace(/androidxCoordinatorLayoutVersion\s*=\s*'[^']+'/, "androidxCoordinatorLayoutVersion = '1.2.0'");
+  varsContent = varsContent.replace(/androidxFragmentVersion\s*=\s*'[^']+'/,     "androidxFragmentVersion = '1.8.2'");
+  varsContent = varsContent.replace(/coreSplashScreenVersion\s*=\s*'[^']+'/,     "coreSplashScreenVersion = '1.0.1'");
+  fs.writeFileSync(varsPath, varsContent);
+
+  // Capacitor 9 强制 sourceCompatibility Java 21 → 改成 Java 17（两个文件都要改）
+  const capBuildPath = p.join(ROOT, 'android', 'app', 'capacitor.build.gradle');
+  let capBuild = fs.readFileSync(capBuildPath, 'utf8');
+  capBuild = capBuild.replace(/VERSION_21/g, 'VERSION_17');
+  fs.writeFileSync(capBuildPath, capBuild);
+
+  // 关键！capacitor-cordova-android-plugins/build.gradle 也强制 Java 21
+  const cordovaPluginsPath = p.join(ROOT, 'android', 'capacitor-cordova-android-plugins', 'build.gradle');
+  if(fs.existsSync(cordovaPluginsPath)){
+    let cb = fs.readFileSync(cordovaPluginsPath, 'utf8');
+    cb = cb.replace(/VERSION_21/g, 'VERSION_17');
+    fs.writeFileSync(cordovaPluginsPath, cb);
+  }
+
+  // 终极修复：@capacitor/android npm 包自身 build.gradle 硬编码 VERSION_21
+  // node_modules 不会被 sync 覆盖，只在 npm install 时刷新
+  const capCapGradle = p.join(ROOT, 'node_modules', '@capacitor', 'android', 'capacitor', 'build.gradle');
+  const capCordovaGradle = p.join(ROOT, 'node_modules', '@capacitor', 'android', 'capacitor-cordova', 'build.gradle');
+  [capCapGradle, capCordovaGradle].forEach(g => {
+    if(fs.existsSync(g)){
+      let c = fs.readFileSync(g, 'utf8');
+      if(c.includes('\uFEFF')) c = c.slice(3); // strip UTF-8 BOM
+      if(c.includes('VERSION_21')){
+        c = c.replace(/VERSION_21/g, 'VERSION_17');
+        fs.writeFileSync(g, c);
+        console.log('  ✓ patched', p.relative(ROOT, g));
+      }
+    }
+  });
+
+  // sync 会覆盖 app/build.gradle → 重新加 packagingOptions + resolutionStrategy
+  const appGradlePath = p.join(ROOT, 'android', 'app', 'build.gradle');
+  let appGradle = fs.readFileSync(appGradlePath, 'utf8');
+  if(!appGradle.includes('packagingOptions')){
+    appGradle = appGradle.replace(/buildTypes \{[\s\S]*?\n    \}/, `buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    packagingOptions { pickFirst '**/kotlin/**'; pickFirst 'META-INF/*.kotlin_module'; exclude 'META-INF/DEPENDENCIES' }`);
+  }
+  if(!appGradle.includes('resolutionStrategy')){
+    appGradle = appGradle.replace(/dependencies \{/, `dependencies {
+    configurations.all { resolutionStrategy { force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'; force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'; force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'; } }`);
+  }
+  fs.writeFileSync(appGradlePath, appGradle);
+
+  // 停止旧 Gradle daemon，防止缓存错
+  try { execSync('.\\gradlew.bat --stop', { stdio:'ignore', cwd: p.join(ROOT,'android') }); } catch(e){}
+
   fs.writeFileSync(gradlePath, origGradle.replace(/applicationId "[^"]*"/, `applicationId "${appMeta.appId}"`));
   fs.writeFileSync(stringsPath, origStrings.replace(/<string name="app_name">[^<]*<\/string>/, `<string name="app_name">${appMeta.appName}</string>`));
 
@@ -66,7 +131,8 @@ try {
   execSync('.\\gradlew.bat assembleDebug --console=plain', {
     stdio:'inherit',
     cwd: p.join(ROOT, 'android'),
-    env: Object.assign({}, process.env, { JAVA_HOME: 'D:\\Android Studio\\jbr' })
+    // 必须用 Java 17（系统默认），不能用 Android Studio 自带的 JBR（可能是 Java 25 太新）
+    env: Object.assign({}, process.env, { JAVA_HOME: 'D:\\develop' })
   });
 
   console.log('[5/5] 输出 APK…');
