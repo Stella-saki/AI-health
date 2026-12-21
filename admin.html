@@ -1205,63 +1205,33 @@
     return s + '</div>';
   }
 
-  /* 会话守卫：演示会话（localStorage ylh_session_v1）直接放行，其次走 Supabase getSession */
-  let staffAuth = null;
-  try{
-    // 先看有没有本地演示会话（要求 4：刷新保持登录）
-    var localSession = null;
-    try{ localSession = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null'); }catch(e){}
+  /* ===== 会话守卫（最简）：只读 localStorage，有就放行，没有就跳登录 ===== */
+  var staffAuth = null;
+  var sessionRaw = null;
+  try{ sessionRaw = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null'); }catch(e){}
 
-    if(localSession && localSession.role === 'admin' && localSession.orgId){
-      // 演示会话或之前登录过的本地会话 → 直接放行
-      console.log('[admin] ✓ 找到本地会话，role=', localSession.role, 'demo=', !!localSession.demo);
-      staffAuth = {
-        user: { id: localSession.userId, email: localSession.email || '' },
-        accessToken: null,
-        profile: {
-          id: localSession.userId, orgId: localSession.orgId, role: localSession.profileRole || 'admin',
-          name: localSession.name || localSession.email || '管理员', phone: null, createdAt: null
-        }
-      };
-    }else{
-      // 没有本地会话 → 必须走 Supabase Auth（要求 5：未登录不能直接进）
-      console.log('[admin] 无本地会话 → 调 requireStaffSession');
-      staffAuth = await DB.requireStaffSession(['admin', 'nurse', 'doctor']);
-    }
-  }catch(e){
-    console.error('[admin] ❌ 会话守卫失败:', e.message);
-    localStorage.removeItem('ylh_session_v1');
-    location.replace('index.html?view=org&auth=SIGNED_OUT');
+  if(sessionRaw && sessionRaw.role === 'admin' && sessionRaw.orgId){
+    staffAuth = {
+      user: { id: sessionRaw.userId, email: sessionRaw.email || '' },
+      profile: { id: sessionRaw.userId, orgId: sessionRaw.orgId, role: sessionRaw.profileRole || 'admin',
+        name: sessionRaw.name || sessionRaw.email || '管理员', phone: null, createdAt: null }
+    };
+    console.log('[admin] ✓ 本地会话 OK, role=admin, orgId=' + sessionRaw.orgId.slice(0,8) + '...');
+  }else{
+    console.warn('[admin] ❌ 无本地会话 → 跳登录');
+    location.replace('index.html?view=org');   // 不带 auth= 参数，干净
     return;
   }
 
-  // 清 URL 里残留的 auth= 参数（要求 3）
+  // 清 URL 残留
   if(location.search.indexOf('auth=') >= 0){
-    var cleanURL = location.pathname + (location.search.replace(/[?&]auth=[^&]*/g,'').replace(/^&/,'?'));
-    history.replaceState({}, '', cleanURL);
+    history.replaceState({}, '', location.pathname + location.search.replace(/[?&]auth=[^&]*/g,''));
   }
 
-  const _session = {
-    role: 'admin', profileRole: staffAuth.profile.role, userId: staffAuth.user.id,
-    orgId: staffAuth.profile.orgId, name: staffAuth.profile.name || staffAuth.user.email,
-    email: staffAuth.user.email || '', ts: Date.now()
-  };
-  localStorage.setItem('ylh_session_v1', JSON.stringify(_session));
-
-  // 非演示会话才监听 SIGNED_OUT（演示会话不受影响）
-  DB.onAuthStateChange && DB.onAuthStateChange(function(event){
-    console.log('[admin] onAuthStateChange:', event);
-    if(event === 'SIGNED_OUT'){
-      var cur = null;
-      try{ cur = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null'); }catch(e){}
-      if(cur && !cur.demo){
-        localStorage.removeItem('ylh_session_v1');
-        location.replace('index.html?view=org&auth=SIGNED_OUT');
-      }
-    }
-  });
-  function loadJSONSafe(key){
-    try{ return JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){ return null; }
+  // 登出按钮：点击清 localStorage + 跳登录
+  function adminLogout(){
+    localStorage.removeItem('ylh_session_v1');
+    location.replace('index.html?view=org');
   }
 
   /* ===== 本地数据仓库 ===== */
@@ -3000,15 +2970,15 @@
   }, 2000);
 
   /* ===== 退出登录 ===== */
-  $('logoutBtn').addEventListener('click', async () => {
-    $('logoutBtn').disabled = true;
-    try{ await DB.signOut(); }catch(e){ console.warn('[admin] 退出登录：', e.message); }
-    localStorage.removeItem('ylh_session_v1');
-    location.replace('index.html?view=org');
-  });
+  $('logoutBtn').addEventListener('click', adminLogout);
 
   /* ===== 初始化（async：先加载老人档案再渲染） ===== */
   (async function init(){
+    var _session = {
+      role: 'admin', profileRole: staffAuth.profile.role, userId: staffAuth.user.id,
+      orgId: staffAuth.profile.orgId, name: staffAuth.profile.name || staffAuth.user.email,
+      email: staffAuth.user.email || ''
+    };
     const session = _session;
     $('whoName').textContent = session.name || '护士站管理员';
     $('whoAva').textContent = (session.name || '护')[0];
