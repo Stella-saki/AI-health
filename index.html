@@ -407,6 +407,21 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div class="subtitle">暖阳伴（老人 · 子女）· 暖阳社区（电脑端）· 暖阳志愿者（手机端）</div>
     </header>
 
+    <!-- ===== 统一登录面板 ===== -->
+    <div style="margin:0 22px 16px;padding:18px;border-radius:16px;background:#fff;border:1px solid #EBEEF5;box-shadow:0 2px 10px rgba(0,0,0,.04);animation:fadeUp .5s ease .12s both">
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="role-tab on" data-role="family" style="flex:1;padding:9px 0;border-radius:10px;border:none;font-size:13px;font-weight:700;cursor:pointer;background:#E6F4FF;color:#1890FF">👨‍👩‍👧 子女</button>
+        <button class="role-tab" data-role="elder" style="flex:1;padding:9px 0;border-radius:10px;border:1px solid #EBEEF5;background:#fff;color:#8C8C8C;font-size:13px;font-weight:700;cursor:pointer">👴 老人</button>
+        <button class="role-tab" data-role="org" style="flex:1;padding:9px 0;border-radius:10px;border:1px solid #EBEEF5;background:#fff;color:#8C8C8C;font-size:13px;font-weight:700;cursor:pointer">🏥 社区/志愿</button>
+      </div>
+      <div id="loginForm">
+        <div style="margin-bottom:10px"><input id="loginUser" placeholder="邮箱 / 手机号" style="width:100%;padding:11px 14px;border:1px solid #EBEEF5;border-radius:10px;font-size:14px;outline:none" onfocus="this.style.borderColor='#1890FF'" onblur="this.style.borderColor='#EBEEF5'"></div>
+        <div style="margin-bottom:14px"><input id="loginPass" type="password" placeholder="密码" style="width:100%;padding:11px 14px;border:1px solid #EBEEF5;border-radius:10px;font-size:14px;outline:none" onfocus="this.style.borderColor='#1890FF'" onblur="this.style.borderColor='#EBEEF5'"></div>
+        <button id="loginBtn" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#1890FF,#0958D9);color:#fff;font-size:14px;font-weight:700;cursor:pointer">登录</button>
+      </div>
+      <div id="loginHint" style="font-size:11.5px;color:#8C8C8C;margin-top:10px;text-align:center">子女端：授权码绑定 · 老人端：设备激活 · 志愿者：注册或口令登录</div>
+    </div>
+
     <!-- 会话恢复提示（有历史身份时才显示） -->
     <div class="session-tip" id="sessionTip">
       <span class="st-dot"></span>
@@ -806,6 +821,62 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         navTo('staff.html', 420);
       }
     });
+  });
+
+  /* ========== 统一登录面板（P1 新增） ========== */
+  var currentTab = 'family';
+  var TAB_HINTS = {
+    family: '子女端：输入授权码（如 2026121）绑定老人账号',
+    elder: '老人端：设备自动激活 · 点击直接进入',
+    org: '社区员工：邮箱密码登录 Supabase Auth · 志愿者：注册或口令登录'
+  };
+  document.querySelectorAll('.role-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      currentTab = t.dataset.role;
+      document.querySelectorAll('.role-tab').forEach(x => {
+        x.classList.remove('on');
+        x.style.background = '#fff'; x.style.color = '#8C8C8C';
+        x.style.border = '1px solid #EBEEF5';
+      });
+      t.classList.add('on');
+      var color = currentTab==='family' ? ['#E6F4FF','#1890FF']
+                : currentTab==='elder' ? ['#FFF3E6','#F5871F']
+                : ['#F4EDFF','#722ED1'];
+      t.style.background = color[0]; t.style.color = color[1]; t.style.border = 'none';
+      $('#loginHint').textContent = TAB_HINTS[currentTab] || '';
+      $('#loginUser').placeholder = currentTab==='family' ? '授权码（如 2026121）' : currentTab==='org' ? '邮箱 / 志愿者编号' : '老人姓名';
+      $('#loginPass').placeholder = currentTab==='org' ? '密码 / 登录口令' : '授权码 / 确认';
+      $('#loginBtn').textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
+    });
+  });
+  $('#loginBtn').addEventListener('click', async function(){
+    var btn = this; btn.disabled = true; btn.textContent = '登录中…';
+    var user = $('#loginUser').value.trim();
+    var pass = $('#loginPass').value.trim();
+    try{
+      if(currentTab === 'family'){
+        // 子女端：走 family.html 的绑定流程
+        localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', ts:Date.now() }));
+        toast('正在进入子女端…'); navTo('family.html', 420);
+      }else if(currentTab === 'elder'){
+        localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
+        toast('正在进入老人端…'); navTo('elder.html', 420);
+      }else{
+        // 社区/志愿：如果是邮箱格式 → Supabase Auth；否则 → 志愿者口令登录
+        if(user && /^.+@.+$/.test(user) && window.DB && DB.signIn){
+          var auth = await DB.signIn(user, pass);
+          var session = { role:auth.profile.role||'admin', orgId:auth.profile.orgId, name:auth.profile.name||auth.user.email, email:user, ts:Date.now() };
+          localStorage.setItem('ylh_session_v1', JSON.stringify(session));
+          toast('登录成功！');
+          setTimeout(() => { location.href = session.role==='admin' ? 'admin.html' : 'nurse.html'; }, 400);
+        }else{
+          // 志愿者 → staff.html 处理
+          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'volunteer', ts:Date.now() }));
+          toast('正在进入志愿者任务台…'); navTo('staff.html', 420);
+        }
+      }
+    }catch(e){ alert('登录失败：' + (e.message || '请检查账号密码')); }
+    btn.disabled = false; btn.textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
   });
 
   /* ========== 暖阳伴内部：老人端 / 子女端 及机构内部演示入口 ========== */

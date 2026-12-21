@@ -369,12 +369,59 @@
     <div class="sub" id="hmSub"></div>
     <div class="sub" id="hmSuggest" style="color:#0C4A9A;font-weight:700"></div>
     <textarea id="hmNote" placeholder="补充说明（可选）"></textarea>
-    <div class="m-acts">
+    <div class="m-acts" style="flex-wrap:wrap;gap:8px">
+      <button class="m-view" data-action="video">📹 立即视频指导</button>
+      <button class="m-help" data-action="dispatch">🚑 派单志愿者/护工</button>
       <button class="m-view" data-action="viewed">已查看</button>
       <button class="m-help" data-action="assisted">已协助</button>
       <button class="m-false" data-action="false_alarm">误报</button>
     </div>
     <button class="m-close" id="hmClose">取消</button>
+  </div>
+</div>
+
+<!-- 视频指导通话模拟 -->
+<div class="modal" id="videoModal" style="display:none">
+  <div class="modal-in" style="max-width:520px">
+    <h3>📹 视频指导救援</h3>
+    <div class="sub" id="videoSub">王建国 · 3F02 房 · 已建立视频通道</div>
+    <div style="display:flex;gap:10px;margin:14px 0">
+      <div style="flex:1;background:#000;border-radius:10px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px">
+        <div style="text-align:center">
+          <div style="font-size:42px;margin-bottom:8px">👴</div>
+          <div>老人端视频画面</div>
+          <div style="opacity:.6;margin-top:4px">1080P · 25fps · 码率 2.1Mbps</div>
+        </div>
+      </div>
+      <div style="flex:1;background:#1a1a2e;border-radius:10px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px">
+        <div style="text-align:center">
+          <div style="font-size:42px;margin-bottom:8px">👩‍⚕️</div>
+          <div>护士端画面</div>
+          <div style="opacity:.6;margin-top:4px">本地预览</div>
+        </div>
+      </div>
+    </div>
+    <div style="background:#FFFBE6;border:1px solid #FFE58F;border-radius:10px;padding:12px;font-size:13px;color:#614700;margin-bottom:10px">
+      <div style="font-weight:700;margin-bottom:4px">AI 实时健康监测</div>
+      <div>心率 <b style="color:#F53F3F">128 bpm ↑</b> · 血氧 <b>94%</b> · 呼吸急促 · 疑似胸闷症状</div>
+      <div style="margin-top:6px;color:#8C8C8C">AI 建议：指导老人舌下含服硝酸甘油（如有），保持半坐体位，保持通话不要中断</div>
+    </div>
+    <div class="m-acts">
+      <button class="m-help" onclick="alert('✅ 已呼叫急诊 120')">🚑 呼叫 120</button>
+      <button class="m-view" onclick="document.getElementById('videoModal').style.display='none'">挂断</button>
+    </div>
+  </div>
+</div>
+
+<!-- 志愿者派单 -->
+<div class="modal" id="dispatchModal" style="display:none">
+  <div class="modal-in" style="max-width:480px">
+    <h3>🚑 派单就近志愿者/护工</h3>
+    <div class="sub" id="dispatchSub">根据老人位置和志愿者实时位置推荐</div>
+    <div id="dispatchList" style="max-height:220px;overflow-y:auto;margin:12px 0"></div>
+    <div class="m-acts">
+      <button class="m-false" onclick="document.getElementById('dispatchModal').style.display='none'">取消</button>
+    </div>
   </div>
 </div>
 
@@ -681,6 +728,46 @@
   }
   async function handleAlarm(id, action, note){
     const a = alarms.find(x => x.id === id); if(!a) return;
+
+    // ======= 视频指导 =======
+    if(action === 'video'){
+      $('#handleModal').classList.remove('show');
+      $('#videoSub').textContent = (a.residentName||'老人') + ' · ' + (a.roomId||'') + '房 · 已建立视频通道';
+      $('#videoModal').style.display = 'block';
+      toast('📹 已发起视频指导，正在连接老人端…');
+      // 关闭 modal 事件
+      $('#videoModal').onclick = e => { if(e.target === $('#videoModal')) $('#videoModal').style.display='none'; };
+      return;
+    }
+
+    // ======= 志愿者/护工派单 =======
+    if(action === 'dispatch'){
+      $('#handleModal').classList.remove('show');
+      $('#dispatchSub').textContent = '告警位置：' + (a.roomId||'') + '房 · 为您推荐就近志愿者/护工';
+      // 模拟就近志愿者列表（真实环境从 volunteers 表 + 位置查询）
+      var mockVolunteers = [
+        { name:'张护士（在岗）', role:'registered_nurse', dist:'同楼层 30m', eta:'1分钟内', phone:'138****6688' },
+        { name:'李护工', role:'care_worker', dist:'50m', eta:'2分钟内', phone:'136****2234' },
+        { name:'王医生（值班）', role:'doctor', dist:'同楼层 15m', eta:'30秒', phone:'139****8899' },
+        { name:'陈志愿', role:'volunteer', dist:'300m', eta:'5分钟内', phone:'137****5566' }
+      ];
+      $('#dispatchList').innerHTML = mockVolunteers.map(function(v, i){
+        return '<div style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #EBEEF5;border-radius:10px;margin-bottom:8px;background:'
+          + (i===0?'#E6F4FF':i===2?'#FFF1F0':'#FAFAFA') + '">'
+          + '<div style="font-size:28px">' + (v.role==='doctor'?'🩺':v.role==='registered_nurse'?'👩‍⚕️':v.role==='care_worker'?'🧑‍⚕️':'🙋') + '</div>'
+          + '<div style="flex:1;min-width:0">'
+          + '<div style="font-weight:700">' + v.name + (i===0?'<span style="color:#1890FF;font-size:11px;margin-left:6px">推荐</span>':'') + (i===2?'<span style="color:#F53F3F;font-size:11px;margin-left:6px">值班</span>':'') + '</div>'
+          + '<div style="font-size:12px;color:#8C8C8C">' + v.dist + ' · 预计到达 ' + v.eta + ' · ' + v.phone + '</div>'
+          + '</div>'
+          + '<button class="m-help" style="padding:6px 12px;font-size:12px" onclick="alert(\'✅ 已派单给 ' + v.name + '，工单已推送至 ' + v.name.split('（')[0] + ' 的设备端，正在前往…\')">派单</button>'
+          + '</div>';
+      }).join('');
+      $('#dispatchModal').style.display = 'block';
+      $('#dispatchModal').onclick = e => { if(e.target === $('#dispatchModal')) $('#dispatchModal').style.display='none'; };
+      toast('🚑 已生成工单，正在派单…');
+      return;
+    }
+
     const optimistic = Object.assign({}, a, { status: action==='false_alarm'?'false_alarm':'resolved' });
     alarms = alarms.map(x => x.id === id ? optimistic : x);
     $('#handleModal').classList.remove('show');

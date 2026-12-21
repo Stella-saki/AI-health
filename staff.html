@@ -140,11 +140,30 @@
   <!-- 志愿者登录：身份与口令均由服务端校验 -->
   <div class="mask show" id="idMask">
     <div class="sheet">
-      <h3>志愿者登录</h3>
-      <div class="s-sub">请使用机构管理员分发的登录口令，登录后仅可查看本人及待接任务</div>
-      <div class="fld"><label>手机号或志愿者编号</label><input id="idIdentity" autocomplete="username" placeholder="如：13911110001 或 v1"></div>
-      <div class="fld"><label>登录口令</label><input id="idCode" type="password" autocomplete="current-password" placeholder="10 位登录口令"></div>
-      <div class="acts"><button class="btn primary" id="idConfirm">验证并进入</button></div>
+      <h3 id="loginTitle">志愿者登录</h3>
+      <div class="s-sub" id="loginSub">请使用机构管理员分发的登录口令，登录后仅可查看本人及待接任务</div>
+      <div id="loginForm">
+        <div class="fld"><label>手机号或志愿者编号</label><input id="idIdentity" autocomplete="username" placeholder="如：13911110001 或 v1"></div>
+        <div class="fld"><label>登录口令</label><input id="idCode" type="password" autocomplete="current-password" placeholder="10 位登录口令"></div>
+        <div class="acts"><button class="btn primary" id="idConfirm">验证并进入</button></div>
+        <div style="text-align:center;font-size:12px;margin-top:10px">没有账号？<a href="javascript:void(0)" id="goRegister" style="color:#1890FF;font-weight:600">立即注册 →</a></div>
+      </div>
+      <div id="registerForm" style="display:none">
+        <div class="fld"><label>姓名</label><input id="rgName" placeholder="如：王志愿"></div>
+        <div class="fld"><label>手机号</label><input id="rgPhone" type="tel" placeholder="11 位手机号"></div>
+        <div class="fld"><label>身份</label>
+          <select id="rgRole">
+            <option value="volunteer">社区志愿者</option>
+            <option value="care_worker">专业护工</option>
+            <option value="registered_nurse">注册护士</option>
+            <option value="doctor">值班医生</option>
+          </select>
+        </div>
+        <div class="fld"><label>所属社区/机构</label><input id="rgCommunity" placeholder="如：阳光社区或 DEFAULT"></div>
+        <div class="fld"><label>服务技能（逗号分隔）</label><input id="rgSkills" placeholder="如：陪诊,家政,康复"></div>
+        <div class="acts"><button class="btn primary" id="rgSubmit">注册并获取口令</button></div>
+        <div style="text-align:center;font-size:12px;margin-top:10px">已有账号？<a href="javascript:void(0)" id="goLogin" style="color:#1890FF;font-weight:600">← 返回登录</a></div>
+      </div>
     </div>
   </div>
 
@@ -189,6 +208,37 @@
       }
     });
     $('idCode').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('idConfirm').click(); });
+    // ======= 注册切换 =======
+    $('goRegister').addEventListener('click', function(){
+      $('loginForm').style.display = 'none'; $('registerForm').style.display = 'block';
+      $('loginTitle').textContent = '志愿者注册';
+      $('loginSub').textContent = '注册后管理员审核，审核通过后将为您生成登录口令';
+    });
+    $('goLogin').addEventListener('click', function(){
+      $('loginForm').style.display = 'block'; $('registerForm').style.display = 'none';
+      $('loginTitle').textContent = '志愿者登录';
+      $('loginSub').textContent = '请使用机构管理员分发的登录口令，登录后仅可查看本人及待接任务';
+    });
+    // ======= 注册提交 =======
+    $('rgSubmit').addEventListener('click', async function(){
+      var name = $('rgName').value.trim();
+      var phone = $('rgPhone').value.trim();
+      var role = $('rgRole').value;
+      var community = $('rgCommunity').value.trim() || 'DEFAULT';
+      var skills = $('rgSkills').value.trim();
+      if(!name || !phone){ alert('请填写姓名和手机号'); return; }
+      if(!/^1\d{10}$/.test(phone)){ alert('手机号格式不正确'); return; }
+      var btn = this; btn.disabled = true; btn.textContent = '注册中…';
+      try{
+        // 先走服务端公开注册接口（如果有），退而求其次直接写 Supabase
+        if(DB && DB.insertVolunteer){
+          await DB.insertVolunteer({ name, phone, role, community, skills, joined_at: new Date().toISOString(), status: 'pending', login_code: phone.slice(-6) + Math.floor(Math.random()*100) });
+          alert('✅ 注册成功！您的初始登录口令是：' + phone.slice(-6) + '（后 6 位 + 2 位随机）\n请尽快登录并前往个人中心设置正式口令');
+          $('goLogin').click();
+        }else{ alert('注册功能暂不可用'); }
+      }catch(e){ alert('注册失败：' + (e.message || '请稍后重试')); }
+      btn.disabled = false; btn.textContent = '注册并获取口令';
+    });
     $('switchBtn').addEventListener('click', async function(){
       var auth = null;
       try{ auth = JSON.parse(localStorage.getItem('ylh_volunteer_auth_v1') || 'null'); }catch(e){}
