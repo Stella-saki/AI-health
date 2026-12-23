@@ -94,6 +94,12 @@
     display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
   .e-name{font-weight:700;font-size:15px}
   .e-meta{font-size:12px;color:var(--sub)}
+  .e-code{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;color:var(--sub)}
+  .e-code code{background:#F0F5FA;border:1px solid var(--line);border-radius:6px;padding:2px 8px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#1B3A57;font-weight:700;letter-spacing:.6px}
+  .e-code .copy-code{margin-left:auto;border:none;background:#EAF3FB;color:#2B6CB0;border-radius:6px;
+    padding:3px 10px;font-size:11px;cursor:pointer;font-weight:600;transition:background .12s}
+  .e-code .copy-code:hover{background:#D6E9F8}
   .status-chip{margin-left:auto;font-size:11px;font-weight:600;padding:3px 11px;border-radius:999px;white-space:nowrap}
   .status-chip.ok{background:var(--ok-soft);color:var(--ok);border:1px solid #B7EB8F}
   .status-chip.warn{background:var(--warn-soft);color:var(--warn);border:1px solid #FFD591}
@@ -1396,6 +1402,7 @@
           <div><div class="e-name">${esc(e.name || '未填')}</div><div class="e-meta">${(e.livingType||e.living)==='居家养老' ? esc(e.community||'未填') + (e.address ? ' · ' + esc(e.address) : '') : ('房间 ' + esc(e.roomNo||e.room||'未填') + (e.bedNo ? ' · ' + esc(e.bedNo) + ' 床' : '') + ' · ' + esc(staffNameById(e.primaryNurseId)))} · ${e.age ? e.age + ' 岁' : '未填'} · <span class="chip-living ${(e.livingType||e.living)==='居家养老'?'home':'inst'}">${e.livingType||e.living||'未填'}</span> · <span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'未填'}</span></div></div>
           <span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status || '未填')}</span>
         </div>
+        <div class="e-code">授权码 <code>${esc(e.inviteCode || '未生成')}</code>${e.inviteCode ? `<button class="copy-code" data-copy="${esc(e.inviteCode)}">复制</button>` : ''}</div>
         <div class="e-vitals">
           <div class="v-box ${e.hr > 90 ? 'bad' : ''}"><div class="k">心率</div><div class="v">${e.hr || '未填'}<small>bpm</small></div></div>
           <div class="v-box"><div class="k">血压</div><div class="v">${esc(e.bp || '未填')}<small>mmHg</small></div></div>
@@ -1417,6 +1424,14 @@
     document.querySelectorAll('[data-brief]').forEach(b => b.addEventListener('click', () => openBriefDrawer(b.dataset.brief)));
     document.querySelectorAll('[data-checkup]').forEach(b => b.addEventListener('click', () => scheduleCheckup(b.dataset.checkup)));
     document.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.detail)));
+    document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+      const code = b.dataset.copy;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(code).then(() => toast('已复制授权码 ' + code)).catch(() => toast('授权码：' + code));
+      } else {
+        toast('授权码：' + code);
+      }
+    }));
     renderStats();
   }
   function renderStats(){
@@ -1446,7 +1461,8 @@
     $('detailMeta').textContent = (inst
       ? '房间 ' + (e.roomNo || e.room || '未填') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '') + ' · ' + (e.nursingLevel || e.careLevel || '未填') + ' · 责任护士 ' + staffNameById(e.primaryNurseId)
       : (e.community || '未填') + (e.address ? ' · ' + e.address : ''))
-      + ' · ' + (e.age ? e.age + ' 岁' : '未填') + ' · 当前心率 ' + (e.hr || '未填') + ' bpm';
+      + ' · ' + (e.age ? e.age + ' 岁' : '未填') + ' · 当前心率 ' + (e.hr || '未填') + ' bpm'
+      + ' · 授权码 ' + (e.inviteCode || '未生成');
     $('detailModal').classList.add('show');
 
     $('detailMax').textContent = '—';
