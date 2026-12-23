@@ -567,10 +567,15 @@
     letter-spacing:.5px;box-shadow:0 12px 26px rgba(22,119,255,.4);transition:transform .12s,filter .12s}
   .mg-btn:active{transform:scale(.97);filter:brightness(.96)}
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
+  /* ===== 设备模拟器（明确标注设备模拟数据） ===== */
+  .sim-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .sim-row select{height:34px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-size:12px;background:#fff}
+  .sim-log{max-height:150px;overflow:auto;border:1px dashed #DDE4EF;border-radius:10px;padding:9px 12px;background:#FAFCFF;font-size:12px;line-height:1.7;color:#4E5969}
 </style>
 <script src="deploy-config.js?v=20261214"></script>
-<script src="supabase-init.js?v=20261218a"></script>
-<script src="db.js?v=20261218p4c"></script>
+<script src="supabase-init.js?v=20261223a"></script>
+<script src="db.js?v=20261223b"></script>
+<script src="institution-monitor.js?v=20261223a"></script>
 </head>
 <body>
 
@@ -619,6 +624,7 @@
     <span class="env">联合后台</span>
     <div class="right">
       <span class="cloud-chip" id="cloudChip"><span class="dot"></span><span id="cloudText">云端推送：连接中…</span></span>
+      <span class="cloud-chip" id="dataChip"><span class="dot"></span><span id="dataText">数据：读取中…</span></span>
       <button class="tb-btn" id="pushSettingBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.2-.8.2-1.2Z"/></svg>
         推送设置
@@ -664,10 +670,14 @@
       <span class="mi-label">工单池</span>
       <span class="badge" id="orderBadge">0</span>
     </div>
-    <div class="menu-item" data-page="staff" title="员工移动工作台">
+    <a class="menu-item" href="staff.html" target="_blank" rel="noopener" title="打开真实志愿者手机端" style="text-decoration:none;color:inherit">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="10" y1="19" x2="14" y2="19"/></svg>
-      <span class="mi-label">员工工作台</span>
-      <span class="badge" id="staffBadge">0</span>
+      <span class="mi-label">志愿者端</span>
+    </a>
+    <div class="menu-item" data-page="nursing" title="机构护理任务">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 11h6M9 15h5"/></svg>
+      <span class="mi-label">机构护理</span>
+      <span class="badge" id="nursingBadge">0</span>
     </div>
     <div class="menu-item" data-page="accounts" title="员工账号">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 11h6M19 8v6"/></svg>
@@ -692,7 +702,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/><path d="M8 9h2"/></svg>
       <span class="mi-label">AI 每日简报</span>
     </div>
-    <div class="side-foot">v2.0 · 演示版<br>数据本地隔离存储</div>
+    <div class="side-foot">v2.0 · 演示版<br>云端同步 · 本地兜底
+      <button id="migrateLocalBtn" type="button" style="margin-top:8px;width:100%;padding:8px 6px;border-radius:8px;border:1px solid rgba(150,190,240,.3);background:rgba(255,255,255,.06);color:#CFE0F5;font-size:11.5px;font-weight:700;cursor:pointer">↑ 迁移本机旧缓存到云端</button>
+      <div id="migrateResult" style="margin-top:6px;color:#9DC6FF;font-size:10.5px;line-height:1.5"></div>
+    </div>
   </aside>
 
   <!-- 主区域 -->
@@ -702,23 +715,23 @@
     <section class="page on" id="page-overview">
       <div class="page-head">
         <h2>数据总览</h2>
-        <span class="sub">社区 / 机构双轨老人实时健康监测 · 每 2 秒刷新</span>
+        <span class="sub">社区 / 机构双轨老人照护 · 数据来自 Supabase</span>
         <span class="sp"></span>
         <button class="sm-btn primary" id="addElderBtn">＋ 新增老人</button>
       </div>
 
       <div class="kpi-row">
         <div class="kpi kpi-blue">
-          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
-          <div class="kpi-body"><div class="kpi-num">12<small>台</small></div><div class="kpi-k">今日在线设备</div><div class="kpi-sub">↑ 较昨日 +2</div></div>
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5.4 5.5-5.4s5.5 2.4 5.5 5.4"/><path d="M16 4.5a3.2 3.2 0 0 1 0 6.4M17.8 14.8c2 .9 3.2 2.8 3.2 5.2"/></svg></div>
+          <div class="kpi-body"><div class="kpi-num"><span id="kpiElders">0</span><small>位</small></div><div class="kpi-k">机构老人</div><div class="kpi-sub">Supabase elders 实时数据</div></div>
         </div>
         <div class="kpi kpi-orange">
-          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
-          <div class="kpi-body"><div class="kpi-num">3<small>起</small></div><div class="kpi-k">今日预警处理</div><div class="kpi-sub">处理及时率 100%</div></div>
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="kpi-body"><div class="kpi-num"><span id="kpiVols">0</span><small>人</small></div><div class="kpi-k">在岗志愿者</div><div class="kpi-sub">volunteers.status = active</div></div>
         </div>
         <div class="kpi kpi-green">
-          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
-          <div class="kpi-body"><div class="kpi-num">15<small>秒</small></div><div class="kpi-k">平均响应时长</div><div class="kpi-sub">优于目标 30 秒</div></div>
+          <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="7" y1="15" x2="12" y2="15"/></svg></div>
+          <div class="kpi-body"><div class="kpi-num"><span id="kpiOrders">0</span><small>单</small></div><div class="kpi-k">待结算工单</div><div class="kpi-sub">work_orders 未结算</div></div>
         </div>
       </div>
 
@@ -744,42 +757,44 @@
       <!-- 运营看板：心率趋势 / 护理排班 / 库存预警 -->
       <div class="dash-grid">
         <div class="panel panel-chart">
-          <div class="panel-head"><span>近 7 天在院老人平均心率</span><span class="panel-tag">bpm</span></div>
+          <div class="panel-head"><span>近 7 天平均心率</span><span class="panel-tag">真实设备数据</span></div>
           <div id="overviewHrChart" class="ov-chart"></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><span>护理员排班表</span><span class="panel-tag">今日</span></div>
-          <table class="shift-tbl">
-            <tr><td><b>早班</b><small>07:00–15:00</small></td><td>张敏</td><td>A 区 301–308</td><td><span class="on-chip">在岗</span></td></tr>
-            <tr><td><b>中班</b><small>15:00–23:00</small></td><td>李静</td><td>B 区 201–208</td><td><span class="on-chip">在岗</span></td></tr>
-            <tr><td><b>夜班</b><small>23:00–07:00</small></td><td>王芳</td><td>全院巡查</td><td><span class="on-chip off">待接班</span></td></tr>
-          </table>
+          <div class="panel-head"><span>机构护理人员</span><span class="panel-tag" id="careStaffCount">0 人</span></div>
+          <div id="careStaffPanel" class="inv-list"><div style="padding:14px;color:#8CA3C0;font-size:13px">加载护理人员档案…</div></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><span>库存预警</span><span class="panel-tag danger">2 项告急</span></div>
-          <div class="inv-list">
-            <div class="inv-item">
-              <div class="inv-top"><span>苯磺酸氨氯地平片</span><b class="low">20 盒</b></div>
-              <div class="inv-bar"><span class="lv-danger" style="width:20%"></span></div>
-              <div class="inv-foot">安全库存 50 盒 · 建议今日补货</div>
-            </div>
-            <div class="inv-item">
-              <div class="inv-top"><span>血糖试纸</span><b class="low">8 盒</b></div>
-              <div class="inv-bar"><span class="lv-danger" style="width:16%"></span></div>
-              <div class="inv-foot">安全库存 30 盒 · 告急</div>
-            </div>
-            <div class="inv-item">
-              <div class="inv-top"><span>胰岛素注射液</span><b class="warn">15 支</b></div>
-              <div class="inv-bar"><span class="lv-warn" style="width:38%"></span></div>
-              <div class="inv-foot">安全库存 40 支 · 偏低</div>
-            </div>
-            <div class="inv-item">
-              <div class="inv-top"><span>成人纸尿裤</span><b class="warn">40 包</b></div>
-              <div class="inv-bar"><span class="lv-warn" style="width:50%"></span></div>
-              <div class="inv-foot">安全库存 80 包 · 偏低</div>
-            </div>
-          </div>
+          <div class="panel-head"><span>库存预警</span><span class="panel-tag danger" id="stockBadge">0 项告急</span></div>
+          <div id="stockPanel" class="inv-list"><div style="padding:14px;color:#8CA3C0;font-size:13px">加载药品库存…</div></div>
         </div>
+      </div>
+      <!-- 设备模拟器：没有真实硬件，数据明确标注为模拟 -->
+      <div class="panel" id="simPanel" style="margin-top:14px">
+        <div class="panel-head"><span>设备模拟器 <span style="color:#B26A00">· 设备模拟数据（非真实硬件）</span></span><span class="panel-tag" id="simStatus">已停止</span></div>
+        <div class="sim-row">
+          <label style="font-size:12px;color:var(--sub)">老人</label>
+          <select id="simElder"></select>
+          <label style="font-size:12px;color:var(--sub)">场景</label>
+          <select id="simScenario">
+            <option value="normal">正常体征（手环心率）</option>
+            <option value="hr_info">心率轻度偏离（提示）</option>
+            <option value="hr_important">心率明显偏离（重要）</option>
+            <option value="hr_critical">心率危急（紧急）</option>
+            <option value="fall_single">跌倒单模（重要/待确认）</option>
+            <option value="fall_dual">跌倒双模（紧急）</option>
+            <option value="oob_info">夜间离床 2 分钟（提示）</option>
+            <option value="oob_important">夜间离床超时 8 分钟（重要）</option>
+            <option value="oob_critical">夜间离床超时 12 分钟（紧急）</option>
+            <option value="offline">设备离线（重要）</option>
+          </select>
+          <button class="sm-btn primary" id="simTriggerBtn" type="button">触发一次</button>
+          <button class="sm-btn" id="simAutoBtn" type="button">开始定时模拟</button>
+          <button class="sm-btn" id="simStopBtn" type="button">停止</button>
+        </div>
+        <div id="simLog" class="sim-log"><div style="color:#8CA3C0">尚未产生模拟数据。点击“触发一次”或“开始定时模拟”。</div></div>
+        <div style="margin-top:10px;font-size:12px;color:var(--sub);font-weight:700">最近设备读数（vital_signs 实时）</div>
+        <div id="vitalFeed" class="sim-log" style="margin-top:6px"><div style="color:#8CA3C0">暂无设备读数（执行 V17 后显示）</div></div>
       </div>
       <div class="card-grid" id="elderCards"></div>
     </section>
@@ -799,7 +814,7 @@
     <section class="page" id="page-binding">
       <div class="page-head">
         <h2>家属绑定</h2>
-        <span class="sub">老人与家属的授权绑定关系（绑定后家属端可查看对应老人数据）</span>
+        <span class="sub">老人与家属的真实绑定关系（读取 Supabase public_sessions 聚合视图，管理员不再手工审批）</span>
       </div>
       <div class="tbl-card"><table id="bindTbl"></table></div>
     </section>
@@ -815,7 +830,7 @@
       <div class="tbl-card"><table id="alarmTbl"></table></div>
       <div class="page-head" style="margin:20px 0 12px">
         <h2 style="font-size:16px">应急处置记录</h2>
-        <span class="sub">报警 → 通知 120 → 就近调度志愿者 → 视频远程指导 → 事件归档，全链路留痕</span>
+        <span class="sub">报警 → 人工拨打 120 登记 → 就近派志愿者 → 事件归档（真实视频通道待接入）</span>
       </div>
       <div class="tbl-card"><table id="emgTbl"></table></div>
     </section>
@@ -824,7 +839,7 @@
     <section class="page" id="page-orders">
       <div class="page-head">
         <h2>工单池</h2>
-        <span class="sub">老人语音叫单 / 家属代下单 的生活服务工单，统一在此派单流转</span>
+        <span class="sub">读取 Supabase care_tasks 中 type=volunteer 的生活服务任务；老人/家属叫单与志愿者端共用同一套任务</span>
       </div>
       <div class="tbl-card"><table id="orderTbl"></table></div>
     </section>
@@ -880,35 +895,32 @@
       <div class="tbl-card"><table id="medTbl"></table></div>
     </section>
 
-    <!-- 员工移动工作台：护工/社区网格员的手机端任务视图 -->
-    <section class="page" id="page-staff">
+    <!-- 机构护理任务：真实 care_tasks / care_records -->
+    <section class="page" id="page-nursing">
       <div class="page-head">
-        <h2>员工移动工作台</h2>
-        <span class="sub">护工 / 社区网格员的手机端视图，与大屏报警中心、工单池实时联动</span>
+        <h2>机构护理任务</h2>
+        <span class="sub">护理任务来自 Supabase care_tasks；护工打卡写入 care_records</span>
       </div>
-      <div class="staff-phone">
-        <div class="sp-top">
-          <div class="sp-ava">张</div>
-          <div class="sp-info"><b>张护工 · 社区网格员</b><small>阳光社区服务站 · 工号 YG-026</small></div>
-          <span class="sp-chip">今日已服务 <span id="staffServed">3</span> 单</span>
-        </div>
-        <div class="sp-body">
-          <!-- 待办列表视图 -->
-          <div id="staffListWrap">
-            <div class="sp-title">待办任务（<span id="staffPending">0</span>）</div>
-            <div id="staffList"></div>
-          </div>
-          <!-- 任务详情视图 -->
-          <div id="staffDetailWrap" hidden>
-            <div class="dt-head"><button class="dt-back" id="dtBack" type="button">←</button><b>任务详情</b></div>
-            <div class="dt-card" id="dtInfo"></div>
-            <div class="dt-card">
-              <div class="dt-row"><span class="k">服务要求</span><span class="v">进门先问候并说明来意；完成后录制语音报告同步机构与家属。</span></div>
-            </div>
-            <button class="tk-btn primary" id="dtVoiceBtn" type="button" style="width:100%;height:44px">确认完成并上传语音报告</button>
-          </div>
-        </div>
+      <div class="brief-bar">
+        <label for="nurseStaffSel">责任护工</label>
+        <select id="nurseStaffSel" class="mini-sel"></select>
+        <label for="nurseShiftSel">班次</label>
+        <select id="nurseShiftSel" class="mini-sel">
+          <option value="早班">早班</option>
+          <option value="中班">中班</option>
+          <option value="夜班">夜班</option>
+        </select>
+        <button class="sm-btn primary" id="genNursingBtn" type="button">生成今日护理任务</button>
+        <button class="sm-btn" id="refreshNursingBtn" type="button">刷新</button>
+        <button class="sm-btn" id="handoverBtn" type="button">生成交接班摘要</button>
       </div>
+      <div class="tbl-card"><table id="nursingTbl"></table></div>
+      <div class="panel" id="handoverPanel" style="margin-top:14px">
+        <div class="panel-head"><span>交接班摘要</span><span class="panel-tag" id="handoverTag">未生成</span></div>
+        <div id="handoverResult" style="padding:14px;color:#8CA3C0;font-size:13px">选择班次后点击“生成交接班摘要”。摘要来自 care_tasks / care_records / alerts 的真实记录。</div>
+      </div>
+      <div class="brief-hist-title">最近护理打卡（care_records）</div>
+      <div class="tbl-card"><table id="careRecordTbl"></table></div>
     </section>
 
     <!-- 员工账号：仅机构管理员可见，账号由服务端 Admin API 创建 -->
@@ -923,18 +935,22 @@
     </section>
   </main>
 
-  <!-- 弹窗：语音报告录制（员工工作台） -->
-  <div class="voice-mask" id="voiceMask">
-    <div class="voice-box">
-      <h3>上传语音报告</h3>
-      <p class="v-sub">简短描述服务过程与老人状态，<br>完成后同步至机构大屏与家属端</p>
-      <button class="mic-btn" id="micBtn" type="button" aria-label="开始录音">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-      </button>
-      <div class="v-status" id="voiceStatus">点击麦克风开始录音</div>
-      <div class="v-acts">
-        <button class="v-cancel" id="voiceCancel" type="button">取消</button>
-        <button class="v-ok" id="voiceDone" type="button" disabled>上传报告</button>
+  <!-- 弹窗：护理打卡 -->
+  <div class="modal" id="nursingCheckinModal">
+    <div class="dialog">
+      <h3 id="ncTitle">护理打卡</h3>
+      <div class="sub" id="ncMeta"></div>
+      <div class="fld" style="margin-top:12px">
+        <label for="ncContent">记录内容</label>
+        <textarea id="ncContent" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+      </div>
+      <div class="fld">
+        <label for="ncValue">测量值（数字，可选）</label>
+        <input id="ncValue" type="number" step="0.1" placeholder="例如血压可填收缩压，或留空">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
+        <button class="sm-btn" id="ncCancel" type="button">取消</button>
+        <button class="sm-btn primary" id="ncSave" type="button">确认打卡</button>
       </div>
     </div>
   </div>
@@ -989,6 +1005,7 @@
       <div class="f-row"><label>频次</label><input id="mfFreq" placeholder="如：每日2次"></div>
       <div class="f-row"><label>服药时间点</label><input id="mfTimes" placeholder="如：08:00,20:00（英文逗号分隔）" value="08:00"></div>
       <div class="f-row"><label>库存</label><input id="mfStock" type="number" min="0" value="30"></div>
+      <div class="f-row"><label>有效期（可选）</label><input id="mfExpiry" type="date"></div>
       <div class="f-row"><label>单位</label><select id="mfUnit"><option>片</option><option>粒</option><option>ml</option><option>袋</option><option>支</option></select></div>
       <div class="f-row"><label>备注</label><input id="mfNote" placeholder="如：饭后服用，忌与葡萄柚同服"></div>
       <div class="acts">
@@ -1088,9 +1105,9 @@
       <div class="sub" id="emgSub">--</div>
       <div class="emg-elder" id="emgElder">--</div>
       <div class="emg-acts">
-        <button class="emg-btn red" id="emgCall120">📞<span>通知 120</span><small>救护车调度留痕</small></button>
+        <button class="emg-btn red" id="emgCall120">📞<span>登记已拨打 120</span><small>人工拨打后登记，本系统不自动呼叫</small></button>
         <button class="emg-btn blue" id="emgDispatchVol">🚑<span>就近派志愿者</span><small>按地址调度在岗人员</small></button>
-        <button class="emg-btn green" id="emgVideo">🎥<span>视频远程指导</span><small>建立音视频通道</small></button>
+        <button class="emg-btn green" id="emgVideo" disabled title="真实音视频通道尚未接入"><span>视频通道待接入</span><small>当前请使用电话 / 现场指导</small></button>
       </div>
       <div class="emg-tl-title">处置时间线</div>
       <div class="emg-timeline" id="emgTimeline"><div class="emg-empty">暂无处置记录</div></div>
@@ -1158,10 +1175,10 @@
         <div class="rp-body" id="dwDocBody"></div>
       </div>
       <div class="dw-acts">
-        <button class="to-wx" id="dwToWx" type="button" disabled>同步至家属微信</button>
-        <button class="to-doc" id="dwToDoc" type="button" disabled>发送至医生工作站</button>
+        <button class="to-wx" id="dwToWx" type="button" disabled>微信分发通道待接入</button>
+        <button class="to-doc" id="dwToDoc" type="button" disabled>医生工作站通道待接入</button>
       </div>
-      <div class="dw-meta">家属经微信服务号接收简报，医生在工作站审阅完整体征与建议</div>
+      <div class="dw-meta">简报会保存到 Supabase daily_briefs；家属端直接读取 family_version 并实时更新，微信/医生工作站分发通道尚未接入，暂不伪造发送结果。</div>
     </div>
   </aside>
 </div>
@@ -1205,21 +1222,32 @@
     return s + '</div>';
   }
 
-  /* ===== 会话守卫（最简）：只读 localStorage，有就放行，没有就跳登录 ===== */
+  /* ===== 会话守卫：必须通过 Supabase Auth + profiles.role/org_id 校验 ===== */
   var staffAuth = null;
   var sessionRaw = null;
   try{ sessionRaw = JSON.parse(localStorage.getItem('ylh_session_v1') || 'null'); }catch(e){}
 
-  if(sessionRaw && sessionRaw.role === 'admin' && sessionRaw.orgId){
-    staffAuth = {
-      user: { id: sessionRaw.userId, email: sessionRaw.email || '' },
-      profile: { id: sessionRaw.userId, orgId: sessionRaw.orgId, role: sessionRaw.profileRole || 'admin',
-        name: sessionRaw.name || sessionRaw.email || '管理员', phone: null, createdAt: null }
-    };
-    console.log('[admin] ✓ 本地会话 OK, role=admin, orgId=' + sessionRaw.orgId.slice(0,8) + '...');
-  }else{
-    console.warn('[admin] ❌ 无本地会话 → 跳登录');
-    location.replace('index.html?view=org');   // 不带 auth= 参数，干净
+  if(!sessionRaw || sessionRaw.role !== 'admin'){
+    console.warn('[admin] ❌ 没有员工会话 → 跳登录');
+    location.replace('index.html?view=org');
+    return;
+  }
+
+  try{
+    /* requireStaffSession 内部会用 Supabase Auth session 查 profiles；
+     * 这里只允许 role=admin 进入机构管理后台。 */
+    const auth = await DB.requireStaffSession(['admin']);
+    staffAuth = { user: auth.user, profile: auth.profile };
+    localStorage.setItem('ylh_session_v1', JSON.stringify({
+      role: auth.profile.role, profileRole: auth.profile.role, userId: auth.user.id,
+      orgId: auth.profile.orgId, name: auth.profile.name || auth.user.email,
+      email: auth.user.email || '', ts: Date.now()
+    }));
+    console.log('[admin] ✓ Supabase Auth 会话 OK, role=' + auth.profile.role + ', orgId=' + auth.profile.orgId.slice(0,8) + '...');
+  }catch(e){
+    console.error('[admin] 会话校验失败（未登录/无员工档案/权限不足）：', e && e.message ? e.message : e, e);
+    localStorage.removeItem('ylh_session_v1');
+    location.replace('index.html?view=org');
     return;
   }
 
@@ -1227,6 +1255,11 @@
   if(location.search.indexOf('auth=') >= 0){
     history.replaceState({}, '', location.pathname + location.search.replace(/[?&]auth=[^&]*/g,''));
   }
+
+  /* 机构端任何云端加载之前，先快照本机旧缓存（只做一次）。
+   * 之后云端会覆盖 ylh_*_v1，但迁移按钮会把 legacy 快照一并合并上传。 */
+  try{ if(window.DB && DB.snapshotLocalLegacy) DB.snapshotLocalLegacy(); }
+  catch(e){ console.warn('[admin] 快照本机旧缓存失败：', e.message); }
 
   // 登出按钮：点击清 localStorage + 跳登录
   function adminLogout(){
@@ -1239,7 +1272,6 @@
   const RESPONDER_OPTS = ['院内护士','家属','社区网格员'];
   const ABILITY_OPTS = ['完全自理','半失能'];
   const ORDER_STATUS = { pending:'待派单', accepted:'已接单', done:'已完成' };
-  const ORDERS_KEY = 'ylh_orders_v1';
   const REPORTS_KEY = 'ylh_reports_v1';
   const NURSING_KEY = 'ylh_nursing_v1';
   /* 根据居住状态给出建议响应人（SOS/语音求助弹窗与报警表共用，单一状态源） */
@@ -1252,88 +1284,84 @@
   const state = {
     elders:   [],                    // 异步从 Supabase 加载
     volunteers: [],                  // 志愿者库（Supabase）
-    bindings: load('ylh_bindings_v1', []),
+    bindings: [],
     ack:      load('ylh_alarm_ack_v1', {}),
   };
-  /* ===== 演示种子：确保 Supabase 和 localStorage 都空时也有数据 ===== */
-  const SEED_ELDERS = [
-    {id:'e1',name:'王建国（王爷爷）',room:'301',age:82,gender:'男',ability:'完全自理',history:'高血压、2型糖尿病',allergy:'青霉素过敏',careLevel:'二级护理',community:'阳光社区',family:'王小某（儿子）',phone:'13800005678',living:'居家养老',responder:'社区网格员',hr:115,bp:'138/86',status:'心率异常',mood:'焦躁不安',alert:true,careSent:false},
-    {id:'e2',name:'李秀兰（李奶奶）',room:'203',age:79,gender:'女',ability:'半失能',history:'冠心病、骨质疏松',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'李小红（女儿）',phone:'13900002211',living:'机构养老',responder:'院内护士',hr:78,bp:'128/82',status:'良好',mood:'心情不错',alert:false,careSent:false},
-    {id:'e3',name:'张卫东（张爷爷）',room:'105',age:85,gender:'男',ability:'完全自理',history:'慢性支气管炎',allergy:'磺胺类过敏',careLevel:'二级护理',community:'',family:'张小强（儿子）',phone:'13600003344',living:'机构养老',responder:'院内护士',hr:84,bp:'132/84',status:'午休中',mood:'平稳',alert:false,careSent:false},
-    {id:'e4',name:'赵桂芳（赵奶奶）',room:'208',age:81,gender:'女',ability:'半失能',history:'2型糖尿病、白内障术后',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'赵小梅（女儿）',phone:'13500007788',living:'机构养老',responder:'院内护士',hr:76,bp:'126/80',status:'良好',mood:'平静',alert:false,careSent:false},
-    {id:'e5',name:'孙德明（孙爷爷）',room:'112',age:80,gender:'男',ability:'完全自理',history:'高血压、高血脂',allergy:'无已知过敏',careLevel:'二级护理',community:'',family:'孙小刚（儿子）',phone:'13300009911',living:'机构养老',responder:'院内护士',hr:92,bp:'140/90',status:'偏高关注',mood:'平稳',alert:false,careSent:false},
-    {id:'e6',name:'刘凤英（刘奶奶）',room:'305',age:77,gender:'女',ability:'完全自理',history:'轻度痴呆',allergy:'无已知过敏',careLevel:'三级护理',community:'和谐社区',family:'刘小丽（女儿）',phone:'13700005566',living:'居家养老',responder:'家属+网格员',hr:80,bp:'125/78',status:'良好',mood:'心情不错',alert:false,careSent:false},
-    {id:'e7',name:'周国强（周爷爷）',room:'115',age:88,gender:'男',ability:'半失能',history:'冠心病、脑梗后遗症',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'周小红（女儿）',phone:'13100007788',living:'机构养老',responder:'院内护士',hr:72,bp:'122/75',status:'稳定',mood:'平稳',alert:false,careSent:false},
-    {id:'e8',name:'陈梅芳（陈奶奶）',room:'215',age:76,gender:'女',ability:'完全自理',history:'关节炎',allergy:'无已知过敏',careLevel:'三级护理',community:'幸福社区',family:'陈小兵（儿子）',phone:'13200008899',living:'居家养老',responder:'社区网格员',hr:88,bp:'130/82',status:'良好',mood:'心情不错',alert:false,careSent:false},
-    {id:'e9',name:'吴建华（吴爷爷）',room:'118',age:83,gender:'男',ability:'完全自理',history:'高血压、前列腺增生',allergy:'无已知过敏',careLevel:'二级护理',community:'',family:'吴小丽（女儿）',phone:'13500009911',living:'机构养老',responder:'院内护士',hr:74,bp:'128/80',status:'良好',mood:'平稳',alert:false,careSent:false},
-    {id:'e10',name:'郑淑贞（郑奶奶）',room:'308',age:80,gender:'女',ability:'半失能',history:'糖尿病、腰间盘突出',allergy:'磺胺类过敏',careLevel:'一级护理',community:'温馨社区',family:'郑小龙（儿子）',phone:'13400006677',living:'居家养老',responder:'家属+网格员',hr:70,bp:'120/72',status:'稳定',mood:'平静',alert:false,careSent:false},
-    {id:'e11',name:'黄志远（黄爷爷）',room:'218',age:86,gender:'男',ability:'半失能',history:'慢阻肺、骨质疏松',allergy:'无已知过敏',careLevel:'一级护理',community:'',family:'黄小红（女儿）',phone:'13800004455',living:'机构养老',responder:'院内护士',hr:76,bp:'132/85',status:'稳定',mood:'平稳',alert:false,careSent:false},
-    {id:'e12',name:'林秀珍（林奶奶）',room:'310',age:75,gender:'女',ability:'完全自理',history:'轻度高血压',allergy:'无已知过敏',careLevel:'三级护理',community:'花园社区',family:'林小燕（女儿）',phone:'13600002233',living:'居家养老',responder:'社区网格员',hr:82,bp:'126/78',status:'良好',mood:'心情不错',alert:false,careSent:false}
-  ];
-  const SEED_VOLUNTEERS = [
-    {id:'v1',name:'张小燕',phone:'13800001111',status:'active'},
-    {id:'v2',name:'李大强',phone:'13900002222',status:'active'},
-    {id:'v3',name:'王美华',phone:'13700003333',status:'active'},
-    {id:'v4',name:'赵志刚',phone:'13600004444',status:'idle'},
-    {id:'v5',name:'陈小玲',phone:'13500005555',status:'active'}
-  ];
+  /* ===== 数据加载：Supabase 唯一数据源；localStorage 只做离线/失败缓存兜底 ===== */
+  /* 数据来源标识：云端成功 / 本地兜底。页面顶部会显示，避免“静默空白”。 */
+  let dataState = { elders:'', volunteers:'' };
+  function updateDataChip(){
+    const chip = $('dataChip'); if(!chip) return;
+    const ok = dataState.elders === 'cloud' && dataState.volunteers === 'cloud';
+    const fallback = dataState.elders === 'local' || dataState.volunteers === 'local';
+    chip.classList.toggle('on', ok);
+    chip.classList.toggle('err', fallback && !ok);
+    const txt = $('dataText'); if(!txt) return;
+    if(ok) txt.textContent = '数据：云端已连接';
+    else if(fallback) txt.textContent = '数据：本地兜底（云端读取失败/为空）';
+    else txt.textContent = '数据：读取中…';
+  }
 
-  /* ===== 数据加载：Supabase 优先 → 空/失败→localStorage → 种子兜底 ===== */
   async function loadEldersAsync(){
-    console.log('[admin.loadElders] session=', JSON.stringify({role: staffAuth.profile.role, orgId: staffAuth.profile.orgId}));
+    const orgId = staffAuth.profile.orgId;
+    console.log('[admin.loadElders] session=', JSON.stringify({role: staffAuth.profile.role, orgId: orgId}));
     try{
-      if(!window.SUPABASE){ console.warn('[admin.loadElders] SUPABASE 不存在，走 localStorage'); throw new Error('Supabase not ready'); }
-      var cloud = await DB.listElders();
-      console.log('[admin.loadElders] Supabase 返回 elders:', cloud.length, '( error? 无 )');
+      if(!window.DB || !DB.listEldersCloud) throw new Error('数据层未加载');
+      var cloud = await DB.listEldersCloud(orgId);
+      console.log('[admin.loadElders] Supabase 返回 elders:', cloud.length, '(org_id=' + orgId + ')');
       if(cloud && cloud.length > 0){
         state.elders = cloud;
+        dataState.elders = 'cloud'; updateDataChip();
         localStorage.setItem('ylh_elders_v1', JSON.stringify(cloud));
         return;
       }
-      console.warn('[admin.loadElders] Supabase 空 → 检查 localStorage');
+      console.error('[admin.loadElders] Supabase 查询成功但返回 0 条（org_id=' + orgId + '），检查 org_id / RLS / 是否已执行 migrate-v16');
     }catch(e){
-      console.warn('[admin.loadElders] Supabase error:', e.message, '→ 检查 localStorage');
+      console.error('[admin.loadElders] Supabase 查询失败：', e && e.message ? e.message : e, e);
+      toast('⚠ 云端老人档案读取失败，已回退本地缓存');
     }
-    // 回退：localStorage → 种子
+    // 回退：只使用真实 localStorage 缓存，不再填充硬编码假数据
     var lsElders = load('ylh_elders_v1', null);
+    dataState.elders = 'local'; updateDataChip();
     if(lsElders && lsElders.length > 0){
       console.log('[admin.loadElders] 使用 localStorage 缓存:', lsElders.length);
       state.elders = lsElders;
     }else{
-      console.warn('[admin.loadElders] localStorage 也空 → 使用硬编码种子:', SEED_ELDERS.length);
-      state.elders = SEED_ELDERS.slice();
-      localStorage.setItem('ylh_elders_v1', JSON.stringify(SEED_ELDERS));
+      console.warn('[admin.loadElders] 云端失败且本机无缓存 → 显示空态（不造假数据）');
+      state.elders = [];
     }
   }
 
   async function loadVolunteersAsync(){
+    const orgId = staffAuth.profile.orgId;
     try{
-      if(!window.SUPABASE) throw new Error('Supabase not ready');
-      var cloud = await DB.listVolunteers({});
+      if(!window.DB || !DB.listVolunteersCloud) throw new Error('数据层未加载');
+      var cloud = await DB.listVolunteersCloud(orgId);
       console.log('[admin.loadVolunteers] Supabase 返回 volunteers:', cloud ? cloud.length : 0);
       if(cloud && cloud.length > 0){
         state.volunteers = cloud;
+        dataState.volunteers = 'cloud'; updateDataChip();
         localStorage.setItem('ylh_volunteers_v1', JSON.stringify(cloud));
         return;
       }
-      console.warn('[admin.loadVolunteers] Supabase 空 → 检查 localStorage');
+      console.error('[admin.loadVolunteers] Supabase 查询成功但返回 0 条（org_id=' + orgId + '），检查 org_id / RLS / 是否已执行 migrate-v16');
     }catch(e){
-      console.warn('[admin.loadVolunteers] Supabase error:', e.message);
+      console.error('[admin.loadVolunteers] Supabase 查询失败：', e && e.message ? e.message : e, e);
+      toast('⚠ 云端志愿者库读取失败，已回退本地缓存');
     }
     var lsV = load('ylh_volunteers_v1', null);
+    dataState.volunteers = 'local'; updateDataChip();
     if(lsV && lsV.length > 0){
       state.volunteers = lsV;
     }else{
-      console.warn('[admin.loadVolunteers] localStorage 空 → 硬编码种子');
-      state.volunteers = SEED_VOLUNTEERS.slice();
-      localStorage.setItem('ylh_volunteers_v1', JSON.stringify(SEED_VOLUNTEERS));
+      console.warn('[admin.loadVolunteers] 云端失败且本机无缓存 → 显示空态（不造假数据）');
+      state.volunteers = [];
     }
   }
   function saveElders(){
     // 双写：localStorage 兜底 + 云端静默更新有变化的字段
     localStorage.setItem('ylh_elders_v1', JSON.stringify(state.elders));
   }
-  const saveBindings = () => localStorage.setItem('ylh_bindings_v1', JSON.stringify(state.bindings));
   const saveAck      = () => localStorage.setItem('ylh_alarm_ack_v1', JSON.stringify(state.ack));
   function elderById(id){ return state.elders.find(x => x.id === id); }
   function elderLiving(id){ const e = elderById(id); return e ? (e.livingType || e.living || '机构养老') : '机构养老'; }
@@ -1364,20 +1392,20 @@
     $('elderCards').innerHTML = state.elders.map(e => `
       <div class="elder-card ${e.alert ? 'alert' : ''}">
         <div class="e-head">
-          <div class="e-ava">${esc(e.name[0])}</div>
-          <div><div class="e-name">${esc(e.name)}</div><div class="e-meta">${(e.livingType||e.living)==='居家养老' ? esc(e.community||'居家') + (e.address ? ' · ' + esc(e.address) : '') : ('房间 ' + esc(e.roomNo||e.room||'—') + (e.bedNo ? ' · ' + esc(e.bedNo) + ' 床' : '') + ' · ' + esc(staffNameById(e.primaryNurseId)))} · ${e.age ? e.age + ' 岁' : '年龄未录入'} · <span class="chip-living ${(e.livingType||e.living)==='居家养老'?'home':'inst'}">${e.livingType||e.living||'—'}</span> · <span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'完全自理'}</span></div></div>
-          <span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status || '良好')}</span>
+          <div class="e-ava">${esc((e.name||'未填')[0])}</div>
+          <div><div class="e-name">${esc(e.name || '未填')}</div><div class="e-meta">${(e.livingType||e.living)==='居家养老' ? esc(e.community||'未填') + (e.address ? ' · ' + esc(e.address) : '') : ('房间 ' + esc(e.roomNo||e.room||'未填') + (e.bedNo ? ' · ' + esc(e.bedNo) + ' 床' : '') + ' · ' + esc(staffNameById(e.primaryNurseId)))} · ${e.age ? e.age + ' 岁' : '未填'} · <span class="chip-living ${(e.livingType||e.living)==='居家养老'?'home':'inst'}">${e.livingType||e.living||'未填'}</span> · <span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'未填'}</span></div></div>
+          <span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status || '未填')}</span>
         </div>
         <div class="e-vitals">
-          <div class="v-box ${e.hr > 90 ? 'bad' : ''}"><div class="k">心率</div><div class="v">${e.hr || '—'}<small>bpm</small></div></div>
-          <div class="v-box"><div class="k">血压</div><div class="v">${esc(e.bp || '—')}<small>mmHg</small></div></div>
-          <div class="v-box"><div class="k">今日情绪</div><div class="v" style="font-size:14px">${esc(e.mood || '—')}</div></div>
+          <div class="v-box ${e.hr > 90 ? 'bad' : ''}"><div class="k">心率</div><div class="v">${e.hr || '未填'}<small>bpm</small></div></div>
+          <div class="v-box"><div class="k">血压</div><div class="v">${esc(e.bp || '未填')}<small>mmHg</small></div></div>
+          <div class="v-box"><div class="k">今日情绪</div><div class="v" style="font-size:14px">${esc(e.mood || '未填')}</div></div>
         </div>
         ${e.alert
-          ? `<div class="alert-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>模拟手表报警：心率持续偏高</div>`
+          ? `<div class="alert-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>健康预警：心率异常（来自云端老人档案，待设备数据接入后自动判定）</div>`
           : (e.careSent
              ? `<div class="alert-banner calm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>心率已回落 · 语音关怀生效中</div>`
-             : `<div class="alert-banner calm" style="background:#EDF2F7;color:var(--sub)">${esc(e.name)}今日体征平稳 · 持续监测中</div>`)}
+             : `<div class="alert-banner calm" style="background:#EDF2F7;color:var(--sub)">${esc(e.name || '未填')}今日体征平稳 · 持续监测中</div>`)}
         <div class="card-btns">
           ${e.alert ? `<button class="care-btn" data-care="${e.id}">一键下发语音关怀</button>` : ''}
           <button class="care-btn" data-checkup="${e.id}">🩺 安排体检</button>
@@ -1394,53 +1422,41 @@
   function renderStats(){
     $('stElders').textContent  = state.elders.length;
     $('stAlert').textContent   = state.elders.filter(e => e.alert).length + (state.extraAlerts || 0);
-    $('stBound').textContent   = state.bindings.filter(b => b.status === '已授权').length;
+    $('stBound').textContent   = new Set(state.bindings
+      .filter(b => b.status === '已授权')
+      .map(b => (b.elder || '') + '|' + (b.family || '') + '|' + (b.rel || ''))).size;
     renderAlarmBadge();
+    renderTopKpis();
+  }
+  /* 顶部 KPI 只用真实数据：elders / volunteers / work_orders */
+  function renderTopKpis(){
+    if($('kpiElders')) $('kpiElders').textContent = state.elders.length;
+    if($('kpiVols')) $('kpiVols').textContent = (state.volunteers || []).filter(v => v.status === 'active').length;
+    if($('kpiOrders')) $('kpiOrders').textContent = (workOrders || []).filter(w => w.status !== 'settled').length;
   }
 
-  /* ===== 老人健康详情：近 7 天心率折线图（ECharts，假数据） ===== */
+  /* ===== 老人健康详情：只展示真实字段；vital_signs 接入后再做真实趋势图 ===== */
   let hrChart = null;
   function openDetail(id){
     const e = state.elders.find(x => x.id == id);
     if(!e) return;
     state.detailId = id;
-    $('detailName').textContent = e.name + ' · 健康详情';
+    $('detailName').textContent = (e.name || '未填') + ' · 健康详情';
     const inst = (e.livingType || e.living) === '机构养老';
     $('detailMeta').textContent = (inst
-      ? '房间 ' + (e.roomNo || e.room || '—') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '') + ' · ' + (e.nursingLevel || e.careLevel || '—') + ' · 责任护士 ' + staffNameById(e.primaryNurseId)
-      : (e.community || '居家') + (e.address ? ' · ' + e.address : ''))
-      + ' · ' + (e.age ? e.age + ' 岁' : '年龄未录入') + ' · 近 7 天心率趋势';
+      ? '房间 ' + (e.roomNo || e.room || '未填') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '') + ' · ' + (e.nursingLevel || e.careLevel || '未填') + ' · 责任护士 ' + staffNameById(e.primaryNurseId)
+      : (e.community || '未填') + (e.address ? ' · ' + e.address : ''))
+      + ' · ' + (e.age ? e.age + ' 岁' : '未填') + ' · 当前心率 ' + (e.hr || '未填') + ' bpm';
     $('detailModal').classList.add('show');
 
-    // 生成近 7 天日期 + 以当前心率为基准的假数据
-    const days = [];
-    for(let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i); days.push((d.getMonth()+1) + '/' + d.getDate()); }
-    const base = e.hr || 75;
-    const seed = (e.name || '').length + (e.age || 0);
-    const data = days.map((_, i) => Math.max(55, Math.min(126, Math.round(base + Math.sin((seed + i) * 1.3) * 11 + (Math.random() * 6 - 3)))));
-    $('detailMax').textContent = Math.max(...data);
-    $('detailMin').textContent = Math.min(...data);
-    $('detailAvg').textContent = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
-
+    $('detailMax').textContent = '—';
+    $('detailMin').textContent = '—';
+    $('detailAvg').textContent = '—';
     if(hrChart){ hrChart.dispose(); hrChart = null; }
-    if(!window.echarts){ $('hrChart').innerHTML = '<div style="text-align:center;color:#999;padding:80px 0">图表库未加载</div>'; return; }
-    hrChart = echarts.init($('hrChart'));
-    hrChart.setOption({
-      grid:{ left:44, right:20, top:20, bottom:30 },
-      tooltip:{ trigger:'axis', formatter: p => p[0].name + '<br/>心率 <b>' + p[0].value + '</b> bpm' },
-      xAxis:{ type:'category', data:days, boundaryGap:false,
-        axisLine:{ lineStyle:{ color:'#DDD' } }, axisLabel:{ color:'#888' }, axisTick:{ show:false } },
-      yAxis:{ type:'value', min:50, max:130,
-        splitLine:{ lineStyle:{ color:'#EEE' } }, axisLabel:{ color:'#888' } },
-      series:[{
-        type:'line', data:data, smooth:true, symbol:'circle', symbolSize:7,
-        lineStyle:{ color:'#4C7DFF', width:2.5 },
-        itemStyle:{ color:'#4C7DFF', borderColor:'#fff', borderWidth:2 },
-        areaStyle:{ color:{ type:'linear', x:0, y:0, x2:0, y2:1,
-          colorStops:[{ offset:0, color:'rgba(76,125,255,.30)' }, { offset:1, color:'rgba(76,125,255,0)' }] } }
-      }]
-    });
-    setTimeout(() => { if(hrChart) hrChart.resize(); }, 60);
+    $('hrChart').innerHTML = '<div style="text-align:center;color:#8C8C8C;padding:80px 24px;font-size:13px;line-height:1.8">'
+      + '心率历史趋势图暂未接入；本弹窗当前只展示 elders 中最近一次记录：'
+      + '<b>' + esc(e.hr || '未填') + ' bpm</b>（' + (e.age ? e.age + ' 岁' : '年龄未填') + '）'
+      + '</div>';
   }
   function closeDetail(){
     $('detailModal').classList.remove('show');
@@ -1449,32 +1465,59 @@
   $('detailClose').addEventListener('click', closeDetail);
   $('detailModal').addEventListener('click', e => { if(e.target.id === 'detailModal') closeDetail(); });
 
-  /* ===== 数据总览：近 7 天平均心率趋势 ===== */
+  /* ===== 数据总览：近 7 天平均心率，来自 Supabase vital_signs；无数据不画假曲线 ===== */
   let ovChart = null;
-  function renderOverviewHrChart(){
+  async function renderOverviewHrChart(){
     const el = $('overviewHrChart'); if(!el) return;
-    if(!window.echarts){ el.innerHTML = '<div style="color:#999;text-align:center;padding:56px 0;font-size:12px">图表库未加载</div>'; return; }
-    const days = [];
-    for(let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i); days.push((d.getMonth()+1) + '/' + d.getDate()); }
-    const base = state.elders.length ? Math.round(state.elders.reduce((s, e) => s + (Number(e.hr) || 78), 0) / state.elders.length) : 82;
-    const data = days.map((_, i) => Math.max(62, Math.min(110, Math.round(base + Math.sin(i * 1.1 + 0.6) * 6 + (((i * 7) % 5) - 2)))));
     if(ovChart){ ovChart.dispose(); ovChart = null; }
-    ovChart = echarts.init(el);
-    ovChart.setOption({
-      grid:{ left:38, right:12, top:14, bottom:24 },
-      tooltip:{ trigger:'axis', formatter: p => p[0].name + '<br/>平均心率 <b>' + p[0].value + '</b> bpm' },
-      xAxis:{ type:'category', data:days, boundaryGap:false,
-        axisLine:{ lineStyle:{ color:'#E5E6EB' } }, axisLabel:{ color:'#8C8C8C', fontSize:11 }, axisTick:{ show:false } },
-      yAxis:{ type:'value', min:55, max:115, splitLine:{ lineStyle:{ color:'#F0F2F5' } },
-        axisLabel:{ color:'#8C8C8C', fontSize:11 } },
-      series:[{
-        type:'line', data, smooth:true, symbol:'circle', symbolSize:6,
-        lineStyle:{ color:'#1890FF', width:2.5 },
-        itemStyle:{ color:'#1890FF', borderColor:'#fff', borderWidth:2 },
-        areaStyle:{ color:'rgba(24,144,255,.10)' }
-      }]
-    });
-    setTimeout(() => { if(ovChart) ovChart.resize(); }, 60);
+    try{
+      const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+      const rows = await DB.listVitalSigns({ orgId: staffAuth.profile.orgId, since: since, limit: 1000 });
+      const hr = (rows || []).filter(r => r.metric === 'hr' && r.value != null);
+      if(!hr.length){
+        el.innerHTML = '<div style="color:#8C8C8C;text-align:center;padding:56px 16px;font-size:12px;line-height:1.8">近 7 天暂无设备心率数据。<br>启动设备模拟器（设备模拟数据）后，这里会按天显示真实写入的平均心率。</div>';
+        return;
+      }
+      const groups = {};
+      hr.forEach(r => {
+        const d = new Date(r.recordedAt);
+        if(isNaN(d.getTime())) return;
+        const key = fmtDate(d);
+        (groups[key] = groups[key] || []).push(Number(r.value));
+      });
+      const labels = [], data = [];
+      for(let i = 6; i >= 0; i--){
+        const d = new Date(); d.setDate(d.getDate() - i);
+        const key = fmtDate(d);
+        const arr = groups[key] || [];
+        labels.push((d.getMonth() + 1) + '/' + d.getDate());
+        data.push(arr.length ? Math.round(arr.reduce((a,b) => a + b, 0) / arr.length) : null);
+      }
+      if(data.every(v => v == null)){
+        el.innerHTML = '<div style="color:#8C8C8C;text-align:center;padding:56px 16px;font-size:12px;line-height:1.8">近 7 天暂无设备心率数据。</div>';
+        return;
+      }
+      if(!window.echarts){ el.innerHTML = '<div style="color:#999;text-align:center;padding:56px 0;font-size:12px">图表库未加载</div>'; return; }
+      ovChart = echarts.init(el);
+      ovChart.setOption({
+        grid:{ left:38, right:12, top:14, bottom:24 },
+        tooltip:{ trigger:'axis', formatter: p => p[0].name + '<br/>平均心率 <b>' + (p[0].value == null ? '无数据' : p[0].value) + '</b> bpm' },
+        xAxis:{ type:'category', data:labels, boundaryGap:false,
+          axisLine:{ lineStyle:{ color:'#E5E6EB' } }, axisLabel:{ color:'#8C8C8C', fontSize:11 }, axisTick:{ show:false } },
+        yAxis:{ type:'value', min:40, max:160, splitLine:{ lineStyle:{ color:'#F0F2F5' } },
+          axisLabel:{ color:'#8C8C8C', fontSize:11 } },
+        series:[{
+          type:'line', data:data, smooth:true, connectNulls:true, symbol:'circle', symbolSize:6,
+          lineStyle:{ color:'#1890FF', width:2.5 },
+          itemStyle:{ color:'#1890FF', borderColor:'#fff', borderWidth:2 },
+          areaStyle:{ color:'rgba(24,144,255,.10)' }
+        }]
+      });
+      setTimeout(() => { if(ovChart) ovChart.resize(); }, 60);
+    }catch(err){
+      console.error('[admin.renderOverviewHrChart] 查询失败：', err.message || err);
+      el.innerHTML = '<div style="color:#CF1322;text-align:center;padding:56px 16px;font-size:12px">读取 vital_signs 失败：' + esc(err.message || '') + '</div>';
+    }
   }
 
   window.addEventListener('resize', () => { if(hrChart) hrChart.resize(); if(ovChart) ovChart.resize(); });
@@ -1485,20 +1528,20 @@
       ? state.elders.map(e => {
         const inst = (e.livingType || e.living) === '机构养老';
         const roomText = inst
-          ? (e.roomNo || e.room || '—') + ' 室' + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '')
-          : esc(e.community || '居家') + (e.address ? '<br><span style="color:var(--sub);font-size:11px">' + esc(e.address) + '</span>' : '');
+          ? (e.roomNo || e.room || '未填') + ' 室' + (e.bedNo ? ' · ' + e.bedNo + ' 床' : '')
+          : esc(e.community || '未填') + (e.address ? '<br><span style="color:var(--sub);font-size:11px">' + esc(e.address) + '</span>' : '');
         const nurseText = staffNameById(e.primaryNurseId);
         return `
       <tr>
-        <td style="font-weight:700">${esc(e.name)}</td>
-        <td>${e.age ? e.age + ' 岁' : '—'}</td>
-        <td><span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'完全自理'}</span></td>
+        <td style="font-weight:700">${esc(e.name || '未填')}</td>
+        <td>${e.age ? e.age + ' 岁' : '未填'}</td>
+        <td><span class="chip-living ${e.ability==='半失能'?'home':'inst'}">${e.ability||'未填'}</span></td>
         <td>${roomText}</td>
-        <td>${esc(e.nursingLevel || e.careLevel || '—')}</td>
+        <td>${esc(e.nursingLevel || e.careLevel || '未填')}</td>
         <td>${esc(nurseText)}</td>
-        <td><span class="chip-living ${inst?'inst':'home'}">${e.livingType || e.living || '—'}</span></td>
-        <td><span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status || '良好')}</span></td>
-        <td>${esc(e.family || '未绑定')}</td>
+        <td><span class="chip-living ${inst?'inst':'home'}">${e.livingType || e.living || '未填'}</span></td>
+        <td><span class="status-chip ${statusClass(e)}">${e.alert ? '⚠ 心率异常' : esc(e.status || '未填')}</span></td>
+        <td>${esc(e.family || '未填')}</td>
         <td style="white-space:nowrap">
           <button class="sm-btn primary" data-edit-elder="${e.id}" style="margin-right:6px">编辑</button>
           <button class="sm-btn" data-discharge="${e.id}">出院</button>
@@ -1511,6 +1554,33 @@
     document.querySelectorAll('[data-edit-elder]').forEach(btn => btn.addEventListener('click', () => openEditElder(btn.dataset.editElder)));
     document.querySelectorAll('[data-discharge]').forEach(btn => btn.addEventListener('click', () => dischargeElder(btn.dataset.discharge)));
   }
+  let bindingsLoadError = '';
+  function parseFamilyName(s){
+    const txt = String(s || '').trim();
+    if(!txt || txt === '未绑定') return { name: txt === '未绑定' ? '未绑定' : '未填', rel: '未填' };
+    const m = txt.match(/^(.+?)（(.+?)）$/);
+    return m ? { name: m[1], rel: m[2] } : { name: txt, rel: '未填' };
+  }
+  async function loadBindings(){
+    try{
+      const rows = await DB.listFamilyBindings({ orgId: staffAuth.profile.orgId });
+      state.bindings = (rows || []).map(r => {
+        const fam = parseFamilyName(r.family);
+        const expired = r.expiresAt && new Date(r.expiresAt).getTime() < Date.now();
+        return {
+          id: r.id, elder: r.elderName || r.elderId || '未命名老人',
+          family: fam.name, rel: fam.rel, phone: r.phone || '未填',
+          status: expired ? '已过期' : '已授权', expiresAt: r.expiresAt, createdAt: r.createdAt
+        };
+      });
+      bindingsLoadError = '';
+    }catch(e){
+      console.error('[admin.loadBindings] 读取 family_bindings_safe 失败：', e);
+      bindingsLoadError = e.message || String(e);
+      state.bindings = [];
+    }
+    renderBindings(); renderStats();
+  }
   function renderBindings(){
     const rows = state.bindings.length
       ? state.bindings.map(b => `
@@ -1518,52 +1588,73 @@
         <td style="font-weight:700">${esc(b.elder)}</td><td>${esc(b.family)}</td><td>${esc(b.rel)}</td>
         <td>${esc(b.phone)}</td>
         <td><span class="status-chip ${b.status === '已授权' ? 'ok' : 'warn'}">${esc(b.status)}</span></td>
-        <td>${b.status === '已授权'
-          ? `<button class="sm-btn" disabled>已绑定</button>`
-          : `<button class="sm-btn primary" data-bind="${b.id}">同意绑定</button>`}</td>
+        <td><button class="sm-btn" disabled>${b.status === '已授权' ? '已绑定' : '已过期'}</button></td>
       </tr>`).join('')
-      : `<tr class="empty-row"><td colspan="6">${emptyHTML('暂无家属绑定记录', '家属在注册后会出现在这里')}</td></tr>`;
+      : `<tr class="empty-row"><td colspan="6">${emptyHTML(
+          bindingsLoadError ? '家属绑定读取失败：' + bindingsLoadError : '暂无家属绑定会话',
+          bindingsLoadError
+            ? '请确认已执行 V17 SQL（family_bindings_safe 视图）且已用机构账号登录'
+            : '家属在老人端/家属端完成绑定后会出现在这里；管理员不需要再手工同意'
+        )}</td></tr>`;
     $('bindTbl').innerHTML = `
-      <tr><th>老人</th><th>家属</th><th>关系</th><th>紧急联系电话</th><th>授权状态</th><th>操作</th></tr>` + rows;
-    document.querySelectorAll('[data-bind]').forEach(btn => btn.addEventListener('click', () => agreeBind(btn.dataset.bind)));
+      <tr><th>老人</th><th>家属</th><th>关系</th><th>老人电话</th><th>绑定状态</th><th>操作</th></tr>` + rows;
   }
   function agoText(ev){
     if(!ev.ts) return '时间不详';
     const m = Math.max(0, Math.round((Date.now() - ev.ts) / 60000));
     return m === 0 ? '刚刚' : m + ' 分钟前';
   }
-  const TYPE_LABEL = {button:'一键呼救', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
+  const TYPE_LABEL = {emergency:'应急事件', fall:'跌倒', out_of_bed:'夜间离床', vital_deviation:'体征偏离', device_offline:'设备离线', button:'一键呼救', watch:'手表 SOS', voice:'语音求助', band:'手环', radar:'雷达', mattress:'床垫', acoustic:'声学', 'radar+acoustic':'雷达+声学'};
+  const LEVEL_LABEL = {critical:'紧急', important:'重要', info:'提示'};
+  function alertTypeLabel(ev){
+    const t = TYPE_LABEL[ev.type] || TYPE_LABEL[ev.source] || ev.type || ev.source || '未填';
+    const s = ev.source ? TYPE_LABEL[ev.source] : '';
+    return s && s !== t ? t + ' · ' + s : t;
+  }
+  function levelChip(level){
+    const m = {
+      critical:['紧急','background:#FFF1F0;color:#CF1322'],
+      important:['重要','background:#FFF7E6;color:#D46B08'],
+      info:['提示','background:#F0F5FF;color:#2F54EB']
+    }[level] || [level || '未填','background:#F5F5F5;color:#8C8C8C'];
+    return '<span style="padding:2px 8px;border-radius:10px;font-size:11.5px;font-weight:700;' + m[1] + '">' + m[0] + '</span>';
+  }
+  function isAlertAcked(ev){ return !!state.ack[ev.id] || ev.status === 'resolved' || ev.status === 'false_alarm'; }
   function renderAlarms(){
     const list = load('ylh_emergency_v1', []);
     const adviceFor = ev => suggestResponder(ev.living || elderLiving(ev.elderId));
     $('alarmTbl').innerHTML = `
-      <tr><th>时间</th><th>老人</th><th>居住</th><th>事件类型</th><th>事件码</th><th>建议响应人</th><th>内容</th><th>状态</th><th>操作</th></tr>` +
+      <tr><th>时间</th><th>老人</th><th>居住</th><th>事件类型</th><th>级别</th><th>事件码</th><th>建议响应人</th><th>内容</th><th>状态</th><th>操作</th></tr>` +
       (list.length ? list.map(ev => {
-        const acked = !!state.ack[ev.id];
+        const acked = isAlertAcked(ev);
         const adv = adviceFor(ev);
         return `
       <tr class="${acked ? '' : 'unacked'}">
-        <td>${esc(ev.time)} <span style="color:var(--sub);font-size:11px">(${agoText(ev)})</span></td>
-        <td style="font-weight:700">${esc(ev.elderName || '王爷爷')}</td>
+        <td>${esc(ev.time || (ev.createdAt ? new Date(ev.createdAt).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}) : ''))} <span style="color:var(--sub);font-size:11px">(${agoText(ev)})</span></td>
+        <td style="font-weight:700">${esc(ev.elderName || '未填')}</td>
         <td>${esc(ev.living || elderLiving(ev.elderId))}</td>
-        <td>${acked ? '' : '<span class="risk-chip">高危</span>'}${esc(TYPE_LABEL[ev.source] || ev.source || '—')}</td>
-        <td><span class="code-chip">${esc(ev.code)}</span></td>
+        <td>${acked ? '' : '<span class="risk-chip">高危</span>'}${ev.isSimulated ? '<span style="padding:1px 6px;border-radius:8px;background:#FFF7E6;color:#B26A00;font-size:10.5px;font-weight:700;margin-right:4px">设备模拟</span>' : ''}${esc(alertTypeLabel(ev))}</td>
+        <td>${levelChip(ev.level)}</td>
+        <td><span class="code-chip">${esc(ev.code || '未填')}</span></td>
         <td class="advice-cell"><b>${adv.text}</b><br><span>${adv.advice}</span></td>
         <td>${esc(ev.text || '（未附文字）')}</td>
         <td><span class="status-chip ${acked ? 'ok' : 'bad'}">${acked ? '已处理' : '未处理'}</span></td>
         <td>${acked ? '' : `<button class="sm-btn primary" data-emg="${ev.id}" style="margin-right:6px">应急处置</button><button class="sm-btn primary" data-dispatch="${ev.id}" style="margin-right:6px">派单</button><button class="sm-btn" data-ack="${ev.id}">标记已处理</button>`}${acked ? `<button class="sm-btn" data-emg="${ev.id}">查看处置</button>` : ''}</td>
       </tr>`;}).join('')
-      : `<tr class="empty-row"><td colspan="9">${emptyHTML('暂无报警记录', '老人端 SOS / 语音呼救会实时推送到这里')}</td></tr>`);
-    document.querySelectorAll('[data-ack]').forEach(btn => btn.addEventListener('click', () => {
-      state.ack[btn.dataset.ack] = true; saveAck(); renderAlarms(); renderAlarmBadge();
-      toast('已标记为已处理，并通知发起人（模拟）');
+      : `<tr class="empty-row"><td colspan="10">${emptyHTML('暂无报警记录', '老人端 SOS / 设备告警会实时推送到这里')}</td></tr>`);
+    document.querySelectorAll('[data-ack]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.ack;
+      state.ack[id] = true; saveAck();
+      try{ await DB.updateAlertStatus(id, 'resolved'); }catch(e){ console.error('[admin.ack] 写回 Supabase 失败：', e); }
+      renderAlarms(); renderAlarmBadge();
+      toast('已标记为已处理并写回 Supabase alerts');
     }));
-    document.querySelectorAll('[data-dispatch]').forEach(btn => btn.addEventListener('click', () => dispatchAlarm(btn.dataset.dispatch)));
+    document.querySelectorAll('[data-dispatch]').forEach(btn => btn.addEventListener('click', () => openDispatchForAlert(btn.dataset.dispatch)));
     document.querySelectorAll('[data-emg]').forEach(btn => btn.addEventListener('click', () => openEmergency(btn.dataset.emg)));
     renderAlarmBadge();
   }
   function renderAlarmBadge(){
-    const n = load('ylh_emergency_v1', []).filter(ev => !state.ack[ev.id]).length;
+    const n = load('ylh_emergency_v1', []).filter(ev => !isAlertAcked(ev)).length;
     const b = $('alarmBadge');
     b.textContent = n; b.classList.toggle('show', n > 0);
     $('stUnacked').textContent = n;
@@ -1587,7 +1678,7 @@
     return load('ylh_emergency_v1', []).find(ev => ev.id === alertId) || null;
   }
   const EMG_TYPE_LABEL = {sos:'一键呼救', voice:'语音求助', band:'手环异常', fall:'跌倒', immobile:'行动能力丧失'};
-  const EMG_ST_LABEL = {reported:'已接报', dispatched:'已调度', video:'视频指导中', closed:'已归档'};
+  const EMG_ST_LABEL = {reported:'已接报', dispatched:'已调度', video:'视频待接入', closed:'已归档'};
 
   async function openEmergency(alertId, ev){
     const alert = ev || findEmgAlert(alertId) || {};
@@ -1622,13 +1713,13 @@
       '<div><b>地址：</b>' + esc(r.address || '地址待补充') + '</div>' +
       '<div><b>联系：</b>' + esc(r.contact || '未登记') + '</div>' +
       '<div><b>主诉：</b>' + esc(r.triggerText || '触发紧急呼救') + '</div>' +
-      '<div><b>120：</b>' + (r.called120 ? '已通知 · 调度单号 ' + esc(r.ambulanceNo || '--') : '未通知') + '</div>' +
+      '<div><b>120：</b>' + (r.called120 ? '已人工拨打登记 · ' + esc(r.ambulanceNo || '未填') : '未登记') + '</div>' +
       '<div><b>志愿者：</b>' + (r.volunteerName ? esc(r.volunteerName) + '（赶赴中）' : '未调度') + '</div>' +
-      '<div><b>视频指导：</b>' + (r.videoRoom ? '通道已建立 · ' + esc(r.videoRoom) : '未建立') + '</div>';
+      '<div><b>视频指导：</b>尚未接入（当前使用电话 / 现场指导）</div>';
     const closed = r.status === 'closed';
     $('emgCall120').disabled = !!r.called120 || closed;
     $('emgDispatchVol').disabled = !!r.volunteerId || closed;
-    $('emgVideo').disabled = !!r.videoRoom || closed;
+    $('emgVideo').disabled = true;
     $('emgFinishBtn').disabled = closed;
     const tl = (r.timeline || []).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
     $('emgTimeline').innerHTML = tl.length ? tl.map(t =>
@@ -1662,10 +1753,10 @@
           + '<td>' + esc(EMG_TYPE_LABEL[r.type] || r.type || '—') + '</td>'
           + '<td>' + esc(r.address || '—') + '</td>'
           + '<td>' + (r.called120
-              ? '<span class="status-chip ok">已通知 ' + esc(r.ambulanceNo || '') + '</span>'
-              : '<span style="color:var(--sub)">未通知</span>') + '</td>'
+              ? '<span class="status-chip ok">已登记 ' + esc(r.ambulanceNo || '') + '</span>'
+              : '<span style="color:var(--sub)">未登记</span>') + '</td>'
           + '<td>' + esc(r.volunteerName || '—') + '</td>'
-          + '<td>' + (r.videoRoom ? '<span class="status-chip warn">进行中</span>' : '—') + '</td>'
+          + '<td><span style="color:var(--sub);font-size:12px">待接入</span></td>'
           + '<td><span class="status-chip ' + chip + '">' + (EMG_ST_LABEL[st] || st) + '</span></td>'
           + '<td><button class="sm-btn' + (st === 'closed' ? '' : ' primary') + '" data-emgopen="' + esc(r.id) + '">'
           + (st === 'closed' ? '查看' : '继续处置') + '</button></td>'
@@ -1686,15 +1777,18 @@
     renderEmergencyTable();
   }
 
-  $('emgCall120').addEventListener('click', async () => {
+  $('emgCall120').addEventListener('click', () => {
     if(!curEmg || curEmg.called120) return;
-    const no = '120-' + String(Date.now()).slice(-8);
-    curEmg.called120 = true; curEmg.ambulanceNo = no;
-    if(curEmg.status === 'reported') curEmg.status = 'dispatched';
-    await DB.updateEmergencyEvent(curEmg.id, { called120: true, ambulanceNo: no, status: curEmg.status });
-    await pushEmgTimeline('已通知 120 急救中心，救护车调度单号 ' + no + '，预计 8 分钟到达', '社区端');
-    renderEmgModal(); renderEmergencyTable();
-    toast('✅ 已通知 120（单号 ' + no + '），处置已留痕');
+    appConfirm('请确认你已用电话拨打 120。本系统不会自动呼叫急救中心，只登记人工拨打记录，后续由社区工作人员与家属跟进。', async function(){
+      if(!curEmg || curEmg.called120) return;
+      const no = 'CALL-' + String(Date.now()).slice(-8);
+      curEmg.called120 = true; curEmg.ambulanceNo = no;
+      if(curEmg.status === 'reported') curEmg.status = 'dispatched';
+      await DB.updateEmergencyEvent(curEmg.id, { called120: true, ambulanceNo: no, status: curEmg.status });
+      await pushEmgTimeline('社区工作人员已人工拨打 120 并登记（登记号 ' + no + '）；本系统不自动调度救护车', '社区端');
+      renderEmgModal(); renderEmergencyTable();
+      toast('✅ 已登记人工拨打 120（登记号 ' + no + '）');
+    });
   });
 
   $('emgDispatchVol').addEventListener('click', async () => {
@@ -1705,15 +1799,23 @@
     const same = elder && elder.community ? list.find(v => v.community === elder.community) : null;
     const vol = same || list[0];
     const nm = (curEmg.elderName || '老人').replace(/（.*?）/g, '');
-    await DB.insertCareTask({
-      elderId: curEmg.elderId, elderName: curEmg.elderName, type: 'emergency',
-      title: '应急处置：立即上门查看 ' + nm,
-      content: (curEmg.address || '') + ' · ' + (curEmg.triggerText || '紧急呼救'),
-      status: 'pending', assignee: vol.name || '志愿者',
-      volunteerId: vol.id, volunteerName: vol.name,
-      address: curEmg.address, contact: curEmg.contact,
-      note: '应急调度，请立即出发并保持与社区视频连线', serviceType: '应急处置'
-    });
+    try{
+      await DB.createCareTask({
+        orgId: staffAuth.profile.orgId,
+        elderId: curEmg.elderId, elderName: curEmg.elderName, type: 'volunteer',
+        title: '应急处置：立即上门查看 ' + nm,
+        content: (curEmg.address || '') + ' · ' + (curEmg.triggerText || '紧急呼救'),
+        status: 'pending', assignee: vol.name || '志愿者',
+        volunteerId: vol.id, volunteerName: vol.name,
+        address: curEmg.address, contact: curEmg.contact,
+        note: '应急调度，请立即出发；视频通道当前未接入，请保持电话联系',
+        serviceType: '应急处置'
+      });
+    }catch(err){
+      console.error('[admin.emgDispatchVol] 写 care_tasks 失败：', err);
+      toast('派发志愿者失败：' + (err.message || err));
+      return;
+    }
     curEmg.volunteerId = vol.id; curEmg.volunteerName = vol.name;
     if(curEmg.status !== 'video') curEmg.status = 'dispatched';
     await DB.updateEmergencyEvent(curEmg.id, {
@@ -1724,14 +1826,8 @@
     toast('🚑 已调度 ' + vol.name + ' 前往现场，志愿者端实时接收');
   });
 
-  $('emgVideo').addEventListener('click', async () => {
-    if(!curEmg || curEmg.videoRoom) return;
-    const room = 'EMG-' + String(curEmg.id).slice(-6).toUpperCase();
-    curEmg.videoRoom = room; curEmg.status = 'video';
-    await DB.updateEmergencyEvent(curEmg.id, { videoRoom: room, status: 'video' });
-    await pushEmgTimeline('已发起视频远程指导，老人端 / 志愿者端等待接听（房间 ' + room + '）', '社区端');
-    renderEmgModal(); renderEmergencyTable();
-    toast('🎥 视频指导通道已建立，老人端与志愿者端收到接入提醒');
+  $('emgVideo').addEventListener('click', () => {
+    toast('视频通道尚未接入；当前请使用电话或现场指导');
   });
 
   $('emgFinishBtn').addEventListener('click', async () => {
@@ -1766,39 +1862,54 @@
   }
 
 
-  /* ===== 工单池：生活服务工单（单一状态源 ylh_orders_v1，三端共享） ===== */
-  function loadOrders(){ return load(ORDERS_KEY, []); }
-  function saveOrders(list){ localStorage.setItem(ORDERS_KEY, JSON.stringify(list)); }
+  /* ===== 工单池：生活服务工单（Supabase care_tasks，志愿者端与机构端共用） ===== */
+  function serviceOrderList(){
+    return (cloudTaskList || [])
+      .filter(t => t.type === 'volunteer' && t.serviceType !== '应急处置')
+      .slice()
+      .sort((a,b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+  }
+
   function renderOrders(){
-    const list = loadOrders().slice().sort((a,b) => b.ts - a.ts);
-    const pending = list.filter(o => o.status === 'pending').length;
+    const list = serviceOrderList();
+    const pending = list.filter(t => t.status === 'pending').length;
     const b = $('orderBadge'); if(b){ b.textContent = pending; b.classList.toggle('show', pending > 0); }
     const tbl = $('orderTbl'); if(!tbl) return;
-    if(!list.length){ tbl.innerHTML = `<tr class="empty-row"><td colspan="9">${emptyHTML('暂无工单', '老人语音叫单或家属代下单后会实时流转到这里')}</td></tr>`; return; }
-    tbl.innerHTML = `<tr><th>时间</th><th>工单号</th><th>老人</th><th>居住</th><th>来源</th><th>服务类型</th><th>内容</th><th>状态</th><th>操作</th></tr>` +
-      list.map(o => `<tr>
-        <td>${esc(o.time)}</td>
-        <td><span class="code-chip">${esc(o.code||'—')}</span></td>
-        <td style="font-weight:700">${esc(o.elderName)}</td>
-        <td>${esc(o.living||'—')}</td>
-        <td>${o.source==='family'?'家属代下单':'老人语音叫单'}</td>
-        <td>${esc(o.type||'—')}</td>
-        <td>${esc(o.text||'')}</td>
-        <td><span class="o-st st-${o.status}">${ORDER_STATUS[o.status]||o.status}</span></td>
-        <td>${o.status==='pending' ? `<button class="sm-btn primary" onclick="acceptOrder('${o.id}')">接单</button>`
-              : (o.status==='accepted' ? `<button class="sm-btn" onclick="doneOrder('${o.id}')">完成</button>` : '<span style="color:var(--sub)">已完成</span>')}</td>
-      </tr>`).join('');
+    if(!list.length){
+      tbl.innerHTML = `<tr class="empty-row"><td colspan="9">${emptyHTML('暂无生活服务工单', '老人语音叫单或家属代下单会写入 Supabase care_tasks；当前没有记录')}</td></tr>`;
+      return;
+    }
+    tbl.innerHTML = `<tr><th>时间</th><th>工单号</th><th>老人</th><th>居住</th><th>来源</th><th>服务类型</th><th>内容</th><th>状态</th><th>处理进度</th></tr>` +
+      list.map(t => {
+        const elder = (state.elders || []).find(e => e.id === t.elderId) || {};
+        const living = elder.livingType || elder.living || '—';
+        const note = String(t.note || '');
+        const source = /家属代下单/.test(note) ? '家属代下单'
+          : (/老人语音叫单/.test(note) ? '老人语音叫单' : '社区派单');
+        const time = t.createdAt ? hhmm(new Date(t.createdAt).getTime()) : '—';
+        const code = t.id ? String(t.id).slice(0,8).toUpperCase() : '—';
+        const status = t.status || 'pending';
+        const progress = status === 'pending'
+          ? '等待志愿者接单'
+          : (status === 'accepted' ? ((t.volunteerName || '志愿者') + ' 服务中') : '已完成');
+        return `<tr>
+          <td>${esc(time)}</td>
+          <td><span class="code-chip">${esc(code)}</span></td>
+          <td style="font-weight:700">${esc(t.elderName || t.elderId || '未填写')}</td>
+          <td>${esc(living)}</td>
+          <td>${source}</td>
+          <td>${esc(t.serviceType || '—')}</td>
+          <td>${esc(t.content || t.title || '')}</td>
+          <td><span class="o-st st-${status}">${ORDER_STATUS[status] || status}</span></td>
+          <td style="color:var(--sub)">${esc(progress)}</td>
+        </tr>`;
+      }).join('');
   }
-  function setOrderStatus(id, status){
-    const list = loadOrders(); const o = list.find(x => x.id === id);
-    if(o){ o.status = status; saveOrders(list); renderOrders(); if(socket && cloudConnected){ try{ socket.emit('order', ROOM_ID, o); }catch(err){} } toast('工单已更新为「' + (ORDER_STATUS[status]||status) + '」'); }
-  }
-  function acceptOrder(id){ setOrderStatus(id, 'accepted'); }
-  function doneOrder(id){ setOrderStatus(id, 'done'); }
 
   /* ===== AI 每日健康简报：汇总当日数据，生成医生版 + 家属版双视角报告 ===== */
   function todayStartTs(){ const d = new Date(); d.setHours(0,0,0,0); return d.getTime(); }
   const p2 = n => String(n).padStart(2,'0');
+  function hhmm(ts){ const d = new Date(ts); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
   const fmtDate = d => d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate());
 
   function renderBriefElders(){
@@ -1809,307 +1920,289 @@
     if(cur && state.elders.some(e => e.id === cur)) sel.value = cur;
   }
 
-  function collectBriefStats(e){
-    const t0 = todayStartTs();
-    const emgs = load('ylh_emergency_v1', []).filter(ev => ev.ts >= t0 && (ev.elderId === e.id || ev.elderName === e.name));
-    const hrs = emgs.map(ev => Number(ev.hr)).filter(n => n > 0);
-    const records = load('ylh_records_v1', []).filter(r => r.ts >= t0 && (!r.elderId || r.elderId === e.id));
-    const orders = load(ORDERS_KEY, []).filter(o => o.ts >= t0 && (o.elderId === e.id || o.elderName === e.name));
-    const nursing = load(NURSING_KEY, []).filter(n => n.ts >= t0 && (n.elderId === e.id || n.elderName === e.name));
-    const doneOrders = orders.filter(o => o.status === 'done').length;
-    const maxHr = hrs.length ? Math.max(...hrs) : (e.hr || 0);
-    const home = (e.livingType || e.living) === '居家养老';
-    const diet = records.length
-      ? records.map(r => r.raw).slice(0, 4).join('；')
-      : '今日暂无饮食记录';
-    const nursingText = [
-      nursing.length ? '物理理疗 ' + nursing.length + ' 次（护士站已派单）' : '',
-      orders.length ? '生活服务工单 ' + orders.length + ' 单（已完成 ' + doneOrders + ' 单）' : ''
-    ].filter(Boolean).join('；') || '今日暂无护理派单';
-
-    /* 志愿者服务记录：来自志愿者端完成打卡上传的 care_tasks（record_content / duration_min / exception） */
-    const vTasks = (cloudTaskList || []).filter(t => t.status === 'done'
-      && (t.elderId === e.id || (!t.elderId && t.elderName === e.name)));
-    const vMin = vTasks.reduce((sum, t) => sum + (Number(t.durationMin) || 0), 0);
-    const vNames = vTasks.map(t => t.volunteerName || '志愿者').filter((v, i, a) => a.indexOf(v) === i);
-    const vRecords = vTasks.map(t => t.recordContent).filter(Boolean).slice(0, 2).join('；');
-    const vExceptions = vTasks.filter(t => t.exception).length;
-    const vText = vTasks.length
-      ? ('志愿者上门 ' + vTasks.length + ' 次，累计 ' + vMin + ' 分钟（' + vNames.join('、') + '）'
-        + (vExceptions ? '，其中 ' + vExceptions + ' 单上报异常' : '')
-        + (vRecords ? '；服务记录：' + vRecords : ''))
-      : '今日暂无志愿者上门记录';
-    return { home, emgs, anom: emgs.length, records, orders, nursing, doneOrders, maxHr, diet, nursingText,
-             vTasks, vMin, vNames, vRecords, vExceptions, vText };
+  function todayRange(){
+    const d = new Date(); d.setHours(0,0,0,0);
+    const e = new Date(); e.setHours(23,59,59,999);
+    return { startIso: d.toISOString(), endIso: e.toISOString(), startMs: d.getTime(), endMs: e.getTime(), date: fmtDate(d) };
+  }
+  function isTodayTs(v, range){
+    if(!v) return false;
+    const t = typeof v === 'number' ? v : new Date(v).getTime();
+    return t >= range.startMs && t <= range.endMs;
+  }
+  async function collectBriefData(e){
+    const range = todayRange();
+    const orgId = staffAuth.profile.orgId;
+    const out = { range, alerts:[], vitals:[], records:[], tasks:[], daily:[], meds:[], errors:[] };
+    try{ out.alerts = (await DB.listAlerts({elderId:e.id, limit:50}) || []).filter(a => isTodayTs(a.ts || a.createdAt, range)); }
+    catch(err){ console.error('[brief.alerts]', err.message || err); out.errors.push('alerts'); }
+    try{ out.vitals = (await DB.listVitalSigns({elderId:e.id, since:range.startIso, limit:200}) || []); }
+    catch(err){ console.error('[brief.vitals]', err.message || err); out.errors.push('vital_signs'); }
+    try{ out.records = (await DB.listCareRecords({elderId:e.id, since:range.startIso, limit:100}) || []).filter(r => isTodayTs(r.recordedAt || r.createdAt, range)); }
+    catch(err){ console.error('[brief.careRecords]', err.message || err); out.errors.push('care_records'); }
+    try{ const all = await DB.listCareTasksCloud(orgId); out.tasks = (all || []).filter(t => t.elderId === e.id && isTodayTs(t.createdAt, range)); }
+    catch(err){ console.error('[brief.tasks]', err.message || err); out.errors.push('care_tasks'); }
+    try{ out.daily = (await DB.listDailyRecords({elderId:e.id, date:range.date, limit:50}) || []); }
+    catch(err){ console.error('[brief.daily]', err.message || err); out.errors.push('daily_records'); }
+    try{ out.meds = await DB.listMedications({elderId:e.id}); }
+    catch(err){ console.error('[brief.meds]', err.message || err); out.errors.push('medications'); }
+    return out;
+  }
+  function vitalSummary(vitals){
+    const by = {};
+    (vitals || []).forEach(v => {
+      if(!v || v.value == null || ['hr','rr','spo2','bp_sys','bp_dia'].indexOf(v.metric) < 0) return;
+      if(!by[v.metric]) by[v.metric] = { metric:v.metric, min:Number(v.value), max:Number(v.value), last:Number(v.value), count:0, simulated:false, unit:v.unit || '' };
+      const b = by[v.metric];
+      b.min = Math.min(b.min, Number(v.value));
+      b.max = Math.max(b.max, Number(v.value));
+      b.last = Number(v.value);
+      b.count++;
+      if(v.isSimulated) b.simulated = true;
+      if(!b.unit && v.unit) b.unit = v.unit;
+    });
+    return Object.keys(by).map(k => by[k]);
+  }
+  function briefSnapshot(e, data){
+    const vSum = vitalSummary(data.vitals);
+    const alerts = (data.alerts || []).slice(0,10).map(a => ({ time:a.ts || a.createdAt, level:a.level, type:a.type, source:a.source, text:a.text, isSimulated:a.isSimulated === true }));
+    const records = (data.records || []).slice(0,15).map(r => ({ time:r.recordedAt, type:r.recordType, content:r.content, value:r.value, unit:r.unit, recordedBy:r.recordedBy, shift:r.shift }));
+    const tasks = (data.tasks || []).map(t => ({ title:t.title, type:t.type, status:t.status, assignee:t.assignee, shift:t.shift }));
+    const meds = (data.meds || []).filter(m => m.active !== false).map(m => ({ name:m.name, dosage:m.dosage, freq:m.freq, times:m.times, stock:m.stock, unit:m.unit, expiryDate:m.expiryDate }));
+    const daily = (data.daily || []).slice(0,10).map(r => ({ type:r.type, title:r.title, content:r.content, recordDate:r.recordDate }));
+    return {
+      date: data.range.date,
+      elder: { name:e.name, age:e.age, gender:e.gender, living:e.livingType || e.living, careLevel:e.nursingLevel || e.careLevel, ability:e.ability, room:e.roomNo || e.room, history:e.history, allergy:e.allergy },
+      alerts, vitals:vSum, careTasks:tasks, careRecords:records, medications:meds, dailyRecords:daily,
+      hasSimulatedData: vSum.some(v => v.simulated) || alerts.some(a => a.isSimulated) || (data.vitals || []).some(v => v.isSimulated)
+    };
+  }
+  function briefSystemPrompt(){
+    return '你是养老机构的健康信息汇总助手。严格只基于用户提供的今日记录生成两份简报，不得编造数据。' +
+      '不做医疗诊断，不开处方，不建议具体用药剂量调整；只写记录、提醒、观察建议。' +
+      '输出必须是JSON，格式为 {"doctor":"...","family":"..."}，不要输出JSON以外的任何文字。' +
+      'doctor 面向医生/护士，按【生命体征】【告警/事件】【护理执行】【用药与库存】【观察建议】分点；' +
+      'family 面向家属，用语通俗温和、不制造恐慌，说明今天记录了什么、机构做了什么、家属可以如何陪伴。' +
+      '涉及模拟设备数据时必须标注“设备模拟数据”。';
+  }
+  async function adminLLMChat(messages){
+    const base = String(pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000').replace(/\/+$/, '');
+    const ctrl = new AbortController();
+    const timer = setTimeout(function(){ ctrl.abort(); }, 35000);
+    try{
+      const resp = await fetch(base + '/api/llm/chat', {
+        method:'POST', headers:{'Content-Type':'application/json'}, signal: ctrl.signal,
+        body: JSON.stringify({ messages: messages, model:'deepseek-chat', temperature:0.2, max_tokens:1200 })
+      });
+      const text = await resp.text();
+      let j = {}; try{ j = JSON.parse(text); }catch(e){}
+      if(!resp.ok) throw new Error((j.error && j.error.message) || text.slice(0,200) || ('HTTP ' + resp.status));
+      const content = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if(!content) throw new Error('模型返回为空');
+      return { content: content, model: j.model || 'deepseek-chat' };
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+  function briefFieldText(v){
+    if(Array.isArray(v)) return v.join('\n');
+    return typeof v === 'string' ? v : '';
+  }
+  function parseBriefJSON(text){
+    let s = String(text || '').trim();
+    s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    function normalize(j){
+      if(!j || typeof j !== 'object') return null;
+      const doctor = briefFieldText(j.doctor);
+      const family = briefFieldText(j.family);
+      return doctor && family ? { doctor: doctor, family: family } : null;
+    }
+    try{ const j = normalize(JSON.parse(s)); if(j) return j; }catch(e){}
+    const m = s.match(/\{[\s\S]*\}/);
+    if(m){ try{ const j = normalize(JSON.parse(m[0])); if(j) return j; }catch(e){} }
+    return null;
+  }
+  function buildFallbackBrief(e, data, snapshot){
+    const v = snapshot.vitals || [];
+    const vText = v.length ? v.map(x => {
+      const label = {hr:'心率', rr:'呼吸', spo2:'血氧', bp_sys:'收缩压', bp_dia:'舒张压'}[x.metric] || x.metric;
+      return label + ' ' + x.min + '–' + x.max + (x.unit ? ' ' + x.unit : '') + '（' + x.count + ' 次' + (x.simulated ? '，设备模拟数据' : '') + '）';
+    }).join('；') : '今日暂无设备体征记录';
+    const alertLines = (snapshot.alerts || []).slice(0,5).map(a => (LEVEL_LABEL[a.level] || '告警') + '·' + (a.type || '') + '：' + (a.text || '') + (a.isSimulated ? '（设备模拟）' : ''));
+    const recordLines = (snapshot.careRecords || []).slice(0,8).map(r => (NURSING_TYPE_LABEL[r.type] || r.type || '护理') + '：' + (r.content || '未填') + (r.recordedBy ? '（' + r.recordedBy + '）' : ''));
+    const taskPending = (snapshot.careTasks || []).filter(t => t.status !== 'done');
+    const taskDone = (snapshot.careTasks || []).filter(t => t.status === 'done');
+    const meds = snapshot.medications || [];
+    const lowMeds = meds.filter(m => Number(m.stock || 0) < 10);
+    const today = snapshot.date;
+    const doctor = [
+      '【生命体征】' + vText,
+      '【告警/事件】' + ((snapshot.alerts || []).length ? ('今日 ' + snapshot.alerts.length + ' 条：' + alertLines.join('；')) : '今日无告警记录'),
+      '【护理执行】护理任务 ' + (snapshot.careTasks || []).length + ' 项（已完成 ' + taskDone.length + '，待完成 ' + taskPending.length + '）；护理打卡 ' + (snapshot.careRecords || []).length + ' 条' + (recordLines.length ? '：' + recordLines.join('；') : ''),
+      '【用药与库存】在用药品 ' + meds.length + ' 种' + (lowMeds.length ? '；低库存 ' + lowMeds.map(m => (m.name || '未填') + ' ' + (m.stock || 0)).join('、') : '；暂无低库存'),
+      '【观察建议】继续按护理计划观察与复测；如出现持续异常，由医护人员复测判断。本简报不做医疗诊断，不建议自行调整用药。',
+      '说明：' + today + ' 记录；' + (snapshot.hasSimulatedData ? '含设备模拟数据。' : '数据来自 Supabase 业务记录。')
+    ].join('\n');
+    const family = [
+      '今天是 ' + today + '，' + (e.name || '老人') + '的机构照护记录已汇总。',
+      '今天的设备记录：' + vText + '。' + (snapshot.hasSimulatedData ? '其中包含设备模拟数据，用于原型测试。' : ''),
+      '护理与服务：已完成任务 ' + taskDone.length + ' 项，待完成 ' + taskPending.length + ' 项；护理打卡 ' + (snapshot.careRecords || []).length + ' 条。',
+      '需要留意：' + ((snapshot.alerts || []).length ? ('今日有 ' + snapshot.alerts.length + ' 条告警记录，机构已按流程处理并持续观察。') : '今日暂无告警记录。'),
+      '说明：以上为机构记录汇总，仅供了解，不构成医疗诊断；如有不适请及时联系医护人员。'
+    ].join('\n');
+    return { doctor: doctor, family: family };
+  }
+  async function generateDailyBrief(e){
+    const data = await collectBriefData(e);
+    const snapshot = briefSnapshot(e, data);
+    let doctor = '', family = '', source = 'fallback', model = 'local-rule', isFallback = true, llmError = '';
+    try{
+      const resp = await adminLLMChat([
+        { role:'system', content: briefSystemPrompt() },
+        { role:'user', content: JSON.stringify(snapshot) }
+      ]);
+      const parsed = parseBriefJSON(resp.content);
+      if(!parsed){
+        console.warn('[brief] 模型返回无法解析为 JSON，原始内容片段：', String(resp.content || '').slice(0, 800));
+        throw new Error('模型返回的 JSON 无法解析');
+      }
+      doctor = parsed.doctor.trim(); family = parsed.family.trim();
+      source = 'deepseek'; model = resp.model; isFallback = false;
+    }catch(err){
+      llmError = err && err.message ? err.message : String(err);
+      console.warn('[brief] DeepSeek 调用失败，使用本地汇总：', llmError);
+      const fb = buildFallbackBrief(e, data, snapshot);
+      doctor = fb.doctor; family = fb.family;
+    }
+    const now = new Date();
+    const report = {
+      id:'r' + Date.now(), ts:now.getTime(), date:snapshot.date,
+      time:p2(now.getHours()) + ':' + p2(now.getMinutes()),
+      elderId:e.id, elderName:e.name, living:e.livingType || e.living, ability:e.ability,
+      doctor:doctor, family:family, source:source, model:model, isFallback:isFallback,
+      llmError:llmError, saveError:null
+    };
+    try{
+      await DB.insertDailyBrief({
+        orgId: staffAuth.profile.orgId, elderId:e.id, elderName:e.name, kind:'daily',
+        briefDate:snapshot.date, doctorVersion:doctor, familyVersion:family,
+        source:source, model:model, isFallback:isFallback, dataSnapshot:snapshot
+      });
+    }catch(err){
+      console.error('[brief] 写入 daily_briefs 失败：', err);
+      report.saveError = err;
+    }
+    return report;
+  }
+  function briefRowToReport(r){
+    return {
+      id:r.id, elderId:r.elderId, elderName:r.elderName,
+      date:r.briefDate || r.date,
+      time:r.createdAt ? new Date(r.createdAt).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}) : (r.time || ''),
+      doctor:r.doctorVersion || r.doctor || '', family:r.familyVersion || r.family || '',
+      source:r.source || '', model:r.model || '',
+      isFallback:r.isFallback === true || r.source === 'fallback',
+      createdAt:r.createdAt
+    };
   }
 
-  function generateBrief(){
+  let briefHistoryRows = [];
+  async function generateBrief(){
     const e = state.elders.find(x => x.id === $('briefElder').value);
     if(!e){ toast('请先选择一位老人'); return; }
-    const s = collectBriefStats(e);
-    const now = new Date();
-    const mood = e.mood || (e.alert ? '焦躁不安' : '平稳');
-    const risk = (e.alert || s.anom > 0) ? '存在心率异常波动，需持续关注' : '生命体征平稳，无急性风险';
-    const advice = [
-      (s.anom > 0 || e.alert)
-        ? '关注心率波动，建议复测血压并在午后安排一次静息观察；若持续高于 100bpm 请及时就医。'
-        : '维持现有照护节奏，继续每日体征监测。',
-      e.ability === '半失能'
-        ? '半失能老人重点防跌倒，转运与如厕需全程搀扶，夜间增加巡房频次。'
-        : '自理能力较好，鼓励每日适度活动 20–30 分钟。',
-      s.home
-        ? '居家老人建议家属每日至少一次视频探视，社区网格员每周上门一次。'
-        : '按护理计划执行，注意低盐低脂饮食与口腔清洁。'
-    ].join(' ');
-
-    const doctor =
-`患者：${e.name}（${e.age || '--'}岁 · ${e.ability || '完全自理'} · ${e.living || '机构养老'} · ${e.careLevel || '二级护理'}）
-既往病史：${e.history || '暂无记录'}；过敏史：${e.allergy || '无已知过敏'}
-今日心率：当前 ${e.hr || '--'}bpm，${s.maxHr ? '峰值 ' + s.maxHr + 'bpm，' : ''}手环异常预警 ${s.anom} 次。
-今日情绪：${mood}
-饮食记录：${s.diet}
-护理执行：${s.nursingText}
-志愿者服务：${s.vText}
-风险判断：${risk}
-健康建议：${advice}`;
-
-    const family = [
-      `今天${e.name}整体状态${e.alert ? '需要多留意' : '比较平稳'}。`,
-      s.anom > 0
-        ? `${p2(now.getHours())}:${p2(now.getMinutes())} 手环提示心率偏快（${s.maxHr}bpm），${s.home ? '家属与社区网格员' : '护士站'}已第一时间响应。`
-        : '今日手环心率在正常范围，暂未出现异常提醒。',
-      `饮食：${s.diet}`,
-      `护理/服务：${s.nursingText}`,
-      `志愿者：${s.vText}`,
-      `情绪：${mood}。${s.home ? '已提醒家属晚间视频陪伴。' : '护工已按计划完成日常照护。'}`
-    ].join('\n');
-
-    const report = {
-      id: 'r' + Date.now(), ts: Date.now(), date: fmtDate(now), time: p2(now.getHours()) + ':' + p2(now.getMinutes()),
-      elderId: e.id, elderName: e.name, living: e.living, ability: e.ability, doctor, family
-    };
-    const list = load(REPORTS_KEY, []);
-    list.unshift(report);
-    localStorage.setItem(REPORTS_KEY, JSON.stringify(list.slice(0, 30)));
-    if(socket && cloudConnected){ try{ socket.emit('report', ROOM_ID, report); }catch(err){} }
-    renderBriefResult(report);
-    renderBriefHistory();
-    toast('已生成 ' + e.name + ' 的今日健康简报');
-    speak('今日健康简报已生成。');
+    const btn = $('genBriefBtn'); btn.disabled = true; btn.textContent = '生成中…';
+    $('briefResult').innerHTML = '<div class="empty-block">' + emptyHTML('正在生成今日简报', 'DeepSeek 正在汇总今日体征、告警、护理与用药记录…') + '</div>';
+    try{
+      const report = await generateDailyBrief(e);
+      renderBriefResult(report);
+      await renderBriefHistory();
+      if(report.saveError) toast('简报已生成，但 daily_briefs 写入失败（请执行 V17 SQL）');
+      else if(report.isFallback) toast('DeepSeek 超时/失败，已使用本地汇总并保存（标记：兜底）');
+      else toast('DeepSeek 真实调用完成，已保存到 daily_briefs');
+    }catch(err){
+      console.error('[admin.generateBrief] 生成失败：', err);
+      $('briefResult').innerHTML = '<div class="empty-block">' + emptyHTML('生成失败', err.message || '请检查网络/模型配置') + '</div>';
+      toast('生成失败：' + (err.message || ''));
+    }finally{
+      btn.disabled = false; btn.textContent = '一键生成今日简报';
+    }
   }
 
   function renderBriefResult(r){
     if(!r) return;
+    const doctor = r.doctor || r.doctorVersion || '';
+    const family = r.family || r.familyVersion || '';
+    const date = r.date || r.briefDate || '';
+    const time = r.time || (r.createdAt ? new Date(r.createdAt).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}) : '');
+    const badge = r.isFallback
+      ? '<span class="panel-tag danger">本地兜底</span>'
+      : '<span class="panel-tag">DeepSeek</span>';
+    const srcNote = r.isFallback
+      ? (r.llmError ? 'DeepSeek 调用失败：' + esc(r.llmError) : '本地汇总（DeepSeek 超时/失败）')
+      : ('模型：' + esc(r.model || 'deepseek-chat'));
+    const saveNote = r.saveError
+      ? '<div class="b-meta" style="color:#CF1322">写入 daily_briefs 失败：' + esc(r.saveError.message || String(r.saveError)) + '</div>'
+      : '';
     $('briefResult').innerHTML = `<div class="brief-card">
-      <h3>${esc(r.elderName)} · ${esc(r.date)} 健康简报</h3>
-      <div class="b-meta">生成于 ${esc(r.time)} · ${esc(r.living || '')} · ${esc(r.ability || '')}</div>
-      <div class="brief-sec doctor"><b>给医生看的健康建议</b>${esc(r.doctor)}</div>
-      <div class="brief-sec family"><b>给家属看的透明日志</b>${esc(r.family)}</div>
+      <h3>${esc(r.elderName || '未填')} · ${esc(date)} 健康简报 ${badge}</h3>
+      <div class="b-meta">生成于 ${esc(time)} · ${esc(r.living || '')} · ${esc(r.ability || '')} · ${srcNote}</div>
+      ${saveNote}
+      <div class="brief-sec doctor"><b>给医生看的健康建议</b>${esc(doctor)}</div>
+      <div class="brief-sec family"><b>给家属看的透明日志</b>${esc(family)}</div>
     </div>`;
   }
 
-  function renderBriefHistory(){
+  async function renderBriefHistory(){
     const box = $('briefHistory'); if(!box) return;
-    const list = load(REPORTS_KEY, []);
-    if(!list.length){ box.innerHTML = '<div class="empty-block">' + emptyHTML('暂无历史简报', '选择老人后点击「一键生成今日简报」') + '</div>'; return; }
-    box.innerHTML = list.slice(0, 6).map(r => `<div class="hist-item" data-rid="${r.id}">
-      <div class="h-top"><span>${esc(r.elderName)} · ${esc(r.date)}</span><span style="color:var(--sub);font-size:12px">${esc(r.time)}</span></div>
-      <div class="h-sub">${esc((r.doctor || '').split('\n')[0] || '')}</div>
-    </div>`).join('');
+    try{
+      briefHistoryRows = await DB.listDailyBriefs({ orgId: staffAuth.profile.orgId, kind:'daily', limit:12 });
+    }catch(err){
+      console.error('[admin.renderBriefHistory] 查询失败：', err.message || err);
+      box.innerHTML = '<div class="empty-block">' + emptyHTML('历史简报读取失败', err.message || '请检查 daily_briefs / V17 SQL') + '</div>';
+      return;
+    }
+    if(!briefHistoryRows.length){
+      box.innerHTML = '<div class="empty-block">' + emptyHTML('暂无历史简报', '选择老人后点击「一键生成今日简报」') + '</div>';
+      return;
+    }
+    box.innerHTML = briefHistoryRows.map(r => {
+      const rep = briefRowToReport(r);
+      return `<div class="hist-item" data-rid="${esc(r.id)}">
+        <div class="h-top"><span>${esc(rep.elderName || '未填')} · ${esc(rep.date)}</span><span style="color:var(--sub);font-size:12px">${esc(rep.time)}</span></div>
+        <div class="h-sub">${esc((rep.doctor || '').split('\n')[0] || '')}</div>
+      </div>`;
+    }).join('');
     box.querySelectorAll('.hist-item').forEach(it => it.addEventListener('click', () => {
-      const r = load(REPORTS_KEY, []).find(x => x.id === it.dataset.rid);
-      if(r){ renderBriefResult(r); $('page-brief').scrollTop = 0; }
+      const r = briefHistoryRows.find(x => String(x.id) === it.dataset.rid);
+      if(r){ renderBriefResult(briefRowToReport(r)); $('page-brief').scrollTop = 0; }
     }));
   }
 
-  /* ===== 员工移动工作台：护工/网格员任务闭环（ylh_tasks_v1 单一状态源） ===== */
-  const TASKS_KEY = 'ylh_tasks_v1';
-  const STAFF_NAME = '张护工';
-  let curTaskId = null;
-  function loadTasks(){ return load(TASKS_KEY, []).filter(t => !String(t.id).startsWith('t-seed')); }
-  function saveTasks(l){ localStorage.setItem(TASKS_KEY, JSON.stringify(l)); }
-  function hhmm(ts){ const d = new Date(ts); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
-
-  /* 已移除写死的演示任务：任务列表只来自报警派单 / Supabase 同步 */
-  function staffServedCount(){ return loadTasks().filter(t => t.status === 'done').length; }
-  function renderStaffBadge(){
-    const n = loadTasks().filter(t => t.status !== 'done').length;
-    const b = $('staffBadge');
-    if(b){ b.textContent = n; b.classList.toggle('show', n > 0); }
-  }
-  function renderStaffView(){
-    renderStaffBadge();
-    if(!$('staffList')) return;
-    $('staffServed').textContent = staffServedCount();
-    if($('staffDetailWrap') && !$('staffDetailWrap').hidden) return;   // 详情视图打开时不重绘列表
-    const list = loadTasks().slice().sort((a,b) => b.ts - a.ts);
-    $('staffPending').textContent = list.filter(t => t.status !== 'done').length;
-    $('staffList').innerHTML = list.length ? list.map(t => {
-      const high = t.level === 'high';
-      let acts = '';
-      if(t.status === 'pending'){
-        acts = high
-          ? `<button class="tk-btn primary" data-accept-sos="${t.id}">一键接单并呼叫</button>`
-          : `<button class="tk-btn primary" data-accept-book="${t.id}">接单</button>`;
-      } else if(t.status === 'processing'){
-        acts = t.readyFinish
-          ? `<button class="tk-btn primary" data-finish-sos="${t.id}">完成处理</button>`
-          : `<button class="tk-btn primary" disabled>处理中...</button>`;
-      } else if(t.status === 'accepted'){
-        acts = `<button class="tk-btn ghost" data-open-task="${t.id}">进入任务详情</button>`;
-      } else {
-        acts = `<button class="tk-btn ok" disabled>已完成</button>`;
-      }
-      const st = t.status === 'done' ? '已完成' : (t.status === 'processing' ? '处理中' : (t.status === 'accepted' ? '已接单' : '待接单'));
-      const stColor = t.status === 'done' ? 'var(--ok)' : 'var(--warn)';
-      return `<div class="task-card ${t.status === 'done' ? 'done' : ''}">
-        <div class="tk-head">
-          <span class="tk-lv ${high ? 'high' : 'normal'}">[${high ? '🔴 紧急' : '🟡 普通'}] ${esc(t.tag || '')}</span>
-          <span class="tk-type">${esc(t.type)}</span>
-          <span class="tk-time">${hhmm(t.ts)}</span>
-        </div>
-        <div class="tk-elder">${esc(t.elderName)}（${esc((t.living || '').replace('养老', ''))}）· <span style="color:${stColor}">${st}</span></div>
-        <div class="tk-text">${esc(t.text)}</div>
-        ${t.status === 'processing' ? '<div class="tk-note">📞 已通知老人，正在赶往现场</div>' : ''}
-        ${t.status === 'done' && t.voice ? '<div class="tk-note">🎙 语音报告已上传（同步机构与家属）</div>' : ''}
-        ${t.status === 'done' && t.alarmId ? '<div class="tk-note">🔗 大屏报警状态已同步为「已处理」</div>' : ''}
-        <div class="tk-acts">${acts}</div>
-      </div>`;
-    }).join('')
-    : '<div class="sp-empty">太棒了，所有任务都已完成<br>大屏「报警中心」点击派单后，任务会实时出现在这里</div>';
-    bindStaffActions();
-  }
-  function bindStaffActions(){
-    document.querySelectorAll('[data-accept-sos]').forEach(b => b.addEventListener('click', () => acceptSos(b.dataset.acceptSos)));
-    document.querySelectorAll('[data-accept-book]').forEach(b => b.addEventListener('click', () => acceptBooking(b.dataset.acceptBook)));
-    document.querySelectorAll('[data-finish-sos]').forEach(b => b.addEventListener('click', () => finishSos(b.dataset.finishSos)));
-    document.querySelectorAll('[data-open-task]').forEach(b => b.addEventListener('click', () => showTaskDetail(b.dataset.openTask)));
-  }
-  /* SOS：一键接单并呼叫 → 处理中... → 已通知老人 → 完成处理 */
-  function acceptSos(id){
-    const list = loadTasks(); const t = list.find(x => x.id === id);
-    if(!t || t.status !== 'pending') return;
-    t.status = 'processing'; t.readyFinish = false; t.acceptTs = Date.now();
-    saveTasks(list); renderStaffView();
-    toast('已通知老人，正在呼叫 ' + STAFF_NAME.split('')[0] + '护工赶往现场');
-    setTimeout(() => {
-      const cur = loadTasks().find(x => x.id === id);
-      if(cur && cur.status === 'processing'){
-        const list = loadTasks();
-        const t2 = list.find(x => x.id === id);
-        if(t2){ t2.readyFinish = true; saveTasks(list); renderStaffView(); }
-      }
-    }, 1400);
-  }
-  /* SOS 完成处理：同步大屏报警状态为「已处理」 */
-  function finishSos(id){
-    const list = loadTasks(); const t = list.find(x => x.id === id);
-    if(!t || t.status === 'done') return;
-    t.status = 'done'; t.doneTs = Date.now();
-    if(t.alarmId && !state.ack[t.alarmId]){
-      state.ack[t.alarmId] = true; saveAck(); renderAlarms(); renderAlarmBadge();
+  /* 报警中心的“派单”：打开真实志愿者派单弹窗（写入 care_tasks.type=volunteer） */
+  function openDispatchForAlert(alertId){
+    const ev = load('ylh_emergency_v1', []).find(x => x.id === alertId);
+    if(!ev){ toast('报警记录不存在'); return; }
+    const e = state.elders.find(x => x.id === ev.elderId) || null;
+    state.detailId = ev.elderId || (e && e.id) || null;
+    const nm = (ev.elderName || (e && e.name) || '老人').replace(/（.*?）/g, '');
+    $('dispSub').textContent = '为「' + nm + '」的报警派志愿者 · ' + (ev.code || '') + ' · ' + alertTypeLabel(ev);
+    $('dispTitle').value = '应急处置：立即上门查看 ' + nm;
+    $('dispAddr').value = e
+      ? ((e.livingType || e.living) === '居家养老'
+        ? (e.community || '') + (e.address ? ' · ' + e.address : '')
+        : '房间 ' + (e.roomNo || e.room || '') + (e.bedNo ? ' · ' + e.bedNo + ' 床' : ''))
+      : '';
+    $('dispContact').value = (e && e.phone) || ev.contact || '';
+    $('dispNote').value = '报警：' + (ev.text || alertTypeLabel(ev))
+      + (e && e.allergy && e.allergy !== '无已知过敏' ? '；' + e.allergy : '');
+    $('dispType').value = '应急处置';
+    fillVolSelect();
+    const volList = (state.volunteers || []).filter(v => v.status === 'active');
+    if(e && e.community){
+      const same = volList.find(v => v.community === e.community);
+      if(same) $('dispVol').value = same.id;
     }
-    saveTasks(list); renderStaffView();
-    toast('任务已完成，大屏报警状态已更新为「已处理」');
-  }
-  /* 常规工单：接单 → 任务详情 → 语音报告完成 */
-  function acceptBooking(id){
-    const list = loadTasks(); const t = list.find(x => x.id === id);
-    if(!t || t.status !== 'pending') return;
-    t.status = 'accepted'; t.acceptTs = Date.now();
-    saveTasks(list); renderStaffView();
-    showTaskDetail(id);
-    toast('已接单，请按预约时间上门服务');
-  }
-  function showTaskDetail(id){
-    const t = loadTasks().find(x => x.id === id);
-    if(!t) return;
-    curTaskId = id;
-    $('staffListWrap').hidden = true; $('staffDetailWrap').hidden = false;
-    $('dtInfo').innerHTML = `
-      <div class="dt-row"><span class="k">老人</span><span class="v">${esc(t.elderName)}</span></div>
-      <div class="dt-row"><span class="k">居住/位置</span><span class="v">${esc(t.living || '—')}${t.place ? ' · ' + esc(t.place) : ''}</span></div>
-      <div class="dt-row"><span class="k">服务类型</span><span class="v">${esc(t.type)}</span></div>
-      <div class="dt-row"><span class="k">预约时间</span><span class="v">今天 ${hhmm(t.ts)}</span></div>
-      <div class="dt-row"><span class="k">任务描述</span><span class="v">${esc(t.text)}</span></div>`;
-    $('staffDetailWrap').scrollTop = 0;
-  }
-  function backToStaffList(){
-    $('staffDetailWrap').hidden = true; $('staffListWrap').hidden = false;
-    curTaskId = null; renderStaffView();
-  }
-  $('dtBack').addEventListener('click', backToStaffList);
-
-  /* ===== 语音报告：麦克风模拟录音 → 上传完成 ===== */
-  let recTimer = null, recSec = 0;
-  function resetVoice(){
-    clearInterval(recTimer); recSec = 0;
-    $('micBtn').classList.remove('rec');
-    $('voiceStatus').textContent = '点击麦克风开始录音';
-    $('voiceDone').disabled = true;
-  }
-  $('dtVoiceBtn').addEventListener('click', () => {
-    if(!curTaskId) return;
-    resetVoice();
-    $('voiceMask').classList.add('show');
-  });
-  $('micBtn').addEventListener('click', () => {
-    if($('micBtn').classList.contains('rec')){ stopRec(); return; }
-    $('micBtn').classList.add('rec'); recSec = 0;
-    $('voiceStatus').textContent = '录音中 0s…（再次点击停止）';
-    clearInterval(recTimer);
-    recTimer = setInterval(() => {
-      recSec++;
-      $('voiceStatus').textContent = '录音中 ' + recSec + 's…';
-      if(recSec >= 3) stopRec();
-    }, 1000);
-  });
-  function stopRec(){
-    clearInterval(recTimer);
-    $('micBtn').classList.remove('rec');
-    $('voiceStatus').textContent = '已录制 ' + recSec + 's 语音（演示）：「服务已完成，老人状态良好。」';
-    $('voiceDone').disabled = false;
-  }
-  $('voiceCancel').addEventListener('click', () => { $('voiceMask').classList.remove('show'); resetVoice(); });
-  $('voiceMask').addEventListener('click', e => { if(e.target === $('voiceMask')){ $('voiceMask').classList.remove('show'); resetVoice(); } });
-  $('voiceDone').addEventListener('click', () => {
-    const list = loadTasks(); const t = list.find(x => x.id === curTaskId);
-    if(t && t.status !== 'done'){
-      t.status = 'done'; t.voice = '已录制 ' + recSec + 's 语音报告'; t.doneTs = Date.now();
-      /* 写入护理记录：简报统计与家属端可见 */
-      const nursing = load(NURSING_KEY, []);
-      nursing.unshift({ ts: Date.now(), elderId: t.elderId, elderName: t.elderName, text: t.type + '已完成（附语音报告）' });
-      localStorage.setItem(NURSING_KEY, JSON.stringify(nursing.slice(0, 30)));
-      saveTasks(list);
-    }
-    $('voiceMask').classList.remove('show'); resetVoice();
-    backToStaffList();
-    toast('任务完成，语音报告已上传并同步大屏');
-  });
-
-  /* 大屏报警中心【派单】：把报警推送到员工工作台待办列表 */
-  function dispatchAlarm(alarmId){
-    const ev = load('ylh_emergency_v1', []).find(x => x.id === alarmId);
-    if(!ev) return;
-    const tasks = loadTasks();
-    if(tasks.some(t => t.alarmId === alarmId && t.status !== 'done')){
-      toast('该报警已在工作台待办中，等待员工处理');
-      return;
-    }
-    const task = {
-      id: 't' + Date.now(), level: 'high', tag: '紧急',
-      elderId: ev.elderId || '', elderName: ev.elderName || '老人',
-      living: ev.living || '居家养老', place: ev.living === '居家养老' ? '老人家中' : '',
-      type: TYPE_LABEL[ev.source] || 'SOS 紧急呼叫',
-      text: ev.text || '触发 SOS 报警，需立即上门查看老人情况',
-      status: 'pending', alarmId, ts: Date.now(), src: 'sos',
-    };
-    tasks.push(task);
-    saveTasks(tasks);
-    /* 派单同步到护理员手机（跨设备实时接收） */
-    if(socket && cloudConnected){ try{ socket.emit('task', ROOM_ID, task); }catch(err){} }
-    renderStaffView();
-    toast('已派单给 ' + STAFF_NAME + '，员工工作台已收到任务');
+    $('dispatchModal').classList.add('show');
   }
 
   /* 安排体检：本地留档 + 实时同步家属 / 老人 / 护理员手机 */
@@ -2155,75 +2248,61 @@
   function closeBriefDrawer(){ $('briefDrawer').classList.remove('show'); }
   $('dwClose').addEventListener('click', closeBriefDrawer);
   $('briefDrawer').addEventListener('click', e => { if(e.target === $('briefDrawer')) closeBriefDrawer(); });
-  function buildBriefReport(e){
-    const nm = (e.name || '老人').replace(/（.*?）/g, '');
-    const rel = /奶奶|婆婆|兰|芳/.test(e.name || '') ? '母亲' : '父亲';
-    const anom = !!(e.alert || e.hr > 100);
-    const peak = Math.max(e.hr || 82, anom ? 115 : 88);
-    const bp = e.bp || '135/85';
-    const family = [
-      '今天是 ' + fmtDate(new Date()) + '，' + nm + '今日三餐正常'
-        + ((e.livingType || e.living) === '居家养老'
-          ? '，午餐摄入 350g 面条（碳水偏高，AI 已建议增加蛋白质）。'
-          : '，均在机构食堂就餐，午餐碳水偏高，已建议增加蛋白质。'),
-      '上午参与了半小时听曲活动，情绪平稳' + (anom ? '，午后稍感疲惫，已安排午休。' : '，精神不错。'),
-      anom
-        ? '手环监测到心率短暂升高（峰值 ' + peak + ' bpm），机构已第一时间处理，目前心率回落，请放心。'
-        : '生命体征整体平稳，当前心率 ' + (e.hr || 82) + ' bpm、血压 ' + bp + ' mmHg。',
-    ];
-    const doctor = [
-      '【生命体征】心率早高峰 ' + peak + ' bpm（已服药），当前 ' + (e.hr || 82) + ' bpm；血压 ' + bp + ' mmHg。',
-      '【异常事件】' + (anom ? '手环心率异常 1 次（已处理，心率回落）。' : '今日无异常事件记录。'),
-      '【饮食营养】三餐正常，碳水摄入偏高，建议增加优质蛋白与膳食纤维。',
-      '【情绪行为】参与听曲活动 30 分钟，情绪平稳，稍感疲惫，午后小憩 40 分钟。',
-      '【用药情况】按时按量服药，无漏服记录。',
-      '【护理建议】注意夜间血压监测；维持低盐低脂饮食；明晨复测空腹血压与心率。',
-    ];
-    return { family, doctor, rel, nm };
+  function briefToPanels(report){
+    return {
+      family: String(report.family || '').split('\n').filter(Boolean),
+      doctor: String(report.doctor || '').split('\n').filter(Boolean),
+      source: report.source || '',
+      isFallback: report.isFallback === true,
+      note: report.isFallback
+        ? '来源：本地汇总（DeepSeek 超时/失败）· 仅供观察参考，不构成医疗诊断'
+        : ('来源：DeepSeek · ' + (report.model || 'deepseek-chat') + ' · 仅供观察参考，不构成医疗诊断')
+    };
   }
   function renderBriefPanels(e, rep){
     const nm = (e.name || '').replace(/（.*?）/g, '');
     $('dwFamTitle').textContent = nm + ' · 今日健康简报';
     $('dwFamBody').innerHTML = rep.family.map(p => '<p>' + esc(p) + '</p>').join('');
-    $('dwFamNote').textContent = 'AI 关怀：建议家属今晚打个视频问候。';
+    $('dwFamNote').textContent = rep.note || '仅供观察参考，不构成医疗诊断';
     $('dwDocTitle').textContent = nm + ' · 医生版简报';
     $('dwDocBody').innerHTML = rep.doctor.map(line => {
       const m = line.match(/^【(.*?)】([\s\S]*)$/);
-      return '<div class="rp-row"><span class="k">' + esc(m ? m[1] : '') + '</span><span class="v">' + esc(m ? m[2] : line) + '</span></div>';
+      return m
+        ? '<div class="rp-row"><span class="k">' + esc(m[1]) + '</span><span class="v">' + esc(m[2]) + '</span></div>'
+        : '<div class="rp-row"><span class="v" style="grid-column:1/-1">' + esc(line) + '</span></div>';
     }).join('');
     $('dwReportFamily').hidden = false;
     $('dwReportDoctor').hidden = true;
   }
-  $('dwGenBtn').addEventListener('click', () => {
+  $('dwGenBtn').addEventListener('click', async () => {
     if(!curBriefElder) return;
     const e = curBriefElder;
     $('dwGenBtn').disabled = true;
     $('dwLoading').classList.add('show');
     $('dwTabs').classList.remove('show');
     $('dwReportFamily').hidden = true; $('dwReportDoctor').hidden = true;
-    setTimeout(() => {
-      const now = new Date();
-      curBriefReport = buildBriefReport(e);
-      /* 与既有简报中心同库：家属端「AI 关怀」同步可见 */
-      const report = {
-        id: 'r' + Date.now(), ts: now.getTime(), date: fmtDate(now),
-        time: p2(now.getHours()) + ':' + p2(now.getMinutes()),
-        elderId: e.id, elderName: e.name, living: e.living, ability: e.ability,
-        doctor: curBriefReport.doctor.join('\n'), family: curBriefReport.family.join('\n'),
-      };
-      const list = load(REPORTS_KEY, []);
-      list.unshift(report);
-      localStorage.setItem(REPORTS_KEY, JSON.stringify(list.slice(0, 30)));
-      renderBriefHistory();
+    try{
+      const report = await generateDailyBrief(e);
+      curBriefReport = report;
+      const panels = briefToPanels(report);
       $('dwLoading').classList.remove('show');
       $('dwTabs').classList.add('show');
-      renderBriefPanels(e, curBriefReport);
-      $('dwToWx').disabled = false; $('dwToDoc').disabled = false;
+      renderBriefPanels(e, panels);
+      $('dwToWx').disabled = true; $('dwToDoc').disabled = true;
       $('dwGenBtn').textContent = '🔄 重新生成简报';
       $('dwGenBtn').classList.add('regenerate');
+      if(report.saveError) toast('简报已生成，但 daily_briefs 写入失败（请执行 V17 SQL）');
+      else if(report.isFallback) toast('DeepSeek 超时/失败，已使用本地汇总并保存');
+      else toast('DeepSeek 真实调用完成，已保存到 daily_briefs');
+      await renderBriefHistory();
+    }catch(err){
+      console.error('[admin.dwGenBtn] 生成失败：', err);
+      $('dwLoading').classList.remove('show');
+      $('dwTabs').classList.add('show');
+      toast('生成失败：' + (err.message || ''));
+    }finally{
       $('dwGenBtn').disabled = false;
-      toast('AI 简报已生成');
-    }, 1600);
+    }
   });
   document.querySelectorAll('.dw-tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.dw-tab').forEach(x => x.classList.remove('on'));
@@ -2231,21 +2310,9 @@
     $('dwReportFamily').hidden = t.dataset.btab !== 'family';
     $('dwReportDoctor').hidden = t.dataset.btab !== 'doctor';
   }));
-  /* 分发：同步至家属微信（写入家属端微信消息中心）/ 发送至医生工作站 */
-  $('dwToWx').addEventListener('click', () => {
-    if(!curBriefReport || !curBriefElder) return;
-    const nm = (curBriefElder.name || '老人').replace(/（.*?）/g, '');
-    const list = load('ylh_wxmsg_v1', []);
-    list.unshift({
-      id: 'w' + Date.now(), ts: Date.now(), time: nowHM2(),
-      elderId: curBriefElder.id, elderName: nm, rel: curBriefReport.rel, famName: '家属',
-      text: '【暖阳伴】机构已发送「' + nm + '」的今日健康简报：三餐正常、参与听曲活动，建议今晚视频问候。',
-      kind: 'brief', unread: true,
-    });
-    localStorage.setItem('ylh_wxmsg_v1', JSON.stringify(list.slice(0, 30)));
-    toast('发送成功：已同步至家属微信（演示）');
-  });
-  $('dwToDoc').addEventListener('click', () => toast('发送成功：已推送至医生工作站（演示）'));
+  /* 分发通道尚未接入：不写假消息、不假称已发送；简报已保存到 Supabase daily_briefs */
+  $('dwToWx').addEventListener('click', () => toast('微信分发通道尚未接入；简报已保存到 Supabase daily_briefs'));
+  $('dwToDoc').addEventListener('click', () => toast('医生工作站分发通道尚未接入；简报已保存到 Supabase daily_briefs'));
 
   /* ===== 员工账号：列表从本机构 profiles 读取，创建走服务端 Admin API ===== */
   const STAFF_ROLE_NAMES = { admin:'机构管理员', nurse:'护士', doctor:'医生' };
@@ -2306,6 +2373,7 @@
 
   /* ===== 菜单切换 ===== */
   document.querySelectorAll('.menu-item').forEach(mi => mi.addEventListener('click', () => {
+    if(!mi.dataset.page) return;   // 外部链接（如“志愿者端”）
     document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('on'));
     document.querySelectorAll('.page').forEach(x => x.classList.remove('on'));
     mi.classList.add('on');
@@ -2313,9 +2381,10 @@
     $('page-' + p).classList.add('on');
     // 切换页面时先展示骨架屏，再渲染真实数据
     if(p === 'archives'){ $('archiveTbl').innerHTML = skeletonRows(4, 8); setTimeout(renderArchives, 650); }
+    else if(p === 'binding'){ setTimeout(loadBindings, 150); }
     else if(p === 'orders'){ $('orderTbl').innerHTML = skeletonRows(3, 9); setTimeout(renderOrders, 650); }
     else if(p === 'brief'){ $('briefHistory').innerHTML = skeletonList(3); setTimeout(() => { renderBriefElders(); renderBriefHistory(); }, 650); }
-    else if(p === 'staff'){ $('staffList').innerHTML = '<div class="skel" style="width:88%"></div><div class="skel" style="width:72%"></div>'; setTimeout(renderStaffView, 400); }
+    else if(p === 'nursing'){ setTimeout(loadNursingData, 150); }
     else if(p === 'volunteers'){ setTimeout(loadVolunteers, 200); }
     else if(p === 'payroll'){ setTimeout(loadPayroll, 200); }
     else if(p === 'meds'){ setTimeout(loadMeds, 200); }
@@ -2342,9 +2411,9 @@
   let careStaffList = [];
   const ELDER_FORM_FIELDS = ['fName','fAge','fLivingType','fAbility','fCommunity','fAddress','fRoomNo','fBedNo','fNursingLevel','fPrimaryNurse','fDoctor','fAdmissionDate','fBaseBp','fBaseHr','fHistory','fAllergy','fResponder','fFamily','fPhone'];
   function staffNameById(id){
-    if(!id) return '—';
+    if(!id) return '未填';
     const s = careStaffList.find(x => x.id === id);
-    return s ? s.name : id;
+    return s ? (s.name || '未填') : id;
   }
   function fillStaffSelects(){
     const nurse = $('fPrimaryNurse'), doc = $('fDoctor');
@@ -2358,10 +2427,25 @@
   }
   async function loadCareStaff(){
     try{ careStaffList = (window.DB && DB.listCareStaff) ? await DB.listCareStaff() : []; }
-    catch(e){ careStaffList = []; }
+    catch(e){ console.error('[admin.loadCareStaff] Supabase 查询失败：', e.message || e); careStaffList = []; }
     fillStaffSelects();
+    renderCareStaffPanel();
+    if($('nurseStaffSel')) renderNurseSelects();
     if($('archiveTbl')) renderArchives();
     if($('elderCards')) renderCards();
+  }
+  function renderCareStaffPanel(){
+    const box = $('careStaffPanel'); if(!box) return;
+    const list = (careStaffList || []).filter(s => s.active !== false);
+    if($('careStaffCount')) $('careStaffCount').textContent = list.length + ' 人';
+    if(!list.length){
+      box.innerHTML = '<div style="padding:14px;color:#8CA3C0;font-size:13px">care_staff 暂无人选</div>';
+      return;
+    }
+    box.innerHTML = list.map(s => '<div class="inv-item">'
+      + '<div class="inv-top"><span>' + esc(s.name || '未填') + '</span><b class="warn">' + esc(STAFF_ROLE_NAMES[s.role] || s.role || '未填') + '</b></div>'
+      + '<div class="inv-foot">' + esc(s.phone || '未填') + '</div>'
+      + '</div>').join('');
   }
   function ensureOption(sel, id, label){
     if(!sel || !id) return;
@@ -2510,17 +2594,6 @@
     }
   });
 
-  /* ===== 家属绑定：同意绑定 ===== */
-  function agreeBind(id){
-    const b = state.bindings.find(x => x.id === id);
-    if(!b) return;
-    appConfirm('确认同意 ' + b.family + '（' + b.rel + '）绑定查看 ' + b.elder + ' 的健康数据？', () => {
-      b.status = '已授权'; saveBindings(); renderBindings(); renderStats();
-      toast('绑定成功：' + b.family + ' 已获得查看 ' + b.elder + ' 数据的授权（模拟）');
-    });
-    return;
-  }
-
   /* ===== 一键下发语音关怀（联动老人端手表） ===== */
   const ROOM_ID = 'wangyeye_001';
   function pushCare(id){
@@ -2543,10 +2616,40 @@
     const list = load('ylh_emergency_v1', []);
     if(!list.some(x => x.id === ev.id)){ list.unshift(ev); localStorage.setItem('ylh_emergency_v1', JSON.stringify(list.slice(0, 20))); }
     renderAlarms(); renderStats();
-    if(live || isRecent(ev)) showFlash(ev);
-    if(live){
+    const level = ev.level || 'critical';
+    if(live || isRecent(ev)){
+      if(level === 'critical') showFlash(ev);
+      else if(level === 'important') toast('【重要告警】' + (ev.elderName || '老人') + ' · ' + (ev.text || alertTypeLabel(ev)));
+      else toast('【提示】' + (ev.elderName || '老人') + ' · ' + (ev.text || alertTypeLabel(ev)));
+    }
+    if(live && level === 'critical'){
       speak('紧急警报！老人触发了呼救，请立即处理！');
       if(navigator.vibrate){ try{ navigator.vibrate([400,200,400,200,800]); }catch(e){} }
+    }
+  }
+  async function syncAlertsFromCloud(){
+    try{
+      const rows = await DB.listAlerts({ limit: 50 });
+      if(!rows) return;
+      const list = load('ylh_emergency_v1', []);
+      const byId = {};
+      list.forEach(x => { if(x && x.id) byId[x.id] = x; });
+      rows.forEach(r => {
+        if(!r || !r.id) return;
+        const ts = r.ts || (r.createdAt ? new Date(r.createdAt).getTime() : 0);
+        byId[r.id] = Object.assign({}, r, {
+          ts: ts,
+          time: r.time || (r.createdAt ? new Date(r.createdAt).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}) : ''),
+          living: r.living || elderLiving(r.elderId)
+        });
+      });
+      const merged = Object.keys(byId).map(k => byId[k]).sort((a,b) => (b.ts || 0) - (a.ts || 0)).slice(0, 50);
+      localStorage.setItem('ylh_emergency_v1', JSON.stringify(merged));
+      lastEmgId = (merged[0] || {}).id || null;
+      renderAlarms(); renderStats();
+      console.log('[admin.syncAlertsFromCloud] 云端报警同步：', rows.length, '条；本地合并后', merged.length, '条');
+    }catch(e){
+      console.error('[admin.syncAlertsFromCloud] 查询失败：', e.message || e);
     }
   }
   function isRecent(ev){ return ev.ts && (Date.now() - ev.ts) < 10 * 60 * 1000; }
@@ -2558,7 +2661,7 @@
       const adv = suggestResponder(living);
       $('flashTitle').textContent = name + '（' + living + '）' + (ev.ts ? '在 ' + agoText(ev) : '刚刚') + '触发报警';
       $('flashCode').textContent = ev.code || '—';
-      $('flashSrc').textContent = ({button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'}[ev.source]) || ev.source || '未知来源';
+      $('flashSrc').textContent = alertTypeLabel(ev) + (ev.source ? ' · ' + ev.source : '');
       $('flashText').textContent = ev.text || '（未附文字说明）';
       $('flashAdvice').innerHTML = '<b>建议响应人：' + adv.text + '</b><br>' + adv.advice;
     }catch(err){ console.error('[showFlash] 渲染异常', err, ev); }
@@ -2622,7 +2725,6 @@
     socket.on('disconnect', () => { cloudConnected = false; updateCloud(); });
     socket.on('connect_error', (e) => { cloudConnected = false; console.warn('[Socket.IO] connect_error →', pushUrl, e && e.message); updateCloud(); });
     socket.on('emergency', ev => onEmergency(ev, true));
-    socket.on('order', () => { renderOrders(); });
     socket.on('report', () => { renderBriefHistory(); });
     socket.on('nursing', () => { renderBriefHistory(); });
   }
@@ -2648,12 +2750,6 @@
       }
     } else if(e.key === 'ylh_elders_v1'){
       state.elders = load('ylh_elders_v1', []); renderCards(); renderArchives(); renderBriefElders();
-    } else if(e.key === 'ylh_bindings_v1'){
-      state.bindings = load('ylh_bindings_v1', []); renderBindings(); renderStats();
-    } else if(e.key === ORDERS_KEY){
-      renderOrders();
-    } else if(e.key === 'ylh_tasks_v1'){
-      renderStaffView();   // 危机干预等紧急工单实时进入员工工作台
     } else if(e.key === REPORTS_KEY || e.key === NURSING_KEY){
       renderBriefHistory();
     }
@@ -2713,6 +2809,7 @@
   let cloudTaskList = [];
   const TASK_ST = { pending:['待接单','pending'], accepted:['已接单·服务中','pending'], done:['✓ 已完成','done'] };
   function renderCloudTasks(){
+    renderOrders();
     const box = $('cloudTasks'); if(!box) return;
     if(!cloudTaskList.length){
       box.innerHTML = '<div style="padding:16px;color:#8CA3C0;font-size:13px">暂无派发任务 · 在老人健康详情里点击「派发处理任务」</div>';
@@ -2732,10 +2829,14 @@
     const tc2 = $('taskCount'); if(tc2) tc2.textContent = cloudTaskList.length + ' 项';
   }
   async function loadCloudTasks(){
-    try{ cloudTaskList = (window.DB && DB.listCareTasks) ? await DB.listCareTasks({}) : []; }
-    catch(e){ cloudTaskList = []; }
+    const orgId = staffAuth.profile.orgId;
+    try{
+      cloudTaskList = (window.DB && DB.listCareTasksCloud) ? await DB.listCareTasksCloud(orgId) : [];
+    }catch(e){
+      console.error('[admin.loadCloudTasks] Supabase 查询失败：', e.message || e);
+      try{ cloudTaskList = (window.DB && DB.listCareTasks) ? await DB.listCareTasks({}) : []; }catch(e2){ cloudTaskList = []; }
+    }
     renderCloudTasks();
-    renderStaffBoard();
   }
   if(window.DB && DB.subscribeCareTasks){
     DB.subscribeCareTasks(function(payload){
@@ -2752,18 +2853,16 @@
         if(payload.data.exception) toast('⚠ 志愿者上报异常：' + String(payload.data.exception).slice(0, 30));
       }
       renderCloudTasks();
-      renderStaffBoard();
+      if($('page-nursing') && $('page-nursing').classList.contains('on')) loadNursingData();
     });
   }
-
-  function renderStaffBoard(){ try{ renderStaffView(); }catch(e){} }
 
   /* ----- 派发弹窗 ----- */
   function fillVolSelect(){
     const sel = $('dispVol'); if(!sel) return;
     const list = (state.volunteers || []).filter(v => v.status === 'active');
     sel.innerHTML = list.length
-      ? list.map(v => '<option value="' + esc(v.id) + '">' + esc(v.name) + ' · ' + esc(v.skills || '通用') + ' · ⭐' + (v.rating || '-') + '</option>').join('')
+      ? list.map(v => '<option value="' + esc(v.id) + '">' + esc(v.name || '未填') + ' · ' + esc(v.skills || '未填') + ' · ⭐' + (v.rating || '未填') + '</option>').join('')
       : '<option value="">（暂无在岗志愿者，请先在志愿者库新增）</option>';
   }
   $('dispatchBtn').addEventListener('click', () => {
@@ -2781,7 +2880,7 @@
     $('dispatchModal').classList.add('show');
   });
   $('dispCancel').addEventListener('click', () => $('dispatchModal').classList.remove('show'));
-  $('dispSave').addEventListener('click', () => {
+  $('dispSave').addEventListener('click', async function(){
     const e = state.elders.find(x => x.id === state.detailId);
     const title = $('dispTitle').value.trim();
     const volId = $('dispVol').value;
@@ -2789,16 +2888,24 @@
     if(!volId){ toast('请先在志愿者库新增在岗志愿者'); return; }
     const vol = (state.volunteers || []).find(v => v.id === volId) || {};
     const stype = $('dispType').value;
-    DB.insertCareTask({
-      elderId: e ? e.id : null, elderName: e ? e.name : null, type: 'volunteer', title: title,
-      content: $('dispAddr').value + ' · ' + stype,
-      assignee: vol.name || '志愿者', status: 'pending',
-      volunteerId: vol.id, volunteerName: vol.name,
-      address: $('dispAddr').value, contact: $('dispContact').value,
-      note: $('dispNote').value, serviceType: stype
-    });
-    $('dispatchModal').classList.remove('show');
-    toast('✅ 已派发给 ' + (vol.name || '志愿者') + '，志愿者端实时接收');
+    const btn = this; btn.disabled = true;
+    try{
+      await DB.createCareTask({
+        orgId: staffAuth.profile.orgId,
+        elderId: e ? e.id : null, elderName: e ? e.name : null, type: 'volunteer', title: title,
+        content: $('dispAddr').value + ' · ' + stype,
+        assignee: vol.name || '志愿者', status: 'pending',
+        volunteerId: vol.id, volunteerName: vol.name,
+        address: $('dispAddr').value, contact: $('dispContact').value,
+        note: $('dispNote').value, serviceType: stype
+      });
+      $('dispatchModal').classList.remove('show');
+      toast('✅ 已派发给 ' + (vol.name || '志愿者') + '，任务已写入 Supabase care_tasks');
+    }catch(err){
+      console.error('[admin.dispSave] 派单失败：', err);
+      toast('派单失败：' + (err.message || err));
+    }
+    btn.disabled = false;
   });
 
   /* ===== 志愿者库 ===== */
@@ -2807,6 +2914,7 @@
     const list = state.volunteers || [];
     const activeCount = list.filter(v => v.status === 'active').length;
     const vb = $('volBadge'); if(vb) vb.textContent = activeCount;
+    renderTopKpis();
     if(!list.length){
       tbl.innerHTML = '<tr class="empty-row"><td>暂无志愿者 · 点击右上角「＋ 新增志愿者」录入</td></tr>';
       return;
@@ -2815,14 +2923,14 @@
       + list.map(v => {
         const on = v.status === 'active';
         return '<tr>'
-          + '<td><b>' + esc(v.name) + '</b></td>'
-          + '<td>' + esc(v.phone || '-') + '</td>'
-          + '<td><code>' + esc(v.accessCode || '迁移后生成') + '</code></td>'
-          + '<td>' + esc(v.skills || '-') + '</td>'
-          + '<td>' + esc(v.community || '-') + '</td>'
+          + '<td><b>' + esc(v.name || '未填') + '</b></td>'
+          + '<td>' + esc(v.phone || '未填') + '</td>'
+          + '<td><code>' + esc(v.accessCode || '未填') + '</code></td>'
+          + '<td>' + esc(v.skills || '未填') + '</td>'
+          + '<td>' + esc(v.community || '未填') + '</td>'
           + '<td><span style="padding:2px 8px;border-radius:10px;font-size:12px;' + (on ? 'background:#E8F5E9;color:#2E7D32' : 'background:#F0F0F0;color:#8C8C8C') + '">' + (on ? '在岗' : '休息') + '</span></td>'
           + '<td>' + (v.totalOrders || 0) + ' 单</td>'
-          + '<td>⭐ ' + (v.rating || '-') + '</td>'
+          + '<td>⭐ ' + (v.rating || '未填') + '</td>'
           + '<td><button class="sm-btn" data-vol-toggle="' + esc(v.id) + '" data-next="' + (on ? 'off' : 'active') + '">' + (on ? '设为休息' : '恢复在岗') + '</button></td>'
           + '</tr>';
       }).join('');
@@ -2871,6 +2979,7 @@
     const total = unsettled.reduce((s, w) => s + Number(w.amount || 0), 0);
     const settledTotal = all.filter(w => w.status === 'settled').reduce((s, w) => s + Number(w.amount || 0), 0);
     const badge = $('payrollBadge'); if(badge) badge.textContent = unsettled.length;
+    renderTopKpis();
     if($('payrollKpi')){
       $('payrollKpi').innerHTML =
         '<div class="kpi kpi-blue"><div class="kpi-lb">待结算工单</div><div class="kpi-v">' + unsettled.length + ' <small>单</small></div></div>'
@@ -2884,14 +2993,14 @@
     tbl.innerHTML = '<tr><th>工单号</th><th>志愿者</th><th>服务对象</th><th>服务类型</th><th>时长</th><th>计价</th><th>补贴</th><th>金额</th><th>周期</th><th>状态</th></tr>'
       + all.map(w => '<tr>'
         + '<td>' + esc(w.id) + '</td>'
-        + '<td><b>' + esc(w.volunteerName || '-') + '</b></td>'
-        + '<td>' + esc(w.elderName || '-') + '</td>'
-        + '<td>' + esc(w.serviceType || '-') + '</td>'
+        + '<td><b>' + esc(w.volunteerName || '未填') + '</b></td>'
+        + '<td>' + esc(w.elderName || '未填') + '</td>'
+        + '<td>' + esc(w.serviceType || '未填') + '</td>'
         + '<td>' + (w.durationMin || 0) + ' 分钟</td>'
         + '<td>¥' + (w.unitPrice || 30) + '/时</td>'
         + '<td>¥' + (w.subsidy == null ? 10 : w.subsidy) + '</td>'
         + '<td><b style="color:#B26A00">¥' + Number(w.amount || 0).toFixed(0) + '</b></td>'
-        + '<td>' + esc(w.period || '-') + '</td>'
+        + '<td>' + esc(w.period || '未填') + '</td>'
         + '<td>' + (w.status === 'settled' ? '<span style="color:#2E7D32">已结算</span>' : '<span style="color:#B26A00">待结算</span>') + '</td>'
         + '</tr>').join('');
   }
@@ -2940,25 +3049,36 @@
 
   /* ===== 药品管理 ===== */
   let meds = [];
+  function medExpiryInfo(m){
+    if(!m || !m.expiryDate) return { text:'未填', state:'none' };
+    const t = new Date(String(m.expiryDate).slice(0,10) + 'T23:59:59').getTime();
+    if(!t || isNaN(t)) return { text:m.expiryDate, state:'none' };
+    const now = Date.now();
+    if(t < now) return { text:m.expiryDate + ' · 已过期', state:'expired' };
+    if(t < now + 30 * 24 * 3600 * 1000) return { text:m.expiryDate + ' · 30天内到期', state:'near' };
+    return { text:m.expiryDate, state:'ok' };
+  }
   function renderMeds(){
     const tbl = $('medTbl'); if(!tbl) return;
-    const low = meds.filter(m => m.active && Number(m.stock || 0) < 10).length;
+    const low = meds.filter(m => m.active && (Number(m.stock || 0) < 10 || medExpiryInfo(m).state === 'expired')).length;
     const badge = $('medBadge'); if(badge) badge.textContent = low;
     if(!meds.length){
       tbl.innerHTML = '<tr class="empty-row"><td>暂无药品 · 点击右上角「＋ 新增药品」录入</td></tr>';
       return;
     }
-    tbl.innerHTML = '<tr><th>老人</th><th>药品</th><th>剂量</th><th>频次</th><th>服药时间</th><th>库存</th><th>备注</th><th>状态</th><th>操作</th></tr>'
+    tbl.innerHTML = '<tr><th>老人</th><th>药品</th><th>剂量</th><th>频次</th><th>服药时间</th><th>库存</th><th>有效期</th><th>备注</th><th>状态</th><th>操作</th></tr>'
       + meds.map(m => {
         const lowS = m.active && Number(m.stock || 0) < 10;
+        const ex = medExpiryInfo(m);
         return '<tr>'
-          + '<td>' + esc(m.elderName || '-') + '</td>'
+          + '<td>' + esc(m.elderName || '未填') + '</td>'
           + '<td><b>' + esc(m.name) + '</b></td>'
-          + '<td>' + esc(m.dosage || '-') + '</td>'
-          + '<td>' + esc(m.freq || '-') + '</td>'
-          + '<td>' + esc(m.times || '-') + '</td>'
+          + '<td>' + esc(m.dosage || '未填') + '</td>'
+          + '<td>' + esc(m.freq || '未填') + '</td>'
+          + '<td>' + esc(m.times || '未填') + '</td>'
           + '<td style="' + (lowS ? 'color:#FF4D4F;font-weight:700' : '') + '">' + (m.stock || 0) + ' ' + esc(m.unit || '') + (lowS ? ' ⚠ 缺药' : '') + '</td>'
-          + '<td>' + esc(m.note || '-') + '</td>'
+          + '<td style="' + (ex.state === 'expired' ? 'color:#CF1322;font-weight:700' : ex.state === 'near' ? 'color:#D46B08;font-weight:600' : '') + '">' + esc(ex.text) + '</td>'
+          + '<td>' + esc(m.note || '未填') + '</td>'
           + '<td>' + (m.active ? '<span style="color:#2E7D32">在用</span>' : '<span style="color:#8C8C8C">停用</span>') + '</td>'
           + '<td><button class="sm-btn" data-med-refill="' + esc(m.id) + '">补货+30</button> '
           + '<button class="sm-btn" data-med-toggle="' + esc(m.id) + '" data-next="' + (m.active ? '0' : '1') + '">' + (m.active ? '停用' : '启用') + '</button></td>'
@@ -2966,9 +3086,43 @@
       }).join('');
   }
   async function loadMeds(){
-    try{ meds = (window.DB && DB.listMedications) ? await DB.listMedications({}) : []; }
-    catch(e){ meds = []; }
+    try{
+      meds = (window.DB && DB.listMedicationsCloud) ? await DB.listMedicationsCloud(staffAuth.profile.orgId) : [];
+    }catch(e){
+      console.error('[admin.loadMeds] Supabase 查询失败：', e.message || e);
+      try{ meds = (window.DB && DB.listMedications) ? await DB.listMedications({}) : []; }catch(e2){ meds = []; }
+    }
     renderMeds();
+    renderStockPanel();
+  }
+  function renderStockPanel(){
+    const box = $('stockPanel'); if(!box) return;
+    const active = (meds || []).filter(m => m.active !== false);
+    const lowList = active.filter(m => Number(m.stock || 0) < 10);
+    const expiredList = active.filter(m => medExpiryInfo(m).state === 'expired');
+    const nearList = active.filter(m => medExpiryInfo(m).state === 'near');
+    const alertCount = new Set(lowList.concat(expiredList).map(m => m.id)).size;
+    if($('stockBadge')) $('stockBadge').textContent = alertCount + ' 项告急';
+    const shown = [];
+    active.forEach(m => {
+      const ex = medExpiryInfo(m);
+      if(Number(m.stock || 0) < 10 || ex.state === 'expired' || ex.state === 'near') shown.push({ m: m, ex: ex });
+    });
+    shown.sort((a,b) => (a.ex.state === 'expired' ? 0 : 1) - (b.ex.state === 'expired' ? 0 : 1));
+    if(!shown.length){
+      box.innerHTML = '<div style="padding:14px;color:#8CA3C0;font-size:13px">暂无低库存或过期药品（低库存阈值 &lt; 10，临期阈值 30 天）</div>';
+      return;
+    }
+    box.innerHTML = shown.map(x => {
+      const m = x.m, stock = Number(m.stock || 0);
+      const width = Math.max(6, Math.min(100, Math.round(stock / 10 * 100)));
+      const expText = x.ex.state === 'none' ? '未填' : x.ex.text;
+      return '<div class="inv-item">'
+        + '<div class="inv-top"><span>' + esc(m.name || '未填') + '</span><b class="' + (stock < 10 || x.ex.state === 'expired' ? 'low' : 'warn') + '">' + stock + ' ' + esc(m.unit || '') + '</b></div>'
+        + '<div class="inv-bar"><span class="' + (stock < 10 || x.ex.state === 'expired' ? 'lv-danger' : 'lv-warn') + '" style="width:' + width + '%"></span></div>'
+        + '<div class="inv-foot">' + esc(m.elderName || '未填') + ' · 有效期：' + esc(expText) + ' · 低库存阈值 10</div>'
+        + '</div>';
+    }).join('');
   }
   $('medTbl').addEventListener('click', async (ev) => {
     const refill = ev.target.closest('button[data-med-refill]');
@@ -2990,7 +3144,7 @@
     sel.innerHTML = (state.elders || []).map(e => '<option value="' + esc(e.id) + '">' + esc(e.name || e.id) + '</option>').join('')
       || '<option value="">（请先新增老人档案）</option>';
     $('mfName').value = ''; $('mfDosage').value = ''; $('mfFreq').value = '';
-    $('mfTimes').value = '08:00'; $('mfStock').value = 30; $('mfNote').value = '';
+    $('mfTimes').value = '08:00'; $('mfStock').value = 30; $('mfNote').value = ''; if($('mfExpiry')) $('mfExpiry').value = '';
     $('addMedModal').classList.add('show');
   });
   $('addMedCancel').addEventListener('click', () => $('addMedModal').classList.remove('show'));
@@ -3004,7 +3158,8 @@
       elderId: elderId, elderName: elder.name || null, name: name,
       dosage: $('mfDosage').value.trim(), freq: $('mfFreq').value.trim(),
       times: $('mfTimes').value.trim(), stock: Number($('mfStock').value) || 0,
-      unit: $('mfUnit').value, note: $('mfNote').value.trim(), active: true
+      unit: $('mfUnit').value, note: $('mfNote').value.trim(),
+      expiryDate: ($('mfExpiry') && $('mfExpiry').value) || null, active: true
     });
     $('addMedModal').classList.remove('show');
     toast('✅ 药品已录入，老人端「今日用药」立即生效');
@@ -3023,14 +3178,359 @@
   loadEmergencyEvents();
   loadCareStaff();
 
-  /* ===== 体征模拟刷新 ===== */
-  setInterval(() => {
-    state.elders.forEach(e => {
-      const target = e.alert ? 115 : (e.status === '偏高关注' ? 88 : 74);
-      e.hr = Math.min(125, Math.max(58, e.hr + Math.round((target - e.hr) * 0.3) + Math.round(Math.random() * 4 - 2)));
+  /* ===== 设备模拟器：手环/雷达/床垫/声学，全部标注为模拟数据 ===== */
+  let simDevices = [];
+  function simLogLine(msg){
+    const box = $('simLog'); if(!box) return;
+    if(box.dataset.started !== '1'){
+      box.innerHTML = '';
+      box.dataset.started = '1';
+    }
+    const d = document.createElement('div');
+    d.textContent = '[' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) + '] ' + msg;
+    box.prepend(d);
+    while(box.children.length > 20) box.lastChild.remove();
+  }
+  function renderSimElders(){
+    const sel = $('simElder'); if(!sel) return;
+    const cur = sel.value;
+    const inst = (state.elders || []).filter(e => (e.livingType || e.living) === '机构养老');
+    const list = inst.length ? inst : (state.elders || []);
+    sel.innerHTML = list.map(e => '<option value="' + esc(e.id) + '">' + esc(e.name || e.id) + ' · ' + esc(e.roomNo || e.room || '未填') + '</option>').join('')
+      || '<option value="">（暂无老人档案）</option>';
+    if(cur && list.some(e => e.id === cur)) sel.value = cur;
+  }
+  async function loadSimDevices(){
+    try{
+      simDevices = await DB.listDevices({ orgId: staffAuth.profile.orgId });
+      console.log('[admin.loadSimDevices] 设备数：', simDevices.length);
+    }catch(e){
+      console.error('[admin.loadSimDevices] 查询失败：', e.message || e);
+      simDevices = [];
+    }
+  }
+  let vitalFeed = [];
+  function renderVitalFeed(){
+    const box = $('vitalFeed'); if(!box) return;
+    if(!vitalFeed.length){
+      box.innerHTML = '<div style="color:#8CA3C0">暂无设备读数（执行 V17 后显示）</div>';
+      return;
+    }
+    box.innerHTML = vitalFeed.slice(0, 20).map(v => {
+      const e = (state.elders || []).find(x => x.id === v.elderId) || {};
+      const name = e.name || v.elderId || '未填';
+      const metric = (window.NYBMonitor && NYBMonitor.METRIC_LABEL && NYBMonitor.METRIC_LABEL[v.metric]) || v.metric || '未填';
+      const sim = v.isSimulated ? '<span style="padding:1px 6px;border-radius:8px;background:#FFF7E6;color:#B26A00;font-size:10.5px;font-weight:700;margin-left:4px">模拟</span>' : '';
+      const time = v.recordedAt ? new Date(v.recordedAt).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) : '';
+      return '<div>' + esc(time) + ' · ' + esc(name) + ' · ' + esc(metric) + ' ' + esc(v.value == null ? '未填' : v.value) + ' ' + esc(v.unit || '') + ' · ' + esc(v.source || v.deviceType || '') + sim + '</div>';
+    }).join('');
+  }
+  async function loadVitalFeed(){
+    try{
+      vitalFeed = await DB.listVitalSigns({ orgId: staffAuth.profile.orgId, limit:20 });
+      renderVitalFeed();
+    }catch(e){
+      console.error('[admin.loadVitalFeed] 查询失败：', e.message || e);
+      vitalFeed = [];
+      renderVitalFeed();
+    }
+  }
+  function simSelectedElder(){
+    const id = $('simElder') && $('simElder').value;
+    return (state.elders || []).find(e => e.id === id) || null;
+  }
+  async function simTriggerOnce(){
+    const elder = simSelectedElder();
+    if(!elder){ toast('请先选择一位老人'); return; }
+    if(!window.NYBMonitor){ toast('设备模拟模块未加载'); return; }
+    const scenario = $('simScenario').value;
+    const btn = $('simTriggerBtn'); btn.disabled = true;
+    try{
+      const res = await window.NYBMonitor.triggerScenario(scenario, elder, staffAuth.profile.orgId, simDevices);
+      let msg = '场景 ' + scenario + '：已写 vital_signs' + (res.vital && res.vital.isSimulated ? '（设备模拟）' : '');
+      if(res.suppressed) msg += '；5 分钟内同类告警已抑制';
+      else if(res.alert) msg += '；已生成 ' + (window.NYBMonitor.ALERT_LEVEL[res.alert.level] || res.alert.level) + ' 告警';
+      else msg += '；无需告警';
+      simLogLine(msg);
+      toast(msg);
+    }catch(e){
+      console.error('[admin.simTrigger] 失败：', e);
+      simLogLine('触发失败：' + (e.message || e));
+      toast('模拟触发失败：' + (e.message || e));
+    }
+    btn.disabled = false;
+  }
+  $('simTriggerBtn').addEventListener('click', simTriggerOnce);
+  $('simAutoBtn').addEventListener('click', function(){
+    if(!window.NYBMonitor){ toast('设备模拟模块未加载'); return; }
+    if(window.NYBMonitor.isAutoRunning()){ toast('定时模拟已在运行'); return; }
+    window.NYBMonitor.startAuto({
+      intervalMs: 8000,
+      getElder: simSelectedElder,
+      getOrgId: function(){ return staffAuth.profile.orgId; },
+      getDevices: function(){ return simDevices; },
+      onLog: function(msg){ simLogLine(msg); }
     });
-    saveElders(); renderCards();
-  }, 2000);
+    $('simStatus').textContent = '定时模拟中';
+    $('simAutoBtn').disabled = true;
+    $('simStopBtn').disabled = false;
+    simLogLine('已启动定时模拟（每 8 秒写入一条设备模拟数据，关闭/刷新页面即停止）');
+  });
+  $('simStopBtn').addEventListener('click', function(){
+    if(window.NYBMonitor) window.NYBMonitor.stopAuto();
+    $('simStatus').textContent = '已停止';
+    $('simAutoBtn').disabled = false;
+    $('simStopBtn').disabled = true;
+    simLogLine('定时模拟已停止');
+  });
+  $('simStopBtn').disabled = true;
+
+  /* ===== 机构护理任务 / care_records / 交接班摘要 ===== */
+  const NURSING_TYPES = ['turnover','medication','vital_check','round'];
+  const NURSING_TYPE_LABEL = {turnover:'翻身', medication:'喂药', vital_check:'测血压', round:'巡房', custom:'护理任务', volunteer:'志愿者任务', emergency:'应急任务'};
+  let nursingTasks = [], nursingRecords = [], checkinTaskId = null;
+
+  function nursingCaregiver(){
+    const id = $('nurseStaffSel') && $('nurseStaffSel').value;
+    return (careStaffList || []).find(s => s.id === id) || null;
+  }
+  function nursingShift(){ return ($('nurseShiftSel') && $('nurseShiftSel').value) || '早班'; }
+  function renderNurseSelects(){
+    const sel = $('nurseStaffSel'); if(!sel) return;
+    const cur = sel.value;
+    const list = (careStaffList || []).filter(s => s.active !== false);
+    sel.innerHTML = list.length
+      ? list.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name || '未填') + ' · ' + esc(STAFF_ROLE_NAMES[s.role] || s.role || '未填') + '</option>').join('')
+      : '<option value="">（暂无员工档案）</option>';
+    if(cur && list.some(s => s.id === cur)) sel.value = cur;
+  }
+  function renderNursingBadge(){
+    const pending = (nursingTasks || []).filter(t => t.status !== 'done').length;
+    const b = $('nursingBadge'); if(b){ b.textContent = pending; b.classList.toggle('show', pending > 0); }
+  }
+  function renderNursingTable(){
+    const tbl = $('nursingTbl'); if(!tbl) return;
+    renderNursingBadge();
+    if(!nursingTasks.length){
+      tbl.innerHTML = '<tr class="empty-row"><td colspan="8">' + emptyHTML('暂无机构护理任务', '选择责任护工和班次后，点击“生成今日护理任务”') + '</td></tr>';
+      return;
+    }
+    tbl.innerHTML = '<tr><th>时间</th><th>老人</th><th>护理任务</th><th>类型</th><th>责任护工</th><th>班次</th><th>状态</th><th>操作</th></tr>'
+      + nursingTasks.map(t => {
+        const done = t.status === 'done';
+        const when = t.scheduledAt || t.createdAt;
+        const timeText = when ? new Date(when).toLocaleString('zh-CN', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'}) : '未填';
+        const op = done
+          ? '<span style="color:var(--sub);font-size:12px">已由 ' + esc(t.completedBy || '未填') + ' 打卡</span>'
+          : '<button class="sm-btn primary" data-checkin="' + esc(t.id) + '">打卡</button>';
+        return '<tr>'
+          + '<td>' + esc(timeText) + '</td>'
+          + '<td style="font-weight:700">' + esc(t.elderName || '未填') + '</td>'
+          + '<td>' + esc(t.title || '未填') + '</td>'
+          + '<td>' + esc(NURSING_TYPE_LABEL[t.type] || t.type || '未填') + '</td>'
+          + '<td>' + esc(t.assignee || '未填') + '</td>'
+          + '<td>' + esc(t.shift || '未填') + '</td>'
+          + '<td><span class="status-chip ' + (done ? 'ok' : 'warn') + '">' + (done ? '已完成' : '待打卡') + '</span></td>'
+          + '<td>' + op + '</td>'
+          + '</tr>';
+      }).join('');
+    tbl.querySelectorAll('[data-checkin]').forEach(btn => btn.addEventListener('click', () => openNursingCheckin(btn.dataset.checkin)));
+  }
+  function renderCareRecordTable(){
+    const tbl = $('careRecordTbl'); if(!tbl) return;
+    if(!nursingRecords.length){
+      tbl.innerHTML = '<tr class="empty-row"><td colspan="7">' + emptyHTML('暂无护理打卡记录', '护理任务打卡后会写入 Supabase care_records') + '</td></tr>';
+      return;
+    }
+    tbl.innerHTML = '<tr><th>时间</th><th>老人</th><th>任务类型</th><th>记录内容</th><th>测量值</th><th>打卡人</th><th>班次</th></tr>'
+      + nursingRecords.map(r => {
+        const t = r.recordedAt ? new Date(r.recordedAt).toLocaleString('zh-CN', {month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'}) : '未填';
+        const valueText = r.value == null || r.value === '' ? '未填' : (r.value + (r.unit ? ' ' + r.unit : ''));
+        const by = (r.recordedBy || '未填') + (r.raw && r.raw.source === 'admin_nursing_checkin' ? '（管理员代录）' : '');
+        return '<tr>'
+          + '<td>' + esc(t) + '</td><td>' + esc(r.elderName || '未填') + '</td>'
+          + '<td>' + esc(NURSING_TYPE_LABEL[r.recordType] || r.recordType || '未填') + '</td>'
+          + '<td>' + esc(r.content || '未填') + '</td><td>' + esc(valueText) + '</td>'
+          + '<td>' + esc(by) + '</td><td>' + esc(r.shift || '未填') + '</td>'
+          + '</tr>';
+      }).join('');
+  }
+  async function loadNursingData(){
+    const orgId = staffAuth.profile.orgId;
+    if(!careStaffList.length){
+      try{ careStaffList = await DB.listCareStaff(); }catch(e){ /* keep empty */ }
+    }
+    try{
+      const all = await DB.listCareTasksCloud(orgId);
+      nursingTasks = (all || []).filter(t => NURSING_TYPES.indexOf(t.type) >= 0)
+        .sort((a,b) => new Date(b.scheduledAt || b.createdAt || 0) - new Date(a.scheduledAt || a.createdAt || 0));
+    }catch(e){
+      console.error('[admin.loadNursingData] care_tasks 查询失败：', e.message || e);
+      nursingTasks = [];
+    }
+    try{
+      nursingRecords = await DB.listCareRecords({ orgId: orgId, limit: 60 });
+    }catch(e){
+      console.error('[admin.loadNursingData] care_records 查询失败：', e.message || e);
+      nursingRecords = [];
+    }
+    renderNurseSelects(); renderNursingTable(); renderCareRecordTable();
+  }
+  async function genNursingTasks(){
+    const caregiver = nursingCaregiver();
+    if(!caregiver){ toast('请先选择责任护工（care_staff）'); return; }
+    const orgId = staffAuth.profile.orgId;
+    const shift = nursingShift();
+    const inst = (state.elders || []).filter(e => (e.livingType || e.living) === '机构养老');
+    if(!inst.length){
+      toast('当前没有机构养老老人；请先确认老人档案居住状态（V17 会把 e2 修正为机构养老）');
+      return;
+    }
+    const today = fmtDate(new Date());
+    let created = 0, skipped = 0;
+    const btn = $('genNursingBtn'); btn.disabled = true;
+    try{
+      for(const e of inst){
+        const medList = (meds || []).filter(m => (m.elderId === e.id) && m.active !== false);
+        const defs = [
+          {type:'round', title:'巡房', content:'班次巡房：观察老人在床/安全/情绪状态。'},
+          {type:'vital_check', title:'测血压', content:'机构护理例行测血压/心率。'}
+        ];
+        if(e.ability === '半失能' || /一级护理/.test(e.nursingLevel || e.careLevel || '')) defs.push({type:'turnover', title:'翻身', content:'协助翻身，观察皮肤与体位。'});
+        if(medList.length) defs.push({type:'medication', title:'喂药', content:'按用药计划协助服药：' + medList.map(m => (m.name || '未填') + ' ' + (m.dosage || '')).join('；')});
+        for(const d of defs){
+          const exists = (nursingTasks || []).some(t => t.elderId === e.id && t.type === d.type && t.createdAt && fmtDate(new Date(t.createdAt)) === today);
+          if(exists){ skipped++; continue; }
+          await DB.createCareTask({
+            orgId: orgId, elderId: e.id, elderName: e.name, type: d.type, title: d.title,
+            content: d.content, assignee: caregiver.name, shift: shift, status: 'pending',
+            scheduledAt: new Date().toISOString()
+          });
+          created++;
+        }
+      }
+      await loadNursingData();
+      toast('已生成 ' + created + ' 项护理任务' + (skipped ? '（今日已存在 ' + skipped + ' 项已跳过）' : ''));
+    }catch(e){
+      console.error('[admin.genNursingTasks] 失败：', e);
+      toast('生成护理任务失败：' + (e.message || e));
+    }
+    btn.disabled = false;
+  }
+  function openNursingCheckin(taskId){
+    const t = (nursingTasks || []).find(x => x.id === taskId);
+    if(!t || t.status === 'done') return;
+    checkinTaskId = taskId;
+    $('ncTitle').textContent = '护理打卡 · ' + (t.elderName || '未填');
+    $('ncMeta').textContent = '任务：' + (t.title || '未填') + ' · 责任护工：' + (t.assignee || '未填') + ' · 班次：' + (t.shift || nursingShift());
+    const defaults = {
+      turnover:'已完成翻身，皮肤情况：',
+      medication:'已按用药计划喂药，老人反应：',
+      vital_check:'已测血压/心率，结果：',
+      round:'已完成巡房，老人状态：'
+    };
+    $('ncContent').value = defaults[t.type] || '';
+    $('ncValue').value = '';
+    $('nursingCheckinModal').classList.add('show');
+    setTimeout(() => $('ncContent').focus(), 120);
+  }
+  $('nursingCheckinModal').addEventListener('click', e => { if(e.target.id === 'nursingCheckinModal') $('nursingCheckinModal').classList.remove('show'); });
+  $('ncCancel').addEventListener('click', () => $('nursingCheckinModal').classList.remove('show'));
+  $('ncSave').addEventListener('click', async function(){
+    const t = (nursingTasks || []).find(x => x.id === checkinTaskId);
+    if(!t){ toast('任务不存在'); return; }
+    const content = $('ncContent').value.trim();
+    if(!content){ toast('请填写护理记录内容'); return; }
+    const rawValue = $('ncValue').value.trim();
+    const value = rawValue === '' ? null : Number(rawValue);
+    const recordedBy = t.assignee || (nursingCaregiver() && nursingCaregiver().name) || staffAuth.profile.name || '机构员工';
+    const shift = t.shift || nursingShift();
+    this.disabled = true;
+    try{
+      await DB.insertCareRecord({
+        orgId: staffAuth.profile.orgId, elderId: t.elderId, elderName: t.elderName,
+        taskId: t.id, recordType: t.type, content: content,
+        value: value, unit: t.type === 'vital_check' ? 'mmHg' : null,
+        recordedBy: recordedBy, shift: shift, isSimulated: false,
+        raw: { source:'admin_nursing_checkin' }
+      });
+      await DB.updateCareTask(t.id, { status:'done', completedBy: recordedBy });
+      $('nursingCheckinModal').classList.remove('show');
+      toast('✅ 护理打卡已写入 care_records，任务已完成');
+      await loadNursingData();
+    }catch(e){
+      console.error('[admin.ncSave] 失败：', e);
+      toast('打卡失败：' + (e.message || e));
+    }
+    this.disabled = false;
+  });
+  $('genNursingBtn').addEventListener('click', genNursingTasks);
+  $('refreshNursingBtn').addEventListener('click', loadNursingData);
+  $('handoverBtn').addEventListener('click', function(){
+    const shift = nursingShift();
+    const today = fmtDate(new Date());
+    const todayTasks = (nursingTasks || []).filter(t => t.shift === shift && t.createdAt && fmtDate(new Date(t.createdAt)) === today);
+    const todayRecords = (nursingRecords || []).filter(r => r.shift === shift && r.recordedAt && fmtDate(new Date(r.recordedAt)) === today);
+    const instIds = (state.elders || []).filter(e => (e.livingType || e.living) === '机构养老').map(e => e.id);
+    const alerts = load('ylh_emergency_v1', []).filter(a => {
+      if(!a || !a.ts) return false;
+      if(fmtDate(new Date(a.ts)) !== today) return false;
+      return !instIds.length || instIds.indexOf(a.elderId) >= 0;
+    });
+    const pendingTasks = todayTasks.filter(t => t.status !== 'done');
+    const pendingAlerts = alerts.filter(a => !isAlertAcked(a));
+    const typeCount = {};
+    todayRecords.forEach(r => { typeCount[r.recordType] = (typeCount[r.recordType] || 0) + 1; });
+    const alertText = pendingAlerts.slice(0, 4).map(a => (LEVEL_LABEL[a.level] || '告警') + ' · ' + (a.elderName || '老人') + ' · ' + (a.text || alertTypeLabel(a))).join('；');
+    const pendingText = pendingTasks.slice(0, 6).map(t => (t.elderName || '老人') + '：' + (t.title || '任务')).join('；');
+    const lines = [
+      '日期：' + today + ' · 班次：' + shift,
+      '护理任务：' + todayTasks.length + ' 项（已完成 ' + (todayTasks.length - pendingTasks.length) + '，待完成 ' + pendingTasks.length + '）',
+      '护理打卡：' + todayRecords.length + ' 条' + (todayRecords.length ? '（' + Object.keys(typeCount).map(k => (NURSING_TYPE_LABEL[k] || k) + ' ' + typeCount[k]).join(' / ') + '）' : ''),
+      '未处理告警：' + pendingAlerts.length + ' 条' + (alertText ? '；' + alertText : ''),
+      '待完成任务：' + (pendingText || '无'),
+      '生成时间：' + new Date().toLocaleString('zh-CN')
+    ];
+    const box = $('handoverResult');
+    box.textContent = lines.join('\n');
+    box.style.whiteSpace = 'pre-wrap';
+    box.style.color = 'var(--ink)';
+    $('handoverTag').textContent = shift + ' · ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+    toast('交接班摘要已按真实记录生成');
+  });
+
+  /* ===== 本机旧缓存 → Supabase（阶段一数据恢复） ===== */
+  $('migrateLocalBtn').addEventListener('click', function(){
+    const btn = this;
+    const orgId = staffAuth.profile.orgId;
+    appConfirm('将把本机浏览器里的旧缓存（含首次加载前的快照）补传到云端。\n涉及：老人 / 志愿者 / 任务 / 药品 / 旧生活服务叫单。\n云端已有的 id 会自动跳过，不会覆盖。继续？', async function(){
+      btn.disabled = true;
+      const out = $('migrateResult');
+      out.textContent = '正在迁移…';
+      try{
+        const res = await DB.migrateLocalData(orgId);
+        const ordRes = (DB.migrateLegacyOrders) ? await DB.migrateLegacyOrders(orgId) : { ok:true, total:0, inserted:0, errors:[] };
+        const a = res.attempted || {};
+        const allErrors = (res.errors || []).concat(ordRes.errors || []);
+        out.textContent = '待提交：老人 ' + (a.elders||0) + ' · 志愿者 ' + (a.volunteers||0)
+          + ' · 任务 ' + (a.care_tasks||0) + ' · 药品 ' + (a.medications||0)
+          + ' · 旧叫单 ' + (ordRes.inserted||0)
+          + (allErrors.length ? '\n失败：' + allErrors.map(x => x.table + ' ' + x.message).join('；') : '\n已提交，云端已有的 id 已跳过');
+        if(res.ok && ordRes.ok){
+          toast('✅ 本机旧缓存已提交云端');
+          await loadEldersAsync();
+          loadVolunteers(); loadMeds(); loadCloudTasks();
+        }else{
+          toast('⚠ 部分数据迁移失败：' + (allErrors[0] ? allErrors[0].message : '未知错误'));
+        }
+      }catch(e){
+        console.error('[admin.migrateLocalData] 失败：', e);
+        out.textContent = '迁移失败：' + (e.message || e);
+        toast('迁移失败：' + (e.message || e));
+      }
+      btn.disabled = false;
+    });
+  });
 
   /* ===== 退出登录 ===== */
   $('logoutBtn').addEventListener('click', adminLogout);
@@ -3058,8 +3558,14 @@
     $('briefHistory').innerHTML = skeletonList(3);
     // ★ 从 Supabase 加载真实数据
     await loadEldersAsync();
-    renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats(); renderOrders(); renderBriefHistory(); renderStaffView();
+    await syncAlertsFromCloud();
+    await loadBindings();
+    renderCards(); renderArchives(); renderBindings(); renderAlarms(); renderStats(); renderOrders(); renderBriefHistory();
     renderOverviewHrChart();
+    renderSimElders();
+    await loadSimDevices();
+    await loadVitalFeed();
+    await loadNursingData();
     // 加载时若存在 10 分钟内未处理的报警，直接全屏提醒
     const latest = load('ylh_emergency_v1', [])[0];
     if(latest && !state.ack[latest.id] && isRecent(latest)) showFlash(latest);
@@ -3089,6 +3595,23 @@
       DB.subscribeDailyRecords(function(payload){
         if(payload.event === 'INSERT'){
           console.log('[admin RT] daily_records', payload.data.type, payload.data.elderId);
+        }
+      });
+    }
+    // ★ V17：设备体征实时进入“最近设备读数”
+    if(window.DB && DB.subscribeTable){
+      DB.subscribeTable('vital_signs', function(payload){
+        if(payload.event === 'INSERT' && payload.data){
+          vitalFeed.unshift(payload.data);
+          vitalFeed = vitalFeed.slice(0, 30);
+          renderVitalFeed();
+        }
+      });
+      DB.subscribeTable('care_records', function(payload){
+        if(payload.event === 'INSERT' && payload.data){
+          nursingRecords.unshift(payload.data);
+          nursingRecords = nursingRecords.slice(0, 60);
+          renderCareRecordTable();
         }
       });
     }

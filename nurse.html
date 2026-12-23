@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -215,8 +215,8 @@
   .mg-btn-ghost{background:transparent;border:1px solid rgba(150,200,255,.5);box-shadow:none;color:#CFE6FF;margin-top:14px}
 </style>
 <script src="deploy-config.js"></script>
-<script src="supabase-init.js?v=20261218a"></script>
-<script src="db.js?v=20261218p4c"></script>
+<script src="supabase-init.js?v=20261223a"></script>
+<script src="db.js?v=20261223b"></script>
 </head>
 <body>
 
@@ -370,7 +370,7 @@
     <div class="sub" id="hmSuggest" style="color:#0C4A9A;font-weight:700"></div>
     <textarea id="hmNote" placeholder="补充说明（可选）"></textarea>
     <div class="m-acts" style="flex-wrap:wrap;gap:8px">
-      <button class="m-view" data-action="video">📹 立即视频指导</button>
+      <button class="m-view" data-action="video" disabled title="真实音视频通道尚未接入">📹 视频待接入</button>
       <button class="m-help" data-action="dispatch">🚑 派单志愿者/护工</button>
       <button class="m-view" data-action="viewed">已查看</button>
       <button class="m-help" data-action="assisted">已协助</button>
@@ -380,35 +380,18 @@
   </div>
 </div>
 
-<!-- 视频指导通话模拟 -->
+<!-- 视频通道待接入（不再展示假视频画面和假 AI 诊断） -->
 <div class="modal" id="videoModal" style="display:none">
   <div class="modal-in" style="max-width:520px">
-    <h3>📹 视频指导救援</h3>
-    <div class="sub" id="videoSub">王建国 · 3F02 房 · 已建立视频通道</div>
-    <div style="display:flex;gap:10px;margin:14px 0">
-      <div style="flex:1;background:#000;border-radius:10px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px">
-        <div style="text-align:center">
-          <div style="font-size:42px;margin-bottom:8px">👴</div>
-          <div>老人端视频画面</div>
-          <div style="opacity:.6;margin-top:4px">1080P · 25fps · 码率 2.1Mbps</div>
-        </div>
-      </div>
-      <div style="flex:1;background:#1a1a2e;border-radius:10px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px">
-        <div style="text-align:center">
-          <div style="font-size:42px;margin-bottom:8px">👩‍⚕️</div>
-          <div>护士端画面</div>
-          <div style="opacity:.6;margin-top:4px">本地预览</div>
-        </div>
-      </div>
-    </div>
-    <div style="background:#FFFBE6;border:1px solid #FFE58F;border-radius:10px;padding:12px;font-size:13px;color:#614700;margin-bottom:10px">
-      <div style="font-weight:700;margin-bottom:4px">AI 实时健康监测</div>
-      <div>心率 <b style="color:#F53F3F">128 bpm ↑</b> · 血氧 <b>94%</b> · 呼吸急促 · 疑似胸闷症状</div>
-      <div style="margin-top:6px;color:#8C8C8C">AI 建议：指导老人舌下含服硝酸甘油（如有），保持半坐体位，保持通话不要中断</div>
+    <h3>📹 视频通道待接入</h3>
+    <div class="sub" id="videoSub">真实音视频通道尚未接入，当前请使用电话 / 现场指导</div>
+    <div style="background:#FFFBE6;border:1px solid #FFE58F;border-radius:10px;padding:12px;font-size:13px;color:#614700;margin:14px 0">
+      <div style="font-weight:700;margin-bottom:4px">医疗边界提示</div>
+      <div>本页面只做告警记录与调度，不做诊断、不开处方、不提供用药建议。老人出现不适时，请立即按机构急救流程联系医护人员或拨打 120。</div>
     </div>
     <div class="m-acts">
-      <button class="m-help" onclick="alert('✅ 已呼叫急诊 120')">🚑 呼叫 120</button>
-      <button class="m-view" onclick="document.getElementById('videoModal').style.display='none'">挂断</button>
+      <a class="m-help" href="tel:120" style="text-align:center;line-height:34px;text-decoration:none">📞 用电话拨打 120</a>
+      <button class="m-view" onclick="document.getElementById('videoModal').style.display='none'">关闭</button>
     </div>
   </div>
 </div>
@@ -732,11 +715,7 @@
     // ======= 视频指导 =======
     if(action === 'video'){
       $('#handleModal').classList.remove('show');
-      $('#videoSub').textContent = (a.residentName||'老人') + ' · ' + (a.roomId||'') + '房 · 已建立视频通道';
-      $('#videoModal').style.display = 'block';
-      toast('📹 已发起视频指导，正在连接老人端…');
-      // 关闭 modal 事件
-      $('#videoModal').onclick = e => { if(e.target === $('#videoModal')) $('#videoModal').style.display='none'; };
+      toast('视频通道尚未接入；当前请使用电话或现场指导');
       return;
     }
 

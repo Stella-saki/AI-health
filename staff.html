@@ -99,10 +99,7 @@
       <h3>完成打卡</h3>
       <div class="s-sub" id="doneSub">上传服务记录，社区端实时可见并生成收益工单</div>
       <div class="fld"><label>服务记录 *</label><textarea id="recText" placeholder="如：陪老人聊了 40 分钟，情绪明显好转；测得血压 128/80，已提醒按时服药。"></textarea></div>
-      <div class="fld"><label>上传照片（可选，最多 2 张）</label>
-        <div class="photo-list" id="photoList"><label class="photo-add" for="photoInput">＋</label></div>
-        <input type="file" id="photoInput" accept="image/*" style="display:none">
-      </div>
+      <div class="fld"><div style="font-size:11.5px;color:#9DC6FF;line-height:1.6">隐私说明：本页不采集人脸或室内图像；服务记录只上传文字、时长与异常描述。</div></div>
       <div class="fld"><label>服务时长（分钟）</label><input id="recDur" type="number" min="5" step="5" value="40"></div>
       <div class="fld"><label>本次收益预估</label><input id="recAmount" readonly value="¥30"></div>
       <div class="acts">
@@ -129,7 +126,7 @@
   <div class="mask" id="videoMask">
     <div class="sheet">
       <h3>社区视频远程指导</h3>
-      <div class="s-sub" id="videoSub">社区医生已接通，请按指导对老人施救</div>
+      <div class="s-sub" id="videoSub">视频通道尚未接入；当前请使用电话 / 现场指导</div>
       <div class="video-stage"><i class="vid-dot"></i><span id="videoRoom">房间 --</span></div>
       <div class="acts">
         <button class="btn" id="videoHangup">结束视频</button>
@@ -168,8 +165,8 @@
   </div>
 
   <script src="deploy-config.js?v=20261214"></script>
-  <script src="supabase-init.js?v=20261218a"></script>
-  <script src="db.js?v=20261218p4c"></script>
+  <script src="supabase-init.js?v=20261223a"></script>
+  <script src="db.js?v=20261223b"></script>
   <script>
   (function(){
     'use strict';
@@ -254,13 +251,18 @@
       var badge = st === 'done' ? '<span class="badge b-done">✓ 已完成</span>'
         : (st === 'accepted' ? '<span class="badge b-accepted">服务中</span>' : '<span class="badge b-pending">待接单</span>');
       var btns = '';
+      var digits = String(t.contact || '').replace(/[^\d]/g, '');
+      var nav = '';
+      if(t.address) nav += '<a class="btn" style="text-align:center;line-height:34px;text-decoration:none" target="_blank" rel="noopener" href="https://uri.amap.com/search?keyword=' + encodeURIComponent(t.address) + '&callnative=1">🗺 导航</a>';
+      if(digits) nav += '<a class="btn" style="text-align:center;line-height:34px;text-decoration:none" href="tel:' + digits + '">📞 联系</a>';
       if(mode === 'pool'){ btns = '<div class="acts"><button class="btn primary" data-accept="' + esc(t.id) + '">接单出发</button></div>'; }
       else if(st === 'accepted'){
         btns = '<div class="acts"><button class="btn warn" data-exc="' + esc(t.id) + '">上报异常</button>'
              + '<button class="btn primary" data-done="' + esc(t.id) + '">完成打卡</button></div>';
       }
+      if(nav) btns += '<div class="acts">' + nav + '</div>';
       if(t.serviceType === '应急处置' || /应急处置/.test(t.title || '')){
-        btns += '<div class="acts"><button class="btn" data-video="' + esc(t.id) + '">🎥 视频指导</button>'
+        btns += '<div class="acts"><button class="btn" disabled title="真实音视频通道尚未接入">🎥 视频待接入</button>'
               + '<a class="btn" style="text-align:center;line-height:34px;text-decoration:none" href="tel:120">📞 拨 120</a></div>';
       }
       return '<div class="card' + (st === 'done' ? ' done' : '') + '">'
@@ -354,15 +356,16 @@
     $('recDur').addEventListener('input', function(){ $('recAmount').value = '¥' + money(this.value); });
 
     function renderPhotos(){
+      if(!$('photoList')) return;
       $('photoList').innerHTML = photos.map(function(p, i){
         return '<img src="' + p + '" data-pi="' + i + '" alt="照片">';
       }).join('') + (photos.length < 2 ? '<label class="photo-add" for="photoInput">＋</label>' : '');
     }
-    $('photoList').addEventListener('click', function(e){
+    if($('photoList')) $('photoList').addEventListener('click', function(e){
       var img = e.target.closest('img[data-pi]');
       if(img){ photos.splice(Number(img.dataset.pi), 1); renderPhotos(); }
     });
-    $('photoInput').addEventListener('change', function(e){
+    if($('photoInput')) $('photoInput').addEventListener('change', function(e){
       var f = e.target.files && e.target.files[0];
       if(!f) return;
       var rd = new FileReader();
@@ -442,7 +445,7 @@
     /* ---------- 视频远程指导（社区端发起） ---------- */
     function showEmgVideo(d){
       $('videoRoom').textContent = '房间 ' + (d.videoRoom || '--');
-      $('videoSub').textContent = '社区医生已接通 · 视频指导中（演示占位）';
+      $('videoSub').textContent = '视频通道尚未接入；当前请使用电话 / 现场指导';
       $('videoMask').classList.add('show');
       if(navigator.vibrate) navigator.vibrate([200,120,200]);
     }

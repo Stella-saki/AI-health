@@ -23,8 +23,10 @@ fs.rmSync(dist, {recursive:true, force:true});
 fs.mkdirSync(dist, {recursive:true});
 
 // 公共文件（所有版本都需要）
-const common = ['deploy-config.js','db.js','supabase-init.js','safetyRules.js','echarts.min.js'];
+const common = ['deploy-config.js','db.js','supabase-init.js','institution-monitor.js','safetyRules.js','echarts.min.js'];
 common.forEach(f => fs.copyFileSync(f, p.join(dist, f)));
+// 本地 Supabase SDK（避免 App / 离线时等 CDN）
+if(fs.existsSync('vendor')) fs.cpSync('vendor', p.join(dist, 'vendor'), { recursive: true });
 
 // 版本专属页面：暖阳伴 = 老人端 + 子女端；暖阳志愿者 = 任务台
 const pages = {

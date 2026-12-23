@@ -632,7 +632,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         </div>
         <button class="primary-btn" id="orgLoginBtn" type="button">登 录</button>
       </div>
-      <div class="demo-hint" style="margin:12px 0 0">员工账号由机构管理员在后台开通，不开放公开注册；首次登录后请妥善保管密码。</div>
+      <div class="demo-hint" style="margin:12px 0 0">演示账号：<b>admin</b> 或 <b>admin@nuanyangban.com</b> / 密码 <b>123456</b>。员工账号由机构管理员在后台开通，不开放公开注册。</div>
     </div>
   </section>
 </div>
@@ -718,8 +718,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 
 <script src="deploy-config.js"></script>
 <script src="app-type.js"></script>
-<script src="supabase-init.js?v=20261218a"></script>
-<script src="db.js?v=20261218p4c"></script>
+<script src="supabase-init.js?v=20261223a"></script>
+<script src="db.js?v=20261223b"></script>
 <script>
   const $ = id => document.getElementById(id);
   const ELDERS_KEY = 'ylh_elders_v1';
@@ -735,6 +735,22 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     return Array.isArray(v) ? v : [];
   }
   function saveElders(list){ localStorage.setItem(ELDERS_KEY, JSON.stringify(list)); }
+
+  /* 员工登录统一入口：`admin` 是 admin@nuanyangban.com 的简写，最终都走 Supabase Auth。 */
+  function normalizeLoginEmail(v){
+    v = String(v || '').trim();
+    return /^admin$/i.test(v) ? 'admin@nuanyangban.com' : v;
+  }
+  function buildStaffSession(auth, email){
+    var role = auth && auth.profile && auth.profile.role;
+    if(['admin','nurse','doctor'].indexOf(role) < 0) throw new Error('该账号不是机构员工');
+    if(!auth.profile.orgId) throw new Error('该账号尚未绑定所属机构');
+    return {
+      role: role, profileRole: role, userId: auth.user.id,
+      orgId: auth.profile.orgId, name: auth.profile.name || auth.user.email,
+      email: email, ts: Date.now()
+    };
+  }
 
   /* 老人档案仅在授权激活/绑定后写入缓存；入口页不匿名读取云端列表。 */
 
@@ -828,7 +844,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   var TAB_HINTS = {
     family: '子女端：输入授权码（如 2026121）绑定老人账号',
     elder: '老人端：设备自动激活 · 点击直接进入',
-    org: '社区员工：邮箱密码登录 Supabase Auth · 志愿者：注册或口令登录'
+    org: '社区员工：Supabase Auth 登录（演示 admin / 123456）· 志愿者：填手机号/编号后进入口令登录'
   };
   document.querySelectorAll('.role-tab').forEach(t => {
     t.addEventListener('click', () => {
@@ -843,19 +859,19 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
                 : currentTab==='elder' ? ['#FFF3E6','#F5871F']
                 : ['#F4EDFF','#722ED1'];
       t.style.background = color[0]; t.style.color = color[1]; t.style.border = 'none';
-      $('#loginHint').textContent = TAB_HINTS[currentTab] || '';
-      $('#loginUser').placeholder = currentTab==='family' ? '授权码（如 2026121）' : currentTab==='org' ? '邮箱 / 志愿者编号' : '老人姓名';
-      $('#loginPass').placeholder = currentTab==='org' ? '密码 / 登录口令' : '授权码 / 确认';
-      $('#loginBtn').textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
+      $('loginHint').textContent = TAB_HINTS[currentTab] || '';
+      $('loginUser').placeholder = currentTab==='family' ? '授权码（如 2026121）' : currentTab==='org' ? '邮箱 / 志愿者编号' : '老人姓名';
+      $('loginPass').placeholder = currentTab==='org' ? '密码 / 登录口令' : '授权码 / 确认';
+      $('loginBtn').textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
     });
   });
   // 【修复】旧统一登录面板元素可能不存在 → 空值保护，别让后面的机构登录绑定炸掉
-  var _oldLoginBtn = $('#loginBtn');
+  var _oldLoginBtn = $('loginBtn');
   if(_oldLoginBtn){
     _oldLoginBtn.addEventListener('click', async function(){
       var btn = this; btn.disabled = true; btn.textContent = '登录中…';
-      var user = $('#loginUser').value.trim();
-      var pass = $('#loginPass').value.trim();
+      var user = $('loginUser').value.trim();
+      var pass = $('loginPass').value.trim();
       try{
         if(currentTab === 'family'){
           localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', ts:Date.now() }));
@@ -864,13 +880,16 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
           toast('正在进入老人端…'); navTo('elder.html', 420);
         }else{
-          if(user && /^.+@.+$/.test(user) && window.DB && DB.signIn){
-            var auth = await DB.signIn(user, pass);
-            var session = { role:auth.profile.role||'admin', orgId:auth.profile.orgId, name:auth.profile.name||auth.user.email, email:user, ts:Date.now() };
+          var loginEmail = normalizeLoginEmail(user);
+          if(/^.+@.+$/.test(loginEmail)){
+            if(!window.DB || !DB.signIn) throw new Error('Supabase Auth 客户端未就绪');
+            var auth = await DB.signIn(loginEmail, pass);
+            var session = buildStaffSession(auth, loginEmail);
             localStorage.setItem('ylh_session_v1', JSON.stringify(session));
-            toast('登录成功！');
+            toast('✅ 登录成功');
             setTimeout(() => { location.href = session.role==='admin' ? 'admin.html' : 'nurse.html'; }, 400);
           }else{
+            /* 非邮箱身份走志愿者口令登录（staff.html 内校验），不是机构员工 */
             localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'volunteer', ts:Date.now() }));
             toast('正在进入志愿者任务台…'); navTo('staff.html', 420);
           }
@@ -919,16 +938,18 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   (async function(){
     let session = loadJSON('ylh_session_v1', null);
     if(!session || !session.role) return;
-    if(session.role === 'admin'){
+    if(['admin','nurse','doctor'].indexOf(session.role) >= 0){
+      /* 员工身份一律以 Supabase Auth session + profiles.role/org_id 为准，不再信任本地 demo 标记 */
       try{
         const auth = await DB.requireStaffSession(['admin', 'nurse', 'doctor']);
         session = {
-          role:'admin', profileRole:auth.profile.role, userId:auth.user.id,
+          role:auth.profile.role, profileRole:auth.profile.role, userId:auth.user.id,
           orgId:auth.profile.orgId, name:auth.profile.name || auth.user.email,
           email:auth.user.email || '', ts:Date.now()
         };
         localStorage.setItem('ylh_session_v1', JSON.stringify(session));
       }catch(e){
+        console.warn('[index] 员工会话复核失败，已清除：', e.message);
         localStorage.removeItem('ylh_session_v1');
         return;
       }
@@ -946,15 +967,17 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       }
     }
     const bound = session.elderId ? loadElders().find(e => e.id === session.elderId) : null;
-    const ROLE_LABEL = { elder:'暖阳伴 · 老人端', family:'暖阳伴 · 子女端', admin:'暖阳社区' };
-    const label = session.role === 'admin'
-      ? (ROLE_LABEL.admin + ' · ' + (session.name || session.email || '机构员工'))
+    const ROLE_LABEL = { elder:'暖阳伴 · 老人端', family:'暖阳伴 · 子女端', admin:'暖阳社区', nurse:'暖阳社区 · 护士站', doctor:'暖阳社区 · 医生' };
+    const isStaff = ['admin','nurse','doctor'].indexOf(session.role) >= 0;
+    const label = isStaff
+      ? (ROLE_LABEL[session.role] + ' · ' + (session.name || session.email || '机构员工'))
       : (bound ? bound.name + '（' + ROLE_LABEL[session.role] + '）' : ROLE_LABEL[session.role]);
     $('sessionText').textContent = '上次身份：' + (label || '未知');
     $('sessionTip').classList.add('show');
     $('sessionGo').addEventListener('click', () => {
       localStorage.setItem('ylh_session_v1', JSON.stringify(session));
       if(session.role === 'admin'){ location.href = 'admin.html'; return; }
+      if(session.role === 'nurse' || session.role === 'doctor'){ location.href = 'nurse.html'; return; }
       if(session.role === 'family'){
         navTo(getBinding() ? 'family.html#/dashboard' : 'family.html#/bind');
         return;
@@ -962,7 +985,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       navTo('elder.html');
     });
     $('sessionClear').addEventListener('click', async () => {
-      if(session.role === 'admin'){
+      if(['admin','nurse','doctor'].indexOf(session.role) >= 0){
         try{ await DB.signOut(); }catch(e){ console.warn('[index] 清除员工会话：', e.message); }
       }else if(session.role === 'elder'){
         const auth = loadJSON('ylh_elder_auth_v1', null);
@@ -1102,29 +1125,33 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     navTo('family.html#/dashboard', 480);
   });
 
-  /* ========== 机构员工：最简登录 —— admin/123456 硬编码放行 ========== */
-  $('orgLoginBtn').addEventListener('click', function(){
-    var email = $('orgAcc').value.trim();
+  /* ========== 机构员工登录 ==========
+   * 员工（含演示账号 admin / admin@nuanyangban.com + 123456）统一走
+   * Supabase Auth + profiles.role / org_id，不再使用本地假会话。
+   */
+  $('orgLoginBtn').addEventListener('click', async function(){
+    var btn = this;
+    var email = normalizeLoginEmail($('orgAcc').value.trim());
     var pwd = $('orgPwd').value;
     if(!email || !pwd){ toast('请输入账号和密码'); return; }
 
-    // 演示账号：直接放行（不依赖 Supabase）
-    var isDemo = (/^admin$/i.test(email) || /admin@/i.test(email)) && pwd === '123456';
-    if(isDemo){
-      localStorage.setItem('ylh_session_v1', JSON.stringify({
-        role:'admin', profileRole:'admin', userId:'demo-admin',
-        orgId:'ec502e15-db02-44b1-b668-4cf1009a74ee',
-        name:'系统管理员', email:'admin@nuanyangban.com', ts:Date.now(), demo:true
-      }));
-      // 清 URL 残留
-      if(location.search.indexOf('auth=')>=0) history.replaceState({},'',location.pathname+location.search.replace(/[?&]auth=[^&]*/g,''));
-      toast('✅ 登录成功');
-      navTo('admin.html', 350);
+    if(!/^.+@.+$/.test(email) || !window.DB || !DB.signIn){
+      toast('请输入员工邮箱和密码（演示账号可填 admin / 123456）');
       return;
     }
-
-    // 其他账号：简化提示
-    toast('请用演示账号 admin / 123456 登录');
+    btn.disabled = true; btn.textContent = '登录中…';
+    try{
+      var auth = await DB.signIn(email, pwd);
+      var session = buildStaffSession(auth, email);
+      localStorage.setItem('ylh_session_v1', JSON.stringify(session));
+      toast('✅ 登录成功');
+      navTo((session.role === 'nurse' || session.role === 'doctor') ? 'nurse.html' : 'admin.html', 350);
+    }catch(e){
+      console.error('[orgLogin] Supabase 登录失败：', e);
+      toast('登录失败：' + (e.message || '账号或密码不正确'));
+    }finally{
+      btn.disabled = false; btn.textContent = '登 录';
+    }
   });
   $('orgPwd').addEventListener('keydown', e => { if(e.key === 'Enter') $('orgLoginBtn').click(); });
   $('orgAcc').addEventListener('keydown', e => { if(e.key === 'Enter') $('orgPwd').focus(); });
@@ -1137,6 +1164,12 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       ROLE_FORBIDDEN:'当前账号无权进入机构工作台', SIGNED_OUT:'已安全退出登录'
     };
     setTimeout(() => toast(authMessages[initialQuery.get('auth')] || '登录状态已失效，请重新登录'), 250);
+    /* 提示后立刻把 auth=xxx 从地址栏清掉，刷新不会再重复提示/误以为被踢下线 */
+    try{
+      const u = new URL(location.href);
+      u.searchParams.delete('auth');
+      history.replaceState({}, '', u.pathname + u.search + u.hash);
+    }catch(e){}
   }
 </script>
 </body>
