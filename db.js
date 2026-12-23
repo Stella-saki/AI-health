@@ -67,16 +67,204 @@
       });
     });
   }
+  /* ============================================================
+   * V19 公共端：直连 Supabase 公网 REST（不再依赖自建 Express 服务）
+   * 背景：Render 已下线、局域网服务需同 WiFi → 改为 anon key 直连
+   * 会话保存在 localStorage.ylh_public_ctx_v1
+   * ============================================================ */
+  var LS_PUBLIC_CTX = 'ylh_public_ctx_v1';
+  function sbClient(){ return window.SUPABASE || null; }
+  function setPublicCtx(ctx){ try{ localStorage.setItem(LS_PUBLIC_CTX, JSON.stringify(ctx)); }catch(e){} }
+  function getPublicCtx(){ return safeLS(LS_PUBLIC_CTX, null); }
+  function clearPublicCtx(){ try{ localStorage.removeItem(LS_PUBLIC_CTX); }catch(e){} }
+  function publicErr(msg, code){
+    var e = new Error(msg); if(code) e.code = code; return e;
+  }
+  function sbOkay(r, what){
+    if(r && r.error) throw publicErr('云端' + (what || '查询') + '失败：' + (r.error.message || '未知错误'));
+    return r && r.data;
+  }
+  function mkId(prefix){
+    return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  /* 净化查询关键字：只保留数字/字母/下划线/@/点/短横，避免破坏 PostgREST or() 语法 */
+  function safeKw(s){ return String(s == null ? '' : s).trim().replace(/[^0-9A-Za-z_@.\-]/g, ''); }
+  /* 确保云端 SDK 就绪（App 冷启动时需要短暂等待） */
+  function ensureSdk(){
+    if(sbClient() && window.SUPABASE_READY) return Promise.resolve();
+    return waitReady(6000).then(function(){
+      if(!sbClient()) throw publicErr('云端客户端未就绪（请检查网络或刷新页面）', 'NO_SUPABASE');
+    });
+  }
+  /* 公共端数据分派：语义与原 /api/public/data 保持一致，返回 snake_case 原始行 */
   function publicData(action, params){
-    var ctx = publicContext();
-    if(!ctx || !ctx.token){
-      var e = new Error('请先完成老人激活、家属绑定或志愿者登录');
-      e.code = 'PUBLIC_AUTH_REQUIRED';
-      return Promise.reject(e);
+    var ctx = getPublicCtx();
+    if(!ctx) return Promise.reject(publicErr('请先完成老人激活、家属绑定或志愿者登录', 'PUBLIC_AUTH_REQUIRED'));
+    if(sbClient() && window.SUPABASE_READY) return runPublicData(action, params, ctx);
+    /* App 冷启动时 SDK 可能还没就绪 → 先等待，避免误判成"网络不通" */
+    return waitReady(6000).then(function(){
+      if(!sbClient()) throw publicErr('云端客户端未就绪（请检查网络或刷新页面）', 'NO_SUPABASE');
+      return runPublicData(action, params, ctx);
+    });
+  }
+  function runPublicData(action, params, ctx){
+    var sb = sbClient();
+    if(!sb) return Promise.reject(publicErr('云端客户端未就绪（请检查网络或刷新页面）', 'NO_SUPABASE'));
+    var p = params || {};
+    var orgId = ctx.orgId, elderId = ctx.elderId, volId = ctx.volunteerId;
+    var lim = Math.max(1, Math.min(500, Number(p.limit) || 100));
+
+    try{
+      if(action === 'elder.get'){
+        return sb.from('elders').select('*').eq('id', elderId).limit(1)
+          .then(function(r){ var rows = sbOkay(r, '读取老人档案') || []; if(!rows.length) throw publicErr('老人档案不存在'); return rows[0]; });
+
+      }else if(action === 'alert.list'){
+        var aq = sb.from('alerts').select('*').eq('org_id', orgId).eq('elder_id', elderId);
+        if(p.status) aq = aq.eq('status', String(p.status));
+        return aq.order('created_at', { ascending: false }).limit(lim)
+          .then(function(r){ return sbOkay(r, '读取告警') || []; });
+
+      }else if(action === 'alert.insert'){
+        var arow = {
+          id: mkId('a'), org_id: orgId, elder_id: elderId, elder_name: ctx.elderName || ctx.name || null,
+          type: p.type || 'emergency', source: p.source || null,
+          level: p.level || 'critical', status: 'pending',
+          text: p.text || null, code: p.code || null, ts: Number(p.ts) || Date.now()
+        };
+        return sb.from('alerts').insert(arow).select()
+          .then(function(r){ var rows = sbOkay(r, '提交告警') || []; return rows[0] || arow; });
+
+      }else if(action === 'daily.insert'){
+        var drow = {
+          org_id: orgId, elder_id: elderId,
+          type: p.type || 'checkin', title: p.title || null, content: p.content || null,
+          value: (p.value == null || p.value === '') ? null : Number(p.value),
+          unit: p.unit || null,
+          record_date: p.recordDate || new Date().toISOString().slice(0, 10)
+        };
+        return sb.from('daily_records').insert(drow).select()
+          .then(function(r){ var rows = sbOkay(r, '写入日常记录') || []; return rows[0] || drow; });
+
+      }else if(action === 'daily.list'){
+        var dq = sb.from('daily_records').select('*').eq('org_id', orgId).eq('elder_id', elderId);
+        if(p.type) dq = dq.eq('type', String(p.type));
+        if(p.date) dq = dq.eq('record_date', String(p.date));
+        return dq.order('created_at', { ascending: false }).limit(lim)
+          .then(function(r){ return sbOkay(r, '读取日常记录') || []; });
+
+      }else if(action === 'medication.list'){
+        var mq = sb.from('medications').select('*').eq('org_id', orgId).eq('elder_id', elderId);
+        if(p.active === true) mq = mq.eq('active', true);
+        return mq.order('created_at', { ascending: true }).limit(100)
+          .then(function(r){ return sbOkay(r, '读取用药') || []; });
+
+      }else if(action === 'medication.take'){
+        return sb.from('medications').select('*').eq('id', String(p.id)).eq('org_id', orgId).eq('elder_id', elderId).limit(1)
+          .then(function(r){
+            var rows = sbOkay(r, '读取药品') || [];
+            if(!rows.length) throw publicErr('药品不存在或不属于当前老人');
+            var med = rows[0];
+            var stock = Math.max(0, (Number(med.stock) || 0) - 1);
+            return sb.from('medications').update({ stock: stock }).eq('id', med.id).select()
+              .then(function(r2){ var u = sbOkay(r2, '更新库存') || []; return u[0] || null; });
+          });
+
+      }else if(action === 'volunteer.me'){
+        return sb.from('volunteers').select('*').eq('id', volId).limit(1)
+          .then(function(r){ var rows = sbOkay(r, '读取志愿者档案') || []; if(!rows.length) throw publicErr('志愿者档案不存在'); return rows[0]; });
+
+      }else if(action === 'care_task.list'){
+        return sb.from('care_tasks').select('*').eq('org_id', orgId).eq('type', 'volunteer')
+          .or('volunteer_id.eq.' + volId + ',and(status.eq.pending,volunteer_id.is.null)')
+          .order('created_at', { ascending: false }).limit(100)
+          .then(function(r){ return sbOkay(r, '读取任务') || []; });
+
+      }else if(action === 'care_task.accept'){
+        return sb.from('care_tasks').update({
+          status: 'accepted', volunteer_id: volId, volunteer_name: ctx.volunteerName || null,
+          accepted_at: new Date().toISOString()
+        }).eq('id', String(p.id)).eq('org_id', orgId).eq('type', 'volunteer').eq('status', 'pending')
+          .or('volunteer_id.is.null,volunteer_id.eq.' + volId).select()
+          .then(function(r){
+            var rows = sbOkay(r, '接单') || [];
+            if(!rows.length) throw publicErr('任务已被接取、已处理或不属于当前机构');
+            return rows[0];
+          });
+
+      }else if(action === 'care_task.update'){
+        var urow = {};
+        if(p.status === 'done'){
+          urow.status = 'done'; urow.completed_at = new Date().toISOString();
+          urow.completed_by = p.completedBy || null;
+          urow.record_content = p.recordContent || null;
+          urow.record_photos = p.recordPhotos || null;
+          urow.duration_min = Math.max(1, Math.min(1440, Number(p.durationMin) || 1));
+        }else if(p.exception){
+          urow.exception = String(p.exception).slice(0, 1000);
+        }else{
+          return Promise.reject(publicErr('不支持的任务更新操作'));
+        }
+        return sb.from('care_tasks').update(urow)
+          .eq('id', String(p.id)).eq('org_id', orgId).eq('volunteer_id', volId).eq('status', 'accepted').select()
+          .then(function(r){
+            var rows = sbOkay(r, '更新任务') || [];
+            if(!rows.length) throw publicErr('任务不存在、未接单或已完成');
+            return rows[0];
+          });
+
+      }else if(action === 'work_order.list'){
+        var wq = sb.from('work_orders').select('*').eq('org_id', orgId).eq('volunteer_id', volId);
+        if(p.period) wq = wq.eq('period', String(p.period));
+        if(p.status) wq = wq.eq('status', String(p.status));
+        return wq.order('created_at', { ascending: false }).limit(100)
+          .then(function(r){ return sbOkay(r, '读取工单') || []; });
+
+      }else if(action === 'work_order.insert'){
+        return sb.from('care_tasks').select('*').eq('id', String(p.taskId)).eq('org_id', orgId)
+          .eq('volunteer_id', volId).eq('status', 'done').limit(1)
+          .then(function(r){
+            var rows = sbOkay(r, '读取任务') || [];
+            if(!rows.length) throw publicErr('仅已完成的本人的任务可以生成收益工单');
+            var task = rows[0];
+            var duration = Math.max(1, Math.min(1440, Number(task.duration_min) || 1));
+            var unitPrice = 30, subsidy = 10;
+            var wrow = {
+              id: 'WO' + Date.now().toString(36), org_id: orgId, volunteer_id: volId,
+              volunteer_name: ctx.volunteerName || null,
+              task_id: task.id, elder_name: task.elder_name || '社区老人',
+              service_type: task.service_type || task.title || '志愿服务',
+              duration_min: duration, unit_price: unitPrice, subsidy: subsidy,
+              amount: Math.round(unitPrice * duration / 60 + subsidy),
+              status: 'unsettled', period: new Date().toISOString().slice(0, 7)
+            };
+            return sb.from('work_orders').insert(wrow).select()
+              .then(function(r2){ var ins = sbOkay(r2, '生成工单') || []; return ins[0] || wrow; });
+          });
+
+      }else if(action === 'volunteer.incrementOrders'){
+        return sb.from('volunteers').select('*').eq('id', volId).eq('org_id', orgId).limit(1)
+          .then(function(r){
+            var rows = sbOkay(r, '读取志愿者') || [];
+            if(!rows.length) throw publicErr('志愿者档案不存在');
+            var v = rows[0];
+            return sb.from('volunteers').update({ total_orders: (Number(v.total_orders) || 0) + 1 })
+              .eq('id', v.id).eq('org_id', orgId).select()
+              .then(function(r2){ var u = sbOkay(r2, '更新服务次数') || []; return u[0] || v; });
+          });
+
+      }else if(action === 'emergency.list'){
+        var eq = sb.from('emergency_events').select('*').eq('org_id', orgId);
+        if(ctx.role === 'volunteer'){ if(volId) eq = eq.eq('volunteer_id', volId); }
+        else if(elderId){ eq = eq.eq('elder_id', elderId); }
+        if(p.status) eq = eq.eq('status', String(p.status));
+        return eq.order('created_at', { ascending: false }).limit(lim)
+          .then(function(r){ return sbOkay(r, '读取应急事件') || []; });
+      }
+      return Promise.reject(publicErr('不支持的数据操作：' + action, 'UNSUPPORTED_ACTION'));
+    }catch(err){
+      return Promise.reject(err);
     }
-    return publicApi('/api/public/data', {
-      method: 'POST', body: JSON.stringify({ action: action, params: params || {} })
-    }, ctx.token).then(function(result){ return result.data; });
   }
   function cacheElder(elder){
     if(!elder || !elder.id) return;
@@ -86,48 +274,88 @@
     safeSetLS(LS_KEY_ELDERS, list);
   }
   function activateElder(code){
-    return publicApi('/api/public/elder/activate', {
-      method: 'POST', body: JSON.stringify({ code: code })
-    }).then(function(result){
-      var elder = camelRow(result.elder);
-      safeSetLS('ylh_elder_auth_v1', { token: result.token, expiresAt: result.expiresAt, elderId: elder.id });
-      safeSetLS('ylh_session_v1', { role: 'elder', elderId: elder.id, name: elder.name + '（老人端）', ts: Date.now() });
-      cacheElder(elder);
-      return { elder: elder, expiresAt: result.expiresAt };
+    var kw = safeKw(code);
+    if(!kw) return Promise.reject(publicErr('请输入老人手机号或授权码'));
+    return ensureSdk().then(function(){
+    var sb = sbClient();
+    return sb.from('elders').select('*').or('invite_code.eq.' + kw + ',phone.eq.' + kw).limit(1)
+      .then(function(r){
+        var rows = sbOkay(r, '查询老人') || [];
+        if(!rows.length) throw publicErr('未找到匹配的老人，请核对授权码或手机号', 'ELDER_NOT_FOUND');
+        var elder = camelRow(rows[0]);
+        var exp = Date.now() + 7 * 864e5;
+        setPublicCtx({ role:'elder', elderId: elder.id, elderName: elder.name, orgId: elder.orgId, ts: Date.now() });
+        safeSetLS('ylh_elder_auth_v1', { token: 'local-' + elder.id, expiresAt: exp, elderId: elder.id });
+        safeSetLS('ylh_session_v1', { role: 'elder', elderId: elder.id, name: elder.name + '（老人端）', ts: Date.now() });
+        cacheElder(elder);
+        return { elder: elder, expiresAt: exp };
+      });
     });
   }
   function bindFamily(credential){
-    return publicApi('/api/public/family/bind', {
-      method: 'POST', body: JSON.stringify({ credential: credential })
-    }).then(function(result){
-      var elder = camelRow(result.elder);
-      cacheElder(elder);
-      return { elder: elder, token: result.token, expiresAt: result.expiresAt };
+    var kw = safeKw(credential);
+    if(!kw) return Promise.reject(publicErr('请输入老人手机号或授权码'));
+    return ensureSdk().then(function(){
+    var sb = sbClient();
+    return sb.from('elders').select('*').or('invite_code.eq.' + kw + ',phone.eq.' + kw).limit(1)
+      .then(function(r){
+        var rows = sbOkay(r, '查询老人') || [];
+        if(!rows.length) throw publicErr('未找到匹配的老人，请核对手机号或授权码', 'ELDER_NOT_FOUND');
+        var elder = camelRow(rows[0]);
+        var exp = Date.now() + 7 * 864e5;
+        setPublicCtx({ role:'family', elderId: elder.id, elderName: elder.name, orgId: elder.orgId, ts: Date.now() });
+        cacheElder(elder);
+        return { elder: elder, token: 'local-' + elder.id, expiresAt: exp };
+      });
     });
   }
+  /* 志愿者登录：手机号/编号 + 口令
+   * 口令规则（V19）：手机号后 6 位即口令；同时兼容云端 access_code 旧口令 */
   function loginVolunteer(identity, accessCode){
-    return publicApi('/api/public/volunteer/login', {
-      method: 'POST', body: JSON.stringify({ identity: identity, accessCode: accessCode })
-    }).then(function(result){
-      var volunteer = camelRow(result.volunteer);
-      safeSetLS('ylh_volunteer_auth_v1', {
-        token: result.token, expiresAt: result.expiresAt, volunteerId: volunteer.id
+    var kw = safeKw(identity);
+    var code = String(accessCode || '').trim();
+    if(!kw) return Promise.reject(publicErr('请输入手机号或志愿者编号'));
+    if(!code) return Promise.reject(publicErr('请输入登录口令'));
+    return ensureSdk().then(function(){
+    var sb = sbClient();
+    return sb.from('volunteers').select('*').or('phone.eq.' + kw + ',id.eq.' + kw).limit(1)
+      .then(function(r){
+        var rows = sbOkay(r, '查询志愿者') || [];
+        if(!rows.length) throw publicErr('未找到该志愿者，请核对手机号或编号', 'VOLUNTEER_NOT_FOUND');
+        var row = rows[0];
+        var phone = String(row.phone || '');
+        var byTail = phone.length >= 6 && phone.slice(-6) === code;
+        var byStored = !!(row.access_code && String(row.access_code).toUpperCase() === code.toUpperCase());
+        if(!byTail && !byStored){
+          throw publicErr('登录口令不正确（默认口令是手机号后 6 位）', 'BAD_ACCESS_CODE');
+        }
+        var volunteer = camelRow(row);
+        var exp = Date.now() + 7 * 864e5;
+        setPublicCtx({ role:'volunteer', volunteerId: volunteer.id, volunteerName: volunteer.name,
+          orgId: volunteer.orgId, ts: Date.now() });
+        safeSetLS('ylh_volunteer_auth_v1', { token: 'local-' + volunteer.id, expiresAt: exp, volunteerId: volunteer.id });
+        safeSetLS('ylh_vol_id', volunteer.id);
+        return volunteer;
       });
-      safeSetLS('ylh_vol_id', volunteer.id);
-      return volunteer;
     });
   }
   function getPublicSession(){
-    var ctx = publicContext();
-    if(!ctx || !ctx.token) return Promise.reject(new Error('公共端登录已过期，请重新登录'));
-    return publicApi('/api/public/session', { method: 'GET' }, ctx.token).then(function(result){
-      if(result.elder) cacheElder(camelRow(result.elder));
-      return result;
+    var ctx = getPublicCtx();
+    if(!ctx) return Promise.reject(publicErr('公共端登录已过期，请重新登录'));
+    if(ctx.role === 'elder' || ctx.role === 'family'){
+      return publicData('elder.get').then(function(row){
+        if(row) cacheElder(camelRow(row));
+        return { role: ctx.role, elder: row ? camelRow(row) : null };
+      });
+    }
+    return publicData('volunteer.me').then(function(row){
+      return { role: 'volunteer', volunteer: camelRow(row) };
     });
   }
   function revokePublicToken(token){
-    if(!token) return Promise.resolve();
-    return publicApi('/api/public/logout', { method: 'POST', body: '{}' }, token).catch(function(){});
+    clearPublicCtx();
+    try{ localStorage.removeItem('ylh_volunteer_auth_v1'); }catch(e){}
+    return Promise.resolve();
   }
   function withStaffOrg(row){
     if(_staffOrgId) row.org_id = _staffOrgId;
@@ -1025,11 +1253,14 @@
     return run();
   }
 
+  var DEFAULT_ORG_ID = 'ec502e15-db02-44b1-b668-4cf1009a74ee';
   function insertVolunteer(data){
     var random = new Uint8Array(8);
     if(window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(random);
     else for(var i = 0; i < random.length; i++) random[i] = Math.floor(Math.random() * 256);
-    var accessCode = data.accessCode || Array.prototype.map.call(random, function(n){
+    /* V19：口令规则改为手机号后 6 位（注册无需管理员分发） */
+    var tail = data.phone ? String(data.phone).replace(/\D/g, '').slice(-6) : '';
+    var accessCode = data.accessCode || tail || Array.prototype.map.call(random, function(n){
       return ('0' + n.toString(16)).slice(-2);
     }).join('').slice(0, 10).toUpperCase();
     var row = {
@@ -1041,12 +1272,13 @@
       status: data.status || 'active',
       rating: data.rating || 5.0,
       total_orders: data.totalOrders || 0,
-      access_code: accessCode
+      access_code: accessCode,
+      org_id: data.orgId || _staffOrgId || DEFAULT_ORG_ID
     };
     if(isReady()){
-      withStaffOrg(row);
-      window.SUPABASE.from('volunteers').insert(row).then(function(r){
-        if(r.error) console.warn('[DB.insertVolunteer]', r.error.message);
+      return window.SUPABASE.from('volunteers').insert(row).select().then(function(r){
+        if(r.error) throw new Error('注册写入失败：' + r.error.message);
+        return { id: row.id, accessCode: accessCode };
       });
     }
     return Promise.resolve({ id: row.id, accessCode: accessCode });

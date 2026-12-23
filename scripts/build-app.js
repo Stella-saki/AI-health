@@ -1,7 +1,7 @@
 /* 暖阳 · 多版本 APK 构建脚本
- * 用法：node scripts/build-app.js user       → 暖阳伴（老人 + 子女）
- *       node scripts/build-app.js volunteer  → 暖阳志愿者（staff.html）
- * 说明：暖阳社区仅电脑端使用，不打包 App
+ * 用法：node scripts/build-app.js user       → 暖阳伴（老人 + 子女，橙色「暖」图标）
+ *       node scripts/build-app.js volunteer  → 暖阳志愿者（staff.html，绿色「志」图标）
+ *       node scripts/build-app.js admin      → 暖阳员工端（admin/nurse，蓝色「管」图标）
  */
 const fs = require('fs');
 const p = require('path');
@@ -9,8 +9,8 @@ const { execSync } = require('child_process');
 
 let type = process.argv[2];
 if(type === 'staff') type = 'volunteer';
-if(!['user','volunteer'].includes(type)){
-  console.error('用法: node scripts/build-app.js <user|volunteer>');
+if(!['user','volunteer','admin'].includes(type)){
+  console.error('用法: node scripts/build-app.js <user|volunteer|admin>');
   process.exit(1);
 }
 
@@ -24,26 +24,58 @@ fs.mkdirSync(dist, {recursive:true});
 
 // 公共文件（所有版本都需要）
 const common = ['deploy-config.js','db.js','supabase-init.js','institution-monitor.js','safetyRules.js','echarts.min.js'];
-common.forEach(f => fs.copyFileSync(f, p.join(dist, f)));
+common.forEach(f => { if(fs.existsSync(f)) fs.copyFileSync(f, p.join(dist, f)); });
 // 本地 Supabase SDK（避免 App / 离线时等 CDN）
 if(fs.existsSync('vendor')) fs.cpSync('vendor', p.join(dist, 'vendor'), { recursive: true });
 
-// 版本专属页面：暖阳伴 = 老人端 + 子女端；暖阳志愿者 = 任务台
+// 版本专属页面：暖阳伴 = 老人端 + 子女端；暖阳志愿者 = 任务台；员工端 = 机构后台
 const pages = {
   user:      ['index.html','elder.html','family.html'],
-  volunteer: ['index.html','staff.html']
+  volunteer: ['index.html','staff.html'],
+  admin:     ['index.html','admin.html','nurse.html']
 };
 pages[type].forEach(f => fs.copyFileSync(f, p.join(dist, f)));
 
 // 注入 APP_TYPE（index.html 据此分流入口）
-const appType = type === 'user' ? 'companion' : 'volunteer';
+const appType = type === 'user' ? 'companion' : (type === 'volunteer' ? 'volunteer' : 'community');
 fs.writeFileSync(p.join(dist, 'app-type.js'), `window.APP_TYPE='${appType}';\n`);
 
 // 切换 Capacitor 配置（appId / appName）
 console.log('[2/5] 切换 Capacitor 配置…');
-const appMeta = type === 'user'
-  ? { appId:'com.nuanyangban.user', appName:'暖阳伴' }
-  : { appId:'com.nuanyangban.staff', appName:'暖阳志愿者' };
+const APP_META = {
+  user:      { appId:'com.nuanyangban.user',  appName:'暖阳伴',      icon:'user' },
+  volunteer: { appId:'com.nuanyangban.staff', appName:'暖阳志愿者',  icon:'volunteer' },
+  admin:     { appId:'com.nuanyangban.admin', appName:'暖阳员工端',  icon:'admin' }
+};
+const appMeta = APP_META[type];
+
+/* 替换三端图标（颜色 + 文字区分，桌面上一眼可辨） */
+function applyIcons(variant){
+  const src = p.join(ROOT, 'assets', 'icons', variant);
+  const resDir = p.join(ROOT, 'android', 'app', 'src', 'main', 'res');
+  if(!fs.existsSync(src)){ console.warn('  ! 图标目录不存在，跳过:', src); return null; }
+  const mipmaps = ['mipmap-mdpi','mipmap-hdpi','mipmap-xhdpi','mipmap-xxhdpi','mipmap-xxxhdpi'];
+  mipmaps.forEach(folder => {
+    const from = p.join(src, folder), to = p.join(resDir, folder);
+    if(!fs.existsSync(from) || !fs.existsSync(to)) return;
+    ['ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'].forEach(f => {
+      const fp = p.join(from, f);
+      if(fs.existsSync(fp)) fs.copyFileSync(fp, p.join(to, f));
+    });
+  });
+  // 自适应图标背景色
+  const colorFile = p.join(src, 'colors_snippet.txt');
+  const bgFile = p.join(resDir, 'values', 'ic_launcher_background.xml');
+  if(fs.existsSync(colorFile) && fs.existsSync(bgFile)){
+    const color = fs.readFileSync(colorFile, 'utf8').trim();
+    const orig = fs.readFileSync(bgFile, 'utf8');
+    fs.writeFileSync(bgFile, orig.replace(/#[0-9A-Fa-f]{6}/, color));
+    console.log('  ✓ 图标已切换:', variant, color);
+    return { bgFile, orig };
+  }
+  return null;
+}
+
 const cfgPath = 'capacitor.config.json';
 const origCfg = fs.readFileSync(cfgPath, 'utf8');
 const cfg = JSON.parse(origCfg);
@@ -57,9 +89,13 @@ const stringsPath = p.join(ROOT, 'android', 'app', 'src', 'main', 'res', 'values
 const origGradle = fs.readFileSync(gradlePath, 'utf8');
 const origStrings = fs.readFileSync(stringsPath, 'utf8');
 
+let iconRestore = null;
 try {
   console.log('[3/5] Capacitor Sync…');
   execSync('npx cap sync android', {stdio:'inherit', env: process.env});
+
+  // 三端图标区分（sync 不会覆盖 mipmap，但放在 sync 后最保险）
+  iconRestore = applyIcons(appMeta.icon);
 
   // Capacitor 9 默认 compileSdk 37 + AndroidX 太新（core 1.19.1 要 37）
   // 降级：compileSdk 34 + 配套 AndroidX 版本（AGP 8.7.3 + Java 17 兼容）
@@ -150,5 +186,6 @@ try {
   fs.writeFileSync(cfgPath, origCfg);
   fs.writeFileSync(gradlePath, origGradle);
   fs.writeFileSync(stringsPath, origStrings);
-  console.log('已恢复 capacitor.config.json / build.gradle / strings.xml');
+  if(iconRestore) fs.writeFileSync(iconRestore.bgFile, iconRestore.orig);
+  console.log('已恢复 capacitor.config.json / build.gradle / strings.xml / 图标背景色');
 }
