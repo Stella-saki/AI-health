@@ -1699,7 +1699,7 @@
       || state.elders.find(x => x.name === alert.elderName) || null;
     let rec = emgList.find(x => x.alertId === alert.id && x.status !== 'closed');
     if(!rec){
-      rec = await DB.insertEmergencyEvent({
+      try { rec = await DB.insertEmergencyEvent({
         alertId: alert.id || null,
         elderId: alert.elderId || (e && e.id) || null,
         elderName: alert.elderName || (e && e.name) || '社区老人',
@@ -1709,7 +1709,10 @@
         contact: (e && e.phone) || alert.contact || null,
         status: 'reported',
         timeline: [{ ts: Date.now(), text: '报警已接入，社区端开始处置', by: '社区端' }]
-      });
+      }); } catch(err){
+        toast('接警记录保存失败，请检查网络后重试');
+        return;
+      }
       emgList.unshift(rec);
     }
     curEmg = rec; curEmgAlert = alert;
@@ -1741,12 +1744,16 @@
     $('emgTimeline').scrollTop = $('emgTimeline').scrollHeight;
   }
 
-  function pushEmgTimeline(text, by){
-    if(!curEmg) return Promise.resolve();
-    const tl = (curEmg.timeline || []).slice();
-    tl.push({ ts: Date.now(), text: text, by: by || '社区端' });
-    curEmg.timeline = tl;
-    return DB.updateEmergencyEvent(curEmg.id, { timeline: tl });
+  async function saveEmergencyStep(record, patch, text){
+    const timeline = [...(record.timeline || []), {ts:Date.now(), text, by:'社区端'}];
+    try{
+      await DB.updateEmergencyEvent(record.id, {...patch,timeline});
+      Object.assign(record,patch,{timeline});
+      return true;
+    }catch(err){
+      toast('处置记录同步失败，请检查网络并核对记录');
+      return false;
+    }
   }
 
   function renderEmergencyTable(){
@@ -1795,10 +1802,9 @@
     appConfirm('请确认你已用电话拨打 120。本系统不会自动呼叫急救中心，只登记人工拨打记录，后续由社区工作人员与家属跟进。', async function(){
       if(!curEmg || curEmg.called120) return;
       const no = 'CALL-' + String(Date.now()).slice(-8);
-      curEmg.called120 = true; curEmg.ambulanceNo = no;
-      if(curEmg.status === 'reported') curEmg.status = 'dispatched';
-      await DB.updateEmergencyEvent(curEmg.id, { called120: true, ambulanceNo: no, status: curEmg.status });
-      await pushEmgTimeline('社区工作人员已人工拨打 120 并登记（登记号 ' + no + '）；本系统不自动调度救护车', '社区端');
+      const status = curEmg.status === 'reported' ? 'dispatched' : curEmg.status;
+      if(!await saveEmergencyStep(curEmg, {called120:true, ambulanceNo:no, status},
+          '社区工作人员已人工拨打 120 并登记（登记号 ' + no + '）；本系统不自动调度救护车')) return;
       renderEmgModal(); renderEmergencyTable();
       toast('✅ 已登记人工拨打 120（登记号 ' + no + '）');
     });
@@ -1829,12 +1835,9 @@
       toast('派发志愿者失败：' + (err.message || err));
       return;
     }
-    curEmg.volunteerId = vol.id; curEmg.volunteerName = vol.name;
-    if(curEmg.status !== 'video') curEmg.status = 'dispatched';
-    await DB.updateEmergencyEvent(curEmg.id, {
-      volunteerId: vol.id, volunteerName: vol.name, status: curEmg.status
-    });
-    await pushEmgTimeline('已就近调度志愿者 ' + vol.name + '（' + (vol.skills || '通用') + '）赶赴现场，工单已推送志愿者端', '社区端');
+    const status = curEmg.status === 'video' ? 'video' : 'dispatched';
+    if(!await saveEmergencyStep(curEmg, {volunteerId:vol.id, volunteerName:vol.name, status},
+        '已就近调度志愿者 ' + vol.name + '（' + (vol.skills || '通用') + '）赶赴现场，工单已推送志愿者端')) return;
     renderEmgModal(); renderEmergencyTable();
     toast('🚑 已调度 ' + vol.name + ' 前往现场，志愿者端实时接收');
   });
@@ -1845,12 +1848,12 @@
 
   $('emgFinishBtn').addEventListener('click', async () => {
     if(!curEmg || curEmg.status === 'closed') return;
-    curEmg.status = 'closed';
-    await DB.updateEmergencyEvent(curEmg.id, { status: 'closed' });
-    await pushEmgTimeline('现场处置完成，老人情况稳定，事件归档', '社区端');
-    if(curEmgAlert && curEmgAlert.id){
-      state.ack[curEmgAlert.id] = true; saveAck();
-      DB.updateAlertStatus(curEmgAlert.id, 'handled');
+    const alertId = curEmgAlert?.id;
+    if(!await saveEmergencyStep(curEmg, {status:'closed'}, '现场处置完成，老人情况稳定，事件归档')) return;
+    if(alertId){
+      try{ await DB.updateAlertStatus(alertId, 'handled'); }
+      catch(err){ toast('事件已归档，报警状态同步失败，请在报警列表核对'); return; }
+      state.ack[alertId] = true; saveAck();
     }
     renderEmgModal(); renderEmergencyTable(); renderAlarms(); renderAlarmBadge();
     $('emgModal').classList.remove('show');

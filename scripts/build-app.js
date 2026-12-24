@@ -60,7 +60,11 @@ function applyIcons(variant){
     if(!fs.existsSync(from) || !fs.existsSync(to)) return;
     ['ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'].forEach(f => {
       const fp = p.join(from, f);
-      if(fs.existsSync(fp)) fs.copyFileSync(fp, p.join(to, f));
+      if(fs.existsSync(fp)){
+        const target = p.join(to,f);
+        if(fs.existsSync(target)) savedIcons.set(target,fs.readFileSync(target));
+        fs.copyFileSync(fp,target);
+      }
     });
   });
   // 自适应图标背景色
@@ -90,6 +94,7 @@ const origGradle = fs.readFileSync(gradlePath, 'utf8');
 const origStrings = fs.readFileSync(stringsPath, 'utf8');
 
 let iconRestore = null;
+const savedIcons = new Map();
 try {
   console.log('[3/5] Capacitor Sync…');
   execSync('npx cap sync android', {stdio:'inherit', env: process.env});
@@ -186,6 +191,7 @@ try {
   fs.writeFileSync(cfgPath, origCfg);
   fs.writeFileSync(gradlePath, origGradle);
   fs.writeFileSync(stringsPath, origStrings);
+  for(const [file,data] of savedIcons) fs.writeFileSync(file,data);
   if(iconRestore) fs.writeFileSync(iconRestore.bgFile, iconRestore.orig);
   console.log('已恢复 capacitor.config.json / build.gradle / strings.xml / 图标背景色');
 }

@@ -880,6 +880,7 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
     <div class="detail-row"><span class="k">触发时间</span><span class="v" id="dTime">--</span></div>
     <div class="detail-row"><span class="k">原话 / 说明</span><span class="v" id="dText">--</span></div>
     <div class="detail-row"><span class="k">事件码</span><span class="v" id="dCode" style="font-family:Consolas,monospace">--</span></div>
+    <div id="dProgress" style="white-space:pre-line;max-height:24vh;overflow:auto;line-height:1.6"></div>
     <div class="sheet-acts">
       <button class="btn-ghost" id="detailClose">我知道了</button>
       <button class="btn-danger" id="detailCall">立即拨打</button>
@@ -1020,13 +1021,13 @@ function agoText(ts){ if(!ts) return '时间不详'; const m = Math.max(0, Math.
  * ===================================================== */
 let emgList = load('ylh_emergency_v1', []);
 let careMsgs = load('ylh_care_family_v1', []);
-let lastEmgId = emgList[0] ? emgList[0].id : null;
+let detailEv = null, syncingElder = null;
 let currentEv = null;
 let lastCareTs = 0, currentCare = null, careBannerTimer = null;
 
 /* ===== 全景家属看板：老人居住状态 / 今日动态 / 代办服务 / SOS 红弹窗 ===== */
 const ORDER_STATUS_TEXT = {pending:'待派单', accepted:'处理中', done:'已完成'};
-const myEmgs = () => emgList.filter(ev => !ev.elderId || ev.elderId === elderInfo.id);
+const myEmgs = () => emgList.filter(ev => ev.elderId === elderInfo.id);
 let familyServiceTasks = [];
 let familyServiceError = '';
 
@@ -1257,7 +1258,7 @@ async function refreshInsight(){
 
   const todayStr = new Date().toDateString();
   const records = (familyDailyRecords || []).filter(r => new Date(r.createdAt || r.recordDate || 0).toDateString() === todayStr);
-  const emg = emgList[0];
+  const emg = myEmgs()[0];
   const v = getVitals();
   const ctx = '今日心率: ' + (v.noData ? '暂无设备数据' : v.hr + 'bpm') + '\n今日记录: ' +
     (records.slice(0, 10).map(r => (r.title || r.type || '健康记录') + (r.content ? '：' + r.content : '')).join('; ') || '暂无记录') +
@@ -1316,15 +1317,20 @@ function renderEmgList(){
   const list = myEmgs();
   if(!list.length){ el.innerHTML = '<div class="empty-tip">暂无紧急报警记录</div>'; return; }
   el.innerHTML = list.slice(0, 8).map(ev => `
-    <div class="emg-item">
+    <div class="emg-item" role="button" tabindex="0">
       <div class="e-top">
         <span class="e-type">${esc(SOURCE_LABEL[ev.source] || ev.source || '紧急报警')}</span>
         <span class="e-time">${esc(ev.time || '')} · ${agoText(ev.ts)}</span>
       </div>
       <div class="e-name">${esc(ev.elderName || '老人')}</div>
       <div class="e-text">${esc(ev.text || '触发紧急求助')}</div>
+      <div class="e-text">${esc(progressText(ev).split("\n").slice(-1)[0])} · 查看进度</div>
       <div class="e-code">${esc(ev.code || '')}</div>
     </div>`).join('');
+  el.querySelectorAll('.emg-item').forEach((item,i)=>{
+    item.onclick = () => openEmgDetail(list[i]);
+    item.onkeydown = e => { if(e.key === 'Enter') item.click(); };
+  });
 }
 
 function showBanner(ev){
@@ -1467,6 +1473,8 @@ function goTab(name){
 function openEmgDetail(ev){
   ev = ev || currentEv;
   if(!ev) return;
+  detailEv = ev;
+  $('dProgress').textContent = progressText(ev);
   $('dName').textContent = ev.elderName || '老人';
   $('dType').textContent = SOURCE_LABEL[ev.source] || ev.source || '紧急报警';
   $('dTime').textContent = (ev.time || '--') + '（' + agoText(ev.ts) + '）';
@@ -1499,19 +1507,63 @@ $('detailCall').addEventListener('click', () => {
 });
 $('emgDetail').addEventListener('click', e => { if(e.target === $('emgDetail')) $('emgDetail').classList.remove('show'); });
 
+function completed(ev){
+  return ['resolved','handled','closed'].includes(ev.status) || ev.process?.status === 'closed';
+}
+function progressText(ev){
+  const p = ev.process;
+  const lines = (Array.isArray(p?.timeline) ? p.timeline : []).map(t =>
+    (t.ts ? new Date(t.ts).toLocaleTimeString() + ' ' : '') + (t.by || '') + ' ' + (t.text || ''));
+  if(p?.called120) lines.push('已登记拨打 120 ' + (p.ambulanceNo || ''));
+  const states = {reported:'已接警',dispatched:'已调度',video:'视频待接入'};
+  lines.push(completed(ev) ? '已处理' : p ? states[p.status] || '处置中' : ev.status === 'handling' ? '处置中' : '等待接警');
+  return lines.join('\n');
+}
+function sameAlert(a,b){
+  return a && b && a.elderId === b.elderId && (a.id === b.id || (a.code && a.code === b.code && +a.ts === +b.ts));
+}
+async function syncEmergencies(){
+  const id = elderInfo.id;
+  if(!id || syncingElder === id || document.hidden || $('app').classList.contains('app-hidden') || !window.DB) return;
+  syncingElder = id;
+  try {
+    const filter = {elderId:id,limit:50};
+    const [alerts, events] = await Promise.all([DB.listAlerts(filter), DB.listEmergencyEvents(filter).catch(()=>[])]);
+    if(id !== elderInfo.id || id !== getElder().id) return;
+    const processes = new Map();
+    for(const p of events) if(p.elderId === id && !processes.has(p.alertId)) processes.set(p.alertId,p);
+    for(const row of alerts.slice().reverse()){
+      if(row.elderId !== id || row.type !== 'emergency') continue;
+      const ev = {...row, ts:Number(row.ts) || Date.parse(row.createdAt)};
+      ev.time = new Date(ev.ts).toLocaleTimeString();
+      if(processes.has(row.id)) ev.process = processes.get(row.id);
+      onEmergency(ev,true);
+    }
+  } catch(err){ console.warn('[family] 报警同步失败',err); }
+  finally { if(syncingElder === id) syncingElder = null; }
+}
 function onEmergency(ev, fromCloud){
-  if(!ev || !ev.id) return;
-  if(ev.id === lastEmgId) return;
-  lastEmgId = ev.id;
-  ev.ts = ev.ts || Date.now();
-  ev.time = ev.time || nowHM();
-  if(!emgList.some(x => x.id === ev.id)) emgList.unshift(ev);
-  localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgList.slice(0, 20)));
-  emgList = emgList.slice(0, 20);
-
-  // 只对当前绑定老人弹最高级提醒，其他老人的事件仅入库
-  const mine = !ev.elderId || ev.elderId === elderInfo.id;
-  if(mine){
+  if(!ev?.id || !elderInfo.id || ev.elderId !== elderInfo.id) return;
+  const old = emgList.find(x=>sameAlert(x,ev));
+  if(old && (!fromCloud || (old.id !== ev.id && !ev.createdAt))) return;
+  ev = {...old,...ev,ts:+ev.ts || Date.now(),time:ev.time || nowHM()};
+  if(old && JSON.stringify(old) === JSON.stringify(ev)) return;
+  if(old) Object.assign(old,ev);
+  else emgList.push(ev);
+  emgList.sort((a,b)=>b.ts-a.ts);
+  emgList = emgList.slice(0,50);
+  localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgList));
+  if(sameAlert(detailEv,ev) && $('emgDetail').classList.contains('show')) openEmgDetail(ev);
+  if(sameAlert(currentEv,ev)){
+    currentEv = ev;
+    $('bannerMeta').textContent = progressText(ev).split('\n').pop();
+    $('sosPopText').textContent = (ev.text || '紧急求助') + ' · ' + $('bannerMeta').textContent;
+    if(completed(ev)){
+      $('emgBanner').classList.remove('show');
+      $('sosPopup').classList.remove('show');
+    }
+  }
+  if(!old && !completed(ev) && Date.now()-ev.ts < 600000){
     showBanner(ev);
     showSosPopup(ev);
     toast('🚨 收到紧急警报');
@@ -2063,6 +2115,9 @@ function renderDashboardBlocks(){
 }
 function refreshDashboard(){
   elderInfo = getElder();
+  currentEv = detailEv = null;
+  for(const key of ['emgDetail','emgBanner','sosPopup']) $(key).classList.remove('show');
+  syncEmergencies();
   updateHeader();
   renderServiceMode();
   renderDashboardBlocks();
@@ -2090,7 +2145,11 @@ function initDashboard(){
     loadFamilyDailyRecords(),
     migrateOrders.then(function(){ return loadFamilyServiceOrders(); })
   ]).then(() => refreshInsight());
-  const firstAlert = myEmgs()[0];
+  syncEmergencies();
+  setInterval(syncEmergencies,2500);
+  document.addEventListener('visibilitychange',syncEmergencies);
+  window.addEventListener('online',syncEmergencies);
+  const firstAlert = myEmgs().find(ev=>!completed(ev));
   if(firstAlert && firstAlert.ts && (Date.now() - firstAlert.ts) < 10 * 60 * 1000){
     showBanner(firstAlert);
     showSosPopup(firstAlert);
@@ -2107,6 +2166,9 @@ function setFamilySession(e){
     localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', name:'家属端', ts:Date.now() }));
     return;
   }
+  if(e.orgId || e.org_id) localStorage.setItem('ylh_public_ctx_v1',JSON.stringify({
+    role:'family', elderId:e.id, elderName:e.name, orgId:e.orgId || e.org_id, ts:Date.now()
+  }));
   const family = (e.family && e.family !== '家属（待绑定）') ? e.family.replace(/（.*?）/g, '') : '家属';
   localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', elderId:e.id, name:family + '（家属端）', ts:Date.now() }));
 }
@@ -2163,6 +2225,7 @@ function showBindView(){
   const inp = $('bindInput'); if(inp) inp.value = '';
 }
 function showDashboardView(){
+  setFamilySession(getElder());
   $('bindView').classList.remove('show');
   $('app').classList.remove('app-hidden');
   initDashboard();

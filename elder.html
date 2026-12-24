@@ -1372,7 +1372,12 @@ function speak(text){
 /* =====================================================
  * 视图路由
  * ===================================================== */
+let offlineMic = null;
 function showView(id){
+  if(offlineMic){
+    offlineMic.cancelled = true;
+    nativeSpeech.finish({cancel:true});
+  }
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   $('view-' + id).classList.add('active');
 }
@@ -1456,7 +1461,7 @@ function initGreeting(){
   updateSettingsStatus();
 }
 $('greetSpeak').addEventListener('click', () => {
-  speak($('greetText').textContent + '。我是小暖，今天也要开开心心的。有任何事，按住话筒跟我说就行。');
+  speak($('greetText').textContent + '。我是小暖，今天也要开开心心的。有任何事，使用话筒跟我说就行。');
 });
 
 /* =====================================================
@@ -1482,7 +1487,24 @@ let finalText = '', interimText = '', recError = false;
 let crisisFired = false;                 // 本次按住期间已触发过危机拦截（防重复报警）
 let currentMicEl = null, currentMicHint = null;   // 当前按住的麦克风按钮/提示元素（供危机拦截重置 UI）
 
-if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+const nativeSpeech = window.Capacitor?.Plugins?.ElderSpeech;
+let finishSpeech = null;
+
+nativeSpeech?.addListener('listening', ({text}) => {
+  const session = offlineMic;
+  if(!session || session.fired || session.cancelled) return;
+  session.ready = true;
+  session.el.classList.add('holding');
+  session.el.setAttribute('aria-label','结束录音');
+  session.hintEl.classList.add('listening');
+  session.hintEl.textContent = (text ? text.slice(-14) : '请说话') + ' · 点击结束';
+  if(text && hitCrisis(text)){
+    session.fired = true;
+    nativeSpeech.finish({cancel:true});
+    fireVoiceCrisis(text);
+  }
+});
+if(!nativeSpeech && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   rec = new SR();
   rec.lang = 'zh-CN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
@@ -1499,16 +1521,52 @@ if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
     }
   };
   rec.onerror = () => { recError = true; };
-  rec.onend = () => { recActive = false; };
+  rec.onend = () => { recActive = false; if(finishSpeech) finishSpeech(); };
   asrSupported = true;
 }
 
 // 按住说话通用绑定（指针事件，兼容触屏与鼠标）
 function bindHold(el, hintEl, onTranscript, echoAreaGetter){
+  if(nativeSpeech){
+    const idle = '点击说话 · 说完自动结束';
+    hintEl.textContent = idle;
+    hintEl.setAttribute('aria-live','polite');
+    el.setAttribute('aria-label','点击说话');
+    el.addEventListener('click', async () => {
+      if(offlineMic){
+        if(offlineMic.el === el) await nativeSpeech.finish({cancel:!offlineMic.ready});
+        return;
+      }
+      const session = offlineMic = {el, hintEl, ready:false, fired:false};
+      hintEl.textContent = '正在准备离线语音…';
+      window.speechSynthesis?.cancel();
+      let result;
+      try {
+        result = await nativeSpeech.listen();
+      } catch(err){
+        toast(err.message || '录音失败，请检查麦克风权限');
+        return;
+      } finally {
+        offlineMic = null;
+        el.classList.remove('holding');
+        hintEl.classList.remove('listening');
+        hintEl.textContent = idle;
+        el.setAttribute('aria-label','点击说话');
+      }
+      if(session.fired || session.cancelled || result.cancelled) return;
+      const text = result.text?.trim();
+      if(!text){ toast('没有听清，请靠近一点再说一次'); return; }
+      if(hitCrisis(text)) fireVoiceCrisis(text);
+      else onTranscript(text);
+    });
+    return;
+  }
+  el.style.touchAction = 'none';
   let active = false, echoEl = null;
   const start = e => {
     e.preventDefault();
-    if(active) return;
+    if(active || recActive || finishSpeech || currentMicEl) return;
+    el.setPointerCapture?.(e.pointerId);
     active = true;
     finalText = ''; interimText = ''; recError = false;
     crisisFired = false;                 // 新一轮聆听：重置危机拦截标志
@@ -1520,7 +1578,7 @@ function bindHold(el, hintEl, onTranscript, echoAreaGetter){
     currentEchoEl = echoEl;
     // 真实 ASR：浏览器 Web Speech API（Chrome/Edge，无需 Key，需麦克风权限）
     if(asrSupported){
-      try{ rec.start(); recActive = true; }catch(err){ /* 已在运行则忽略 */ }
+      try{ rec.start(); recActive = true; }catch(err){ recError = true; }
     }
   };
   const end = e => {
@@ -1531,8 +1589,9 @@ function bindHold(el, hintEl, onTranscript, echoAreaGetter){
     el.classList.remove('holding');
     hintEl.textContent = '按住说话 · 松开结束';
     hintEl.classList.remove('listening');
-    if(asrSupported){ try{ rec.stop(); }catch(err){} }
-    setTimeout(() => {
+    finishSpeech = () => {
+      finishSpeech = null;
+      currentEchoEl = null;
       // 危机拦截已在说话中途触发（fireVoiceCrisis 已报警），跳过常规处理避免重复
       if(crisisFired){ crisisFired = false; return; }
       currentEchoEl = null;
@@ -1544,7 +1603,16 @@ function bindHold(el, hintEl, onTranscript, echoAreaGetter){
       else if(recError) msg = '语音识别失败，请检查麦克风权限或改用打字';
       if(echoEl) echoEl.innerHTML = '<span class="tag">我说的</span>（' + esc(msg) + '）';
       toast(msg);
-    }, 400);
+    };
+    if(!recActive) return finishSpeech();
+    const pending = finishSpeech;
+    try{ rec.stop(); }catch(err){}
+    setTimeout(() => {
+      if(finishSpeech !== pending) return;
+      try{ rec.abort(); }catch(err){}
+      recActive = false;
+      pending();
+    }, 8000);
   };
   el.addEventListener('pointerdown', start);
   el.addEventListener('pointerup', end);
@@ -2398,7 +2466,7 @@ if(window.DB && DB.subscribeEmergencyEvents){
       $('emgVideoOverlay').classList.remove('show');
       return;
     }
-    if(d.videoRoom){ showEmgVideo(d); return; }
+    if(d.videoRoom) showEmgVideo(d);
     if(d.called120){
       $('sosStep120Txt').textContent = '社区已登记人工拨打 120（登记号 ' + (d.ambulanceNo || '--') + '），请在家等待并保持电话畅通';
       $('sosStep120').classList.add('show');
@@ -2604,8 +2672,8 @@ if(window.DB && DB.migrateLegacyOrders){
 loadElderServiceTasks();
 initElderServiceRealtime();
 addBubble('ai', isHomeMode()
-  ? (ELDER.name + '您好，我是小暖。手环已经连好啦，今天想聊点什么？按住下面的话筒跟我说就行。')
-  : (ELDER.name + '您好，我是小暖。护士站已经接入，身体哪里不舒服随时喊我，按住话筒说话就行。'));
+  ? (ELDER.name + '您好，我是小暖。手环已经连好啦，今天想聊点什么？使用下方的话筒跟我说就行。')
+  : (ELDER.name + '您好，我是小暖。护士站已经接入，身体哪里不舒服随时喊我，使用话筒说话就行。'));
 
 // 进入页面时若已有最近下发的语音关怀（3 分钟内），补一次反馈兜底
 (function(){

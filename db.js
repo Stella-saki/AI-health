@@ -527,6 +527,7 @@
       lastSeen: row.last_seen,
       raw: row.raw,
       // emergency_events
+      timeline: row.timeline,
       alertId: row.alert_id,
       triggerText: row.trigger_text,
       called120: row.called_120,
@@ -1022,7 +1023,8 @@
     var found = ls.find(function(x){ return x.id === id; });
     if(found){ found.status = status; safeSetLS(LS_KEY_EMERGENCY, ls, 20); }
     if(isReady()){
-      window.SUPABASE.from('alerts').update({ status: status, updated_at: new Date().toISOString() }).eq('id', id);
+      return window.SUPABASE.from('alerts').update({ status: status, updated_at: new Date().toISOString() }).eq('id', id)
+        .then(function(r){ if(r.error) throw r.error; });
     }
     return Promise.resolve();
   }
@@ -1455,9 +1457,9 @@
     safeSetLS(LS_KEY_EMG_EVENTS, ls, 50);
     if(isReady()){
       withStaffOrg(row);
-      window.SUPABASE.from('emergency_events').insert(row).then(function(r){
-        if(r.error) console.warn('[DB.insertEmergencyEvent]', r.error.message);
-        else console.log('[DB.insertEmergencyEvent] ✓', row.id, row.type);
+      return window.SUPABASE.from('emergency_events').insert(row).then(function(r){
+        if(r.error) throw r.error;
+        return camelRow(row);
       });
     }
     return Promise.resolve(camelRow(row));
@@ -1477,12 +1479,15 @@
     var ls = safeLS(LS_KEY_EMG_EVENTS, []);
     var idx = ls.findIndex(function(x){ return x.id === id; });
     if(idx >= 0){
-      ls[idx] = Object.assign({}, ls[idx], camelRow(row));
+      var changes = camelRow(row);
+      Object.keys(changes).forEach(function(key){
+        if(changes[key] !== undefined) ls[idx][key] = changes[key];
+      });
       safeSetLS(LS_KEY_EMG_EVENTS, ls, 50);
     }
     if(isReady()){
       return window.SUPABASE.from('emergency_events').update(row).eq('id', id).then(function(r){
-        if(r.error) console.warn('[DB.updateEmergencyEvent]', r.error.message);
+        if(r.error) throw r.error;
       });
     }
     return Promise.resolve();
@@ -1836,7 +1841,7 @@
     }
     var channel = { unsubscribe: function(){ stopped = true; if(timer) clearInterval(timer); } };
     _channels[chName] = channel;
-    poll(); timer = setInterval(poll, 10000);
+    poll(); timer = setInterval(poll, table === 'emergency_events' ? 2500 : 10000);
     return channel;
   }
 

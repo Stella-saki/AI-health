@@ -22,6 +22,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (defaultConfig.applicationId in ['com.nuanyangban.app', 'com.nuanyangban.user']) {
+        defaultConfig.ndk.abiFilters.addAll(['arm64-v8a','armeabi-v7a','x86','x86_64'])
+        sourceSets.main.assets.srcDir '../offline/assets'
+        sourceSets.main.java.srcDir '../offline/java'
+        sourceSets.debug.manifest.srcFile '../offline/AndroidManifest.xml'
+        sourceSets.release.manifest.srcFile '../offline/AndroidManifest.xml'
+    }
     buildTypes {
         release {
             minifyEnabled true
@@ -46,6 +53,10 @@ dependencies {
         }
     }
 
+    if (android.defaultConfig.applicationId in ['com.nuanyangban.app', 'com.nuanyangban.user']) {
+        implementation 'net.java.dev.jna:jna:5.18.1@aar'
+        implementation 'com.alphacephei:vosk-android:0.3.75@aar'
+    }
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
