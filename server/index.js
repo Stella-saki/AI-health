@@ -4,9 +4,6 @@
  * 公网部署：仓库根目录已含 render.yaml，可在 Render 一键部署，得到 https://xxx.onrender.com
  * 各端在页面「设置 → 跨设备推送服务器」填入该地址即可实时互推。
  */
-process.on('uncaughtException', (e) => { console.error('[FATAL] uncaughtException:', e && e.stack); });
-process.on('unhandledRejection', (r) => { console.error('[FATAL] unhandledRejection:', r && (r.stack || r)); });
-
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -44,13 +41,19 @@ app.get('/healthz', (req, res) => res.json({ ok: true, ts: Date.now() }));
  *   2) DASHSCOPE_API_KEY  →  https://dashscope.aliyuncs.com/compatible-mode/v1  →  qwen-turbo
  * 模型 Key 只存在服务端环境变量中，绝不向下游下发。
  */
-app.use(express.json({ limit: '2mb' }));
 app.use('/api', (req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   if(req.method === 'OPTIONS') return res.sendStatus(204);
   next();
+});
+
+app.use('/api', express.json({ limit: '2mb' }));
+app.use('/api', (err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: { message: '请求内容必须是有效的 JSON' } });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: { message: '请求内容过大' } });
+  next(err);
 });
 
 // 供应商优先级列表（按数组顺序尝试，全部失败才回 503）

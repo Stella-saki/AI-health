@@ -396,7 +396,7 @@
     }).then(function(r){
       if(r.error) throw r.error;
       var list = camelRows(r.data);
-      if(list.length) safeSetLS(LS_KEY_ELDERS, list);
+      safeSetLS(LS_KEY_ELDERS, list);
       return list;
     });
   }
@@ -887,44 +887,27 @@
       living_type: data.livingType || data.living || '机构养老',
       responder: data.responder || '院内护士',
       caregiver: data.caregiver || null,
-      hr: Number(data.hr) || 75,
-      bp: data.bp || '120/80',
-      status: data.status || '良好',
-      mood: data.mood || '平静',
+      hr: data.hr == null || data.hr === '' ? null : Number(data.hr),
+      bp: data.bp || null,
+      status: data.status || null,
+      mood: data.mood || null,
       alert: data.alert || false,
       care_sent: data.careSent || false,
       invite_code: inviteCode
     };
-    // 本地先加
-    var ls = safeLS(LS_KEY_ELDERS, []);
-    ls.push(camelRow(row));
-    safeSetLS(LS_KEY_ELDERS, ls);
-    // 云端：就绪前保存也要等待，避免页面刚打开时新增只写本地、刷新后丢失
-    function cloudInsert(){
+    return requireCloud().then(function(sb){
       withStaffOrg(row);
-      return window.SUPABASE.from('elders').insert(row).then(function(r){
-        if(r.error) console.warn('[DB.insertElder]', r.error.message);
-        else console.log('[DB.insertElder] ✓', row.name, '授权码:', inviteCode);
-        return Object.assign({ inviteCode: inviteCode }, data, { id: id });
-      }).catch(function(e){
-        console.warn('[DB.insertElder]', e.message);
-        return Object.assign({ inviteCode: inviteCode }, data, { id: id });
-      });
-    }
-    if(isReady()) return cloudInsert();
-    return waitReady(8000).then(function(ok){
-      if(ok || window.SUPABASE) return cloudInsert();
-      return Object.assign({ inviteCode: inviteCode }, data, { id: id });
+      return sb.from('elders').insert(row).select('*').single();
+    }).then(function(r){
+      if(r.error) throw new Error(r.error.message);
+      var elder = camelRow(r.data);
+      cacheElder(elder);
+      return elder;
     });
   }
 
   function updateElder(id, patch){
-    // 本地先更新
-    var ls = safeLS(LS_KEY_ELDERS, []);
-    var idx = ls.findIndex(function(x){ return x.id === id; });
-    if(idx >= 0){ ls[idx] = Object.assign({}, ls[idx], patch); safeSetLS(LS_KEY_ELDERS, ls); }
-    // 云端
-    function cloudUpdate(){
+    return requireCloud().then(function(sb){
       var row = {};
       Object.keys(patch).forEach(function(k){
         // camelCase → snake_case（只映射已知字段）
@@ -932,14 +915,14 @@
                     community:'community', address:'address', family:'family', phone:'phone', living:'living',
                     responder:'responder', caregiver:'caregiver', hr:'hr', bp:'bp', status:'status',
                     mood:'mood', alert:'alert', careSent:'care_sent', room:'room', age:'age',
-                    name:'name', inviteCode:'invite_code', exitDate:'exit_date' };
+                    name:'name', inviteCode:'invite_code', exitDate:'exit_date', livingType:'living_type', roomNo:'room_no', bedNo:'bed_no', nursingLevel:'nursing_level', primaryNurseId:'primary_nurse_id', doctorId:'doctor_id', admissionDate:'admission_date', baselineVitals:'baseline_vitals' };
         row[map[k] || k] = patch[k];
       });
       // 机构养老字段：新旧字段双写，兼容老人端 / 家属端旧读取逻辑
       if(patch.livingType !== undefined){ row.living_type = patch.livingType; row.living = patch.livingType; }
       if(patch.living !== undefined){ row.living_type = patch.living; }
       if(patch.roomNo !== undefined){ row.room_no = patch.roomNo; row.room = patch.roomNo; }
-      if(patch.room !== undefined){ row.room_no = patch.room; }
+      if(patch.roomNo === undefined && patch.room !== undefined){ row.room_no = patch.room; }
       if(patch.bedNo !== undefined) row.bed_no = patch.bedNo;
       if(patch.nursingLevel !== undefined){ row.nursing_level = patch.nursingLevel; row.care_level = patch.nursingLevel; }
       if(patch.primaryNurseId !== undefined) row.primary_nurse_id = patch.primaryNurseId;
@@ -947,12 +930,24 @@
       if(patch.admissionDate !== undefined) row.admission_date = patch.admissionDate || null;
       if(patch.baselineVitals !== undefined) row.baseline_vitals = patch.baselineVitals;
       row.updated_at = new Date().toISOString();
-      return window.SUPABASE.from('elders').update(row).eq('id', id).then(function(r){
-        if(r.error) console.warn('[DB.updateElder]', r.error.message);
-      });
-    }
-    if(isReady()) return cloudUpdate();
-    return waitReady(8000).then(function(ok){ if(ok || window.SUPABASE) return cloudUpdate(); });
+      return withOrg(sb.from('elders').update(row).eq('id', id), _staffOrgId).select('*').single();
+    }).then(function(r){
+      if(r.error) throw new Error(r.error.message);
+      var elder = camelRow(r.data);
+      cacheElder(elder);
+      return elder;
+    });
+  }
+
+  function dischargeElder(id){
+    return requireCloud().then(function(sb){
+      return sb.rpc('discharge_elder', { p_elder_id: id });
+    }).then(function(r){
+      if(r.error) throw new Error(r.error.message);
+      var elder = camelRow(r.data);
+      cacheElder(elder);
+      return elder;
+    });
   }
 
   function deleteElder(id){
@@ -1939,6 +1934,7 @@
     findElderByPhone: findElderByPhone,
     insertElder: insertElder,
     updateElder: updateElder,
+    dischargeElder: dischargeElder,
     deleteElder: deleteElder,
     // alerts
     insertAlert: insertAlert,

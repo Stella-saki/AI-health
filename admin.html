@@ -1315,19 +1315,15 @@
       if(!window.DB || !DB.listEldersCloud) throw new Error('数据层未加载');
       var cloud = await DB.listEldersCloud(orgId);
       console.log('[admin.loadElders] Supabase 返回 elders:', cloud.length, '(org_id=' + orgId + ')');
-      if(cloud && cloud.length > 0){
-        state.elders = cloud;
-        dataState.elders = 'cloud'; updateDataChip();
-        localStorage.setItem('ylh_elders_v1', JSON.stringify(cloud));
-        return;
-      }
-      console.error('[admin.loadElders] Supabase 查询成功但返回 0 条（org_id=' + orgId + '），检查 org_id / RLS / 是否已执行 migrate-v16');
+      state.elders = cloud;
+      dataState.elders = 'cloud'; updateDataChip();
+      return;
     }catch(e){
       console.error('[admin.loadElders] Supabase 查询失败：', e && e.message ? e.message : e, e);
       toast('⚠ 云端老人档案读取失败，已回退本地缓存');
     }
     // 回退：只使用真实 localStorage 缓存，不再填充硬编码假数据
-    var lsElders = load('ylh_elders_v1', null);
+    var lsElders = (load('ylh_elders_v1', []) || []).filter(e => e.orgId === orgId);
     dataState.elders = 'local'; updateDataChip();
     if(lsElders && lsElders.length > 0){
       console.log('[admin.loadElders] 使用 localStorage 缓存:', lsElders.length);
@@ -1391,11 +1387,12 @@
   /* ===== 渲染：数据总览 ===== */
   function statusClass(e){ return e.alert ? 'bad' : (e.status === '偏高关注' ? 'warn' : 'ok'); }
   function renderCards(){
-    if(!state.elders.length){
+    const activeElders = state.elders.filter(e => !e.exitDate);
+    if(!activeElders.length){
       $('elderCards').innerHTML = '<div class="empty-block">' + emptyHTML('暂无老人档案', '点击右上角「＋ 新增老人」开始录入') + '</div>';
       renderStats(); return;
     }
-    $('elderCards').innerHTML = state.elders.map(e => `
+    $('elderCards').innerHTML = activeElders.map(e => `
       <div class="elder-card ${e.alert ? 'alert' : ''}">
         <div class="e-head">
           <div class="e-ava">${esc((e.name||'未填')[0])}</div>
@@ -1412,7 +1409,7 @@
           ? `<div class="alert-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>健康预警：心率异常（来自云端老人档案，待设备数据接入后自动判定）</div>`
           : (e.careSent
              ? `<div class="alert-banner calm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>心率已回落 · 语音关怀生效中</div>`
-             : `<div class="alert-banner calm" style="background:#EDF2F7;color:var(--sub)">${esc(e.name || '未填')}今日体征平稳 · 持续监测中</div>`)}
+             : `<div class="alert-banner calm" style="background:#EDF2F7;color:var(--sub)">${e.hr == null && !e.bp ? '暂无体征记录' : '档案当前无异常标记'}</div>`)}
         <div class="card-btns">
           ${e.alert ? `<button class="care-btn" data-care="${e.id}">一键下发语音关怀</button>` : ''}
           <button class="care-btn" data-checkup="${e.id}">🩺 安排体检</button>
@@ -1435,8 +1432,8 @@
     renderStats();
   }
   function renderStats(){
-    $('stElders').textContent  = state.elders.length;
-    $('stAlert').textContent   = state.elders.filter(e => e.alert).length + (state.extraAlerts || 0);
+    $('stElders').textContent  = state.elders.filter(e => !e.exitDate).length;
+    $('stAlert').textContent   = state.elders.filter(e => !e.exitDate && e.alert).length + (state.extraAlerts || 0);
     $('stBound').textContent   = new Set(state.bindings
       .filter(b => b.status === '已授权')
       .map(b => (b.elder || '') + '|' + (b.family || '') + '|' + (b.rel || ''))).size;
@@ -1445,7 +1442,7 @@
   }
   /* 顶部 KPI 只用真实数据：elders / volunteers / work_orders */
   function renderTopKpis(){
-    if($('kpiElders')) $('kpiElders').textContent = state.elders.length;
+    if($('kpiElders')) $('kpiElders').textContent = state.elders.filter(e => !e.exitDate).length;
     if($('kpiVols')) $('kpiVols').textContent = (state.volunteers || []).filter(v => v.status === 'active').length;
     if($('kpiOrders')) $('kpiOrders').textContent = (workOrders || []).filter(w => w.status !== 'settled').length;
   }
@@ -1560,7 +1557,7 @@
         <td>${esc(e.family || '未填')}</td>
         <td style="white-space:nowrap">
           <button class="sm-btn primary" data-edit-elder="${e.id}" style="margin-right:6px">编辑</button>
-          <button class="sm-btn" data-discharge="${e.id}">出院</button>
+          ${e.exitDate ? '<span title="出院日期">' + esc(e.exitDate) + ' 已出院</span>' : (inst ? '<button class="sm-btn" data-discharge="' + esc(e.id) + '">出院</button>' : '')}
         </td>
       </tr>`;
       }).join('')
@@ -2520,21 +2517,26 @@
     $('addElderModal').classList.add('show');
   }
   function dischargeElder(id){
-    const e = elderById(id); if(!e) return;
-    appConfirm('确认将「' + e.name + '」办理出院？出院后档案从社区端移除，老人端将退出登录。', function(){
-      // 先本地移除并刷新，避免 Realtime DELETE 事件与云端请求竞态导致行残留
-      state.elders = state.elders.filter(x => x.id !== id);
-      saveElders();
-      renderCards(); renderArchives(); renderBriefElders(); renderStats();
-      toast('已办理出院：' + e.name);
-      DB.deleteElder(id).catch(err => toast('云端删除失败：' + err.message));
+    const e = elderById(id);
+    if(!e || e.exitDate) return;
+    appConfirm('确认将「' + e.name + '」办理出院？历史档案将保留。', async function(){
+      try {
+        const saved = await DB.dischargeElder(id);
+        state.elders = state.elders.map(x => x.id === id ? saved : x);
+        renderCards(); renderArchives(); renderBriefElders(); renderStats();
+        toast('已办理出院：' + e.name);
+      } catch(err) {
+        toast('办理出院失败：' + err.message);
+      }
     });
   }
   $('addElderBtn').addEventListener('click', openAddElder);
   $('addElderBtn2').addEventListener('click', openAddElder);
   $('addElderCancel').addEventListener('click', () => { $('addElderModal').classList.remove('show'); editingElderId = null; });
   ['fName','fAge','fRoomNo','fBedNo','fFamily','fPhone','fAddress','fCommunity'].forEach(id => $(id).addEventListener('input', () => $(id).classList.remove('err')));
-  $('addElderSave').addEventListener('click', async () => {
+  $('addElderSave').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if(button.disabled) return;
     const name = $('fName').value.trim();
     const age = parseInt($('fAge').value, 10);
     const livingType = $('fLivingType').value;
@@ -2580,33 +2582,29 @@
       community: community || (livingType === '居家养老' ? '阳光社区' : ''),
       address: address || null
     };
+    button.disabled = true;
     try{
       if(editingElderId){
-        await DB.updateElder(editingElderId, payload);
-        await loadEldersAsync();
-        const saved = state.elders.find(x => x.id === editingElderId);
-        if(saved) Object.assign(saved, payload);
-        saveElders();
+        const saved = await DB.updateElder(editingElderId, payload);
+        state.elders = state.elders.map(x => x.id === saved.id ? saved : x);
         renderCards(); renderArchives(); renderBriefElders(); renderStats();
         $('addElderModal').classList.remove('show');
         editingElderId = null;
         toast('✓ 已保存「' + name + '」的档案修改');
       } else {
         const result = await DB.insertElder(Object.assign({}, payload, {
-          hr: baseHr || 75, bp: baseBp || '120/80',
-          status: '良好', mood: '平静', alert: false, careSent: false
+          hr: baseHr, bp: baseBp,
+          status: null, mood: null, alert: false, careSent: false
         }));
-        await loadEldersAsync();
-        if(!state.elders.some(x => x.id === result.id)){
-          state.elders.push(Object.assign({}, payload, { id: result.id }));
-          saveElders();
-        }
+        if(!state.elders.some(x => x.id === result.id)) state.elders.push(result);
         renderCards(); renderArchives(); renderBriefElders(); renderStats();
         $('addElderModal').classList.remove('show');
         toast('✓ 已录入「' + name + '」 授权码: ' + (result.inviteCode || '自动生成'));
       }
     }catch(e){
       toast('保存失败：' + e.message);
+    }finally{
+      button.disabled = false;
     }
   });
 
@@ -3590,21 +3588,18 @@
     // ★ Supabase Realtime：监听 elders 表变更（其他端新增/编辑/出院 实时同步）
     if(window.DB && DB.subscribeElders){
       DB.subscribeElders(function(payload){
-        console.log('[admin RT] elders', payload.event, payload.data);
-        if(payload.event === 'INSERT'){
-          state.elders.push(payload.data);
-          renderCards(); renderArchives(); renderBriefElders(); renderStats();
-          toast('📡 新入住老人：' + (payload.data.name || '未知'));
-        }else if(payload.event === 'UPDATE'){
-          var idx = state.elders.findIndex(function(x){ return x.id === payload.data.id; });
-          if(idx >= 0){ state.elders[idx] = Object.assign(state.elders[idx], payload.data); renderCards(); renderArchives(); renderBriefElders(); renderStats(); }
-        }else if(payload.event === 'DELETE'){
-          // Supabase DELETE 事件默认不带整行数据，拿不到 id 时交给本地流程处理，避免误判
-          if(!payload.data || !payload.data.id) return;
-          state.elders = state.elders.filter(function(x){ return x.id !== payload.data.id; });
-          renderCards(); renderArchives(); renderBriefElders(); renderStats();
-          toast('📡 老人已办理出院');
-        }
+        const row = payload.data;
+        if(!row || !row.id) return;
+        if(payload.event === 'DELETE'){
+          if(!state.elders.some(x => x.id === row.id)) return;
+          state.elders = state.elders.filter(x => x.id !== row.id);
+        }else if(payload.event === 'INSERT' || payload.event === 'UPDATE'){
+          if(row.orgId !== session.orgId) return;
+          const idx = state.elders.findIndex(x => x.id === row.id);
+          if(idx === -1) state.elders.push(row);
+          else state.elders[idx] = row;
+        }else return;
+        renderCards(); renderArchives(); renderBriefElders(); renderStats();
         saveElders();
       });
       // 监听 daily_records（老人打卡/记录 → 机构端简报可实时更新）
