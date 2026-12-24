@@ -1999,11 +1999,12 @@
       '涉及模拟设备数据时必须标注“设备模拟数据”。';
   }
   async function adminLLMChat(messages){
-    const base = String(pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000').replace(/\/+$/, '');
+    const proxy = (window.NYB_CONFIG && NYB_CONFIG.llmProxy)
+      || (String(pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000').replace(/\/+$/, '') + '/api/llm/chat');
     const ctrl = new AbortController();
     const timer = setTimeout(function(){ ctrl.abort(); }, 35000);
     try{
-      const resp = await fetch(base + '/api/llm/chat', {
+      const resp = await fetch(proxy, {
         method:'POST', headers:{'Content-Type':'application/json'}, signal: ctrl.signal,
         body: JSON.stringify({ messages: messages, model:'deepseek-chat', temperature:0.2, max_tokens:1200 })
       });

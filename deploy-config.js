@@ -29,12 +29,14 @@
     push: 'http://' + auxHost + ':3000',
     web:  'http://' + auxHost + ':8123'
   };
-  // LLM 统一走服务端代理 /api/llm/chat，前端不再持有任何模型供应商 Key
+  // LLM 统一走服务端代理，前端不持有任何模型供应商 Key
   var llm = {
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
     apiKey: '',
-    keyVersion: 5
+    keyVersion: 5,
+    // 公网代理（Supabase Edge Function）——App 在任何网络下都能用小暖
+    proxy: 'https://ktfszowtrlgpkcsufdir.supabase.co/functions/v1/llm-chat'
   };
 
   /* mode 语义修正（V19）：
@@ -46,6 +48,7 @@
     dataSource: 'supabase',
     supabase: supabase,
     llm: llm,
+    llmProxy: llm.proxy,
     // 兼容旧字段名
     edge: aux.edge, care: aux.care, push: aux.push, web: aux.web,
     aux: aux,

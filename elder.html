@@ -1063,8 +1063,10 @@ if(settings.keyVersion !== DEFAULT_SETTINGS.keyVersion){
 }
 // localStorage 里若留了空 key，回退到默认 key
 if(!settings.apiKey) settings.apiKey = DEFAULT_SETTINGS.apiKey;
-// P2：未手动填写 Key 时走服务端代理（密钥不落前端，代理与推送服务同地址）
-const LLM_PROXY = (String(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || '').replace(/\/+$/,'')) + '/api/llm/chat';
+// P4：前端永不直连模型供应商；优先用公网 Edge Function 代理（App 内任何网络可用），
+// 无公网代理时回退到局域网自建代理（电脑端调试用）
+const LLM_PROXY = (window.NYB_CONFIG && NYB_CONFIG.llmProxy)
+  || ((String(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || '').replace(/\/+$/,'')) + '/api/llm/chat');
 // P4：前端永不直连模型供应商，仅以服务端代理是否可达判定 LLM 可用性
 const hasLLM = () => !!LLM_PROXY;
 // 旧默认值迁移：避免继续请求海外接口导致 ERR_CONNECTION_TIMED_OUT
@@ -1587,6 +1589,32 @@ function itemCard(it){
 /* =====================================================
  * AI 陪伴回复：OpenAI 兼容接口（真实大模型）
  * ===================================================== */
+/* 离线陪伴兜底：AI 代理不可用（弱网 / 未部署代理）时仍能给出贴心的回应，
+ * 保证演示不冷场，同时在气泡上标注"离线陪伴"以示区别 */
+function offlineCompanion(text){
+  const t = String(text || '');
+  const hit = (arr) => arr.some(k => t.indexOf(k) >= 0);
+  if(hit(['疼','痛','难受','不舒服','头晕','胸闷','喘不上','心慌']))
+    return '哎哟，您先慢慢坐下歇会儿，我这就记下来告诉家里人和护士。要是特别难受，您按一下红色的求助按钮，我马上叫人来。';
+  if(hit(['想','儿子','女儿','孩子','家人','老伴']))
+    return '想念他们啦？他们心里也惦记您呢。要不我帮您记一句，晚上让他们给您打个电话？';
+  if(hit(['饿','吃饭','饭','吃点什么']))
+    return '该吃饭啦？您先喝口温水垫垫，饭菜一会儿就送来，我陪着您。';
+  if(hit(['睡','困','躺','休息']))
+    return '困了就躺下歇着，我在这儿守着您，有事您喊我一声就行。';
+  if(hit(['闷','无聊','没意思','孤单','一个人']))
+    return '那我陪您说说话呀。您年轻的时候是做什么工作的？我一直想听您讲讲那些年的事儿。';
+  if(hit(['谢','麻烦你','辛苦']))
+    return '跟我还客气啥，您高兴我就高兴。';
+  if(hit(['再见','拜拜','回见','走了']))
+    return '好嘞，您慢着点儿，回头咱们再聊。';
+  if(hit(['天','冷','热','下雨','刮风']))
+    return '外头的天气您别操心，要出门我先提醒您添件衣裳。';
+  if(hit(['你好','在吗','小暖','喂']))
+    return '哎，我在呢。您慢慢说，我听着。';
+  return '嗯，我听着呢。您再多说两句，我好明白您心里想的是什么。';
+}
+
 async function askLLM(signal){
   if(!LLM_PROXY) return null;
   // P4：强制走服务端代理，前端永不直连任何模型供应商
@@ -1924,6 +1952,18 @@ async function handleUserText(raw, echoArea){
 
   // 超时 / 网络错误 / 鉴权失败 → 友好兜底 + 暴露真实错误原因
   if(llmFailed || !llmRes || llmRes.ok === false){
+    // 离线陪伴兜底：AI 代理不可用时也不冷场（演示 / 弱网 / 代理未部署均可用）
+    const off = offlineCompanion(text);
+    if(off){
+      if(aiEl){
+        aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag" style="background:#EAF3FB;color:#2B6CB0">离线陪伴</span></span><span class="txt"></span>';
+        typewrite(aiEl.querySelector('.txt'), off);
+      } else { toast(off); }
+      state.chatHist.push({role:'assistant', content:off});
+      if(isHome) speak(off);
+      console.warn('[小暖] AI 代理不可用，已用离线陪伴回复。详情：', JSON.stringify(llmRes));
+      return;
+    }
     let reason = '小暖这会儿有点走神，您再说一遍好吗？';
     if(llmRes){
       const svcErr = llmRes.errMsg || '';

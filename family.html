@@ -1000,7 +1000,8 @@ if(settings.keyVersion !== DEFAULT_SETTINGS.keyVersion){
 }
 if(!settings.apiKey) settings.apiKey = DEFAULT_SETTINGS.apiKey;
 // P2：未手动填写 Key 时走服务端代理（密钥不落前端）
-const LLM_PROXY = (String(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || '').replace(/\/+$/,'')) + '/api/llm/chat';
+const LLM_PROXY = (window.NYB_CONFIG && NYB_CONFIG.llmProxy)
+  || ((String(settings.pushUrl || (window.NYB_CONFIG && NYB_CONFIG.push) || '').replace(/\/+$/,'')) + '/api/llm/chat');
 
 // LLM 请求锁：防止重复点击"重新分析"导致并发
 let insightBusy = false;
