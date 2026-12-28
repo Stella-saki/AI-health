@@ -112,8 +112,10 @@
   .offline-bar.show{display:block}
 </style>
 <script src="deploy-config.js"></script>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js" defer></script>
 </head>
-<body>
+<body class="ui ui-field">
 
 <header class="topbar">
   <button id="backBtn" aria-label="返回角色选择" onclick="location.href='index.html'" style="width:36px;height:36px;flex:0 0 auto;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center">‹</button>
@@ -132,6 +134,7 @@
   <div class="sum-item done"><div class="n" id="nDone">0</div><div class="l">今日已处理</div></div>
 </div>
 
+<section class="warm-field-intro"><h2>现场安全响应</h2><p>按待处理和已处理状态查看现场告警</p></section>
 <nav class="tabs">
   <button data-tab="active" class="on">待办告警</button>
   <button data-tab="done">已处理</button>

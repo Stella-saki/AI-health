@@ -388,8 +388,10 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 }
 .toast.show{opacity:1;transform:translateX(-50%)}
 </style>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js" defer></script>
 </head>
-<body>
+<body class="ui ui-field ui-entry">
 
 <div class="device" id="device">
 
@@ -403,8 +405,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           <path d="M12 16.8c-2.1-1.5-3.4-2.7-3.4-4.2A1.9 1.9 0 0 1 12 11a1.9 1.9 0 0 1 3.4 1.6c0 1.5-1.3 2.7-3.4 4.2Z" fill="currentColor" stroke="none"/>
         </svg>
       </div>
-      <h1>暖阳 · 三端协同</h1>
-      <div class="subtitle">暖阳伴（老人 · 子女）· 暖阳社区（电脑端）· 暖阳志愿者（手机端）</div>
+      <h1>暖阳伴 · 智慧养老</h1>
+      <div class="subtitle">社区居家养老与养老机构一体化服务</div>
     </header>
 
     <!-- ===== 统一登录面板 ===== -->
@@ -419,7 +421,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         <div style="margin-bottom:14px"><input id="loginPass" type="password" placeholder="密码" style="width:100%;padding:11px 14px;border:1px solid #EBEEF5;border-radius:10px;font-size:14px;outline:none" onfocus="this.style.borderColor='#1890FF'" onblur="this.style.borderColor='#EBEEF5'"></div>
         <button id="loginBtn" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#1890FF,#0958D9);color:#fff;font-size:14px;font-weight:700;cursor:pointer">登录</button>
       </div>
-      <div id="loginHint" style="font-size:11.5px;color:#8C8C8C;margin-top:10px;text-align:center">子女端：授权码绑定 · 老人端：设备激活 · 志愿者：注册或口令登录</div>
+      <div id="loginHint" style="font-size:11.5px;color:#8C8C8C;margin-top:10px;text-align:center">子女端：授权码绑定 · 老人端：设备激活 · 志愿者：机构口令登录</div>
     </div>
 
     <!-- 会话恢复提示（有历史身份时才显示） -->
@@ -526,7 +528,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       </details>
     </main>
 
-    <div class="demo-hint">* 暖阳伴免登录；暖阳社区需在电脑端打开，使用机构管理员开通的员工邮箱和密码；暖阳志愿者进入后选择身份</div>
+    <div class="demo-hint">* 老人使用设备授权码，家属使用一次性绑定码，机构员工使用邮箱登录</div>
     <footer class="foot">暖阳伴 · 让每一位老人都被温柔以待</footer>
   </section>
 
@@ -548,7 +550,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
         </span>
         <span class="r-body">
-          <h2>我是老人<span class="r-tag free">免登录</span></h2>
+          <h2>我是老人<span class="r-tag free">设备激活</span></h2>
           <p>大字语音界面 · AI 陪伴建议 · 一键呼救 · 用药提醒</p>
         </span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -559,8 +561,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.3 5.6a5 5 0 0 0-7.1 0L12 6.8l-1.2-1.2a5 5 0 1 0-7.1 7.1L12 21l8.3-8.3a5 5 0 0 0 0-7.1Z"/></svg>
         </span>
         <span class="r-body">
-          <h2>我是子女<span class="r-tag fast">一键登录</span></h2>
-          <p>查看父母健康动态 · 接收报警 · 代下单 · 扫码绑定设备</p>
+          <h2>我是子女<span class="r-tag fast">授权码绑定</span></h2>
+          <p>查看父母健康动态 · 接收报警 · 代下单 · 授权码绑定设备</p>
         </span>
         <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
@@ -613,15 +615,16 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <button class="back-btn" data-back="home" type="button">←</button>
       <h2>暖阳社区 · 工作台登录</h2>
     </div>
-    <div class="org-wrap">
+    <div class="org-wrap warm-signin">
       <div class="org-hero">
         <div class="mini-logo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 21h7M12 17v4"/><path d="M12 7.2v6.4M8.8 10.4h6.4" stroke-width="2"/></svg>
         </div>
-        <h1>暖阳社区</h1>
-        <p>社区服务中心 · 仅支持电脑端访问</p>
+        <h1>暖阳伴</h1>
+        <p>社区与机构照护工作台</p>
+        <ul><li>查看老人照护档案</li><li>安排社区服务与机构护理</li><li>跟进异常和紧急求助</li></ul>
       </div>
-      <div class="org-card">
+      <div class="org-card"><h3>员工登录</h3><p class="signin-note">请使用机构分配的账号。工作台在桌面浏览器中使用。</p>
         <div class="fld">
           <label for="orgAcc">登录邮箱</label>
           <input id="orgAcc" type="email" autocomplete="username" placeholder="请输入员工邮箱">
@@ -675,7 +678,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <button id="rebindBtn" type="button">重扫</button>
     </div>
     <div class="manual-row" id="manualRow">
-      <input id="manualInput" placeholder="输入授权码，如 2026121" maxlength="32">
+      <input id="manualInput" placeholder="输入授权码，由机构签发" maxlength="32">
       <button id="manualUse" type="button">使用</button>
     </div>
     <div class="sheet-alt">扫不了码？<button id="manualToggle" type="button">手动输入授权码绑定</button></div>
@@ -719,7 +722,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 <script src="deploy-config.js"></script>
 <script src="app-type.js"></script>
 <script src="supabase-init.js?v=20261223a"></script>
-<script src="db.js?v=20261223b"></script>
+<script src="db.js?v=20"></script>
+<script src="business.js?v=20"></script>
 <script>
   const $ = id => document.getElementById(id);
   const ELDERS_KEY = 'ylh_elders_v1';
@@ -842,7 +846,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   /* ========== 统一登录面板（P1 新增） ========== */
   var currentTab = 'family';
   var TAB_HINTS = {
-    family: '子女端：输入授权码（如 2026121）绑定老人账号',
+    family: '子女端：输入授权码（由机构签发）绑定老人账号',
     elder: '老人端：设备自动激活 · 点击直接进入',
     org: '社区员工：Supabase Auth 登录（演示 admin / 123456）· 志愿者：填手机号/编号后进入口令登录'
   };
@@ -860,7 +864,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
                 : ['#F4EDFF','#722ED1'];
       t.style.background = color[0]; t.style.color = color[1]; t.style.border = 'none';
       $('loginHint').textContent = TAB_HINTS[currentTab] || '';
-      $('loginUser').placeholder = currentTab==='family' ? '授权码（如 2026121）' : currentTab==='org' ? '邮箱 / 志愿者编号' : '老人姓名';
+      $('loginUser').placeholder = currentTab==='family' ? '授权码（由机构签发）' : currentTab==='org' ? '邮箱 / 志愿者编号' : '老人姓名';
       $('loginPass').placeholder = currentTab==='org' ? '密码 / 登录口令' : '授权码 / 确认';
       $('loginBtn').textContent = currentTab==='org' ? '登录' : (currentTab==='family' ? '绑定并进入' : '进入老人端');
     });
@@ -877,7 +881,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', ts:Date.now() }));
           toast('正在进入子女端…'); navTo('family.html', 420);
         }else if(currentTab === 'elder'){
-          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
+          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', elderId:loadJSON('ylh_elder_auth_v1',{})?.elderId,ts:Date.now() }));
           toast('正在进入老人端…'); navTo('elder.html', 420);
         }else{
           var loginEmail = normalizeLoginEmail(user);
@@ -907,12 +911,13 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         /* 老人版：去账号化，直接进入设备端（elder.html 未绑定时会展示专属二维码） */
         const old = loadJSON('ylh_session_v1', null);
         if(!(old && old.role === 'elder')){
-          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', ts:Date.now() }));
+          localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'elder', elderId:loadJSON('ylh_elder_auth_v1',{})?.elderId,ts:Date.now() }));
         }
         toast('正在进入暖阳伴 · 老人端…');
         navTo('elder.html', 420);
       } else if(role === 'family'){
-        showView('Family');
+        localStorage.setItem('ylh_session_v1',JSON.stringify({role:'family',ts:Date.now()}));
+        navTo('family.html',200);
       } else if(role === 'pda'){
         /* 护理员安全终端：手持端直接进入 */
         toast('正在进入护理员安全终端…');
@@ -1015,7 +1020,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     $('fName').value = ''; $('fName').classList.remove('err');
     $('fRel').value = '子女';
     $('boundChip').classList.remove('show');
-    $('manualRow').classList.remove('show');
+    $('manualRow').classList.add('show');
+    $('scanBtn').style.display='none';$('manualToggle').parentElement.style.display='none';
     $('manualInput').value = '';
     $('famDoneBtn').disabled = true;
     $('sheetMask').classList.add('show');
@@ -1078,7 +1084,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
   });
   async function useManualCode(){
     const code = $('manualInput').value.trim();
-    if(!code){ toast('请输入老人手机号或授权码'); return; }
+    if(!code){ toast('请输入家属一次性授权码'); return; }
     try{
       boundAuth = await DB.bindFamily(code);
       boundElder = boundAuth.elder;

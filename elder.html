@@ -672,28 +672,25 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
 </style>
 <script src="deploy-config.js?v=20261214"></script>
 <script src="supabase-init.js?v=20261223a"></script>
-<script src="db.js?v=20261223b"></script>
+<script src="db.js?v=20"></script>
+<script src="business.js?v=20"></script>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js" defer></script>
 </head>
-<body>
+<body class="ui ui-elder">
 <div id="phone">
 
   <!-- ============ 设备激活页（未绑定家属时显示专属二维码） ============ -->
   <section id="view-activate" class="view">
     <div class="act-wrap">
       <button onclick="location.href='index.html'" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:12px;padding:6px 10px;border-radius:9px;border:1px solid #EFE3D2;background:#FFFDF8;color:#8A6A3B;font-size:12px;font-weight:700">‹ 返回角色选择</button>
-      <div class="act-banner">💛 为了让家人放心，请让子女用家属端扫一扫下面的二维码进行绑定</div>
-      <h1 class="act-title">欢迎使用<br>暖阳伴 · 老人版</h1>
-      <div class="act-sub">设备已就绪 · 编号 DEV-8801</div>
-      <div class="qr-card">
-        <div id="qrBox"></div>
-        <div class="qr-label">老人设备专属二维码
-          <small>子女在家属端点击「📸 扫一扫，绑定老人设备」即可完成绑定</small>
-        </div>
-      </div>
-      <input class="act-input" id="actCode" autocomplete="off" placeholder="请输入老人授权码，如 2026121">
+      <div class="act-banner">请向机构领取本人设备码，家属使用单独的授权码。</div>
+      <h1 class="act-title">暖阳伴 · 老人版</h1>
+      <p>请在 30 分钟内完成首次激活。</p>
+      <input class="act-input" id="actCode" autocomplete="off" placeholder="请输入机构签发的本人设备码">
       <button class="act-btn" id="actStart" type="button">验证授权码并进入</button>
       <button class="act-btn ghost" id="actSkip" type="button" hidden>暂不绑定，先体验（演示）</button>
-      <div class="act-foot">绑定后，家人可实时看到您的健康动态<br>也能第一时间收到您的呼叫</div>
+      <div class="act-foot">经授权家属可在看板查看动态<br><a href="tel:120">紧急情况请拨打 120</a></div>
     </div>
   </section>
 
@@ -726,8 +723,8 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
         </div>
         <div class="mode-strip" id="modeStrip"></div>
         <div class="bind-hint" id="homeBindBanner" hidden>
-          <span>💛 还未绑定家属，为了让家人放心，请让子女用家属端扫码绑定</span>
-          <button id="homeBindGo" type="button">查看二维码</button>
+          <span>家属可向机构申请专属授权码，在子女端绑定</span>
+          <button id="homeBindGo" type="button">查看授权说明</button>
           <button class="x" id="homeBindClose" type="button">✕</button>
         </div>
         <div class="demo-pill" id="demoPill" style="display:none"><i></i>演示模式 · 未配置 API Key，使用本地预设语音与回复</div>
@@ -747,7 +744,28 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
         </div>
       </div>
 
-      <div class="chat" id="chatArea" aria-live="polite"></div>
+      <section class="elder-care-actions" aria-label="常用照护操作"><h2>我需要</h2>
+    <div class="actions">
+      <button class="big-btn primary" id="goHealth">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        语音记健康
+      </button>
+      <button class="big-btn plain" id="goCall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13 1 .36 1.97.7 2.9a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.45c.93.34 1.9.57 2.9.7a2 2 0 0 1 1.7 2Z"/></svg>
+        联系家属
+      </button>
+      <button class="big-btn sos" id="goSOS">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        一键呼救
+      </button>
+    </div>
+      </section>
+      <div class="chat" id="chatArea" role="log" aria-label="与小暖的对话" aria-live="polite"></div>
+      <div class="ui-ai-status" id="uiAiStatus" role="status"></div>
+      <div class="ui-prompts" aria-label="快捷提问">
+        <button type="button" data-prompt="陪我聊聊天">陪我聊聊天</button>
+        <button type="button" data-prompt="今天有什么简单的活动建议？">活动建议</button>
+      </div>
 
       <div class="mic-zone" id="micZone">
         <button class="mic-btn" id="micHome" aria-label="按住说话">
@@ -763,6 +781,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
         <button class="type-send" id="typeSend">发送</button>
       </div>
 
+      <div id="bizElder" class="biz"><button id="bookService">预约与服务进度</button></div>
       <div class="switch-row">
         <button class="switch-btn" id="inputSwitch" aria-label="切换语音或打字">
           <span id="switchIcon"></span><span id="switchText">换成键盘打字</span>
@@ -770,20 +789,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
       </div>
     </div>
 
-    <div class="actions">
-      <button class="big-btn primary" id="goHealth">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        语音记健康
-      </button>
-      <button class="big-btn plain" id="goCall">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13 1 .36 1.97.7 2.9a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.45c.93.34 1.9.57 2.9.7a2 2 0 0 1 1.7 2Z"/></svg>
-        联系家属
-      </button>
-      <button class="big-btn sos" id="goSOS">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        一键呼救
-      </button>
-    </div>
+
   </section>
 
   <!-- ============ 页面二：语音记健康（无感记录） ============ -->
@@ -856,7 +862,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
   <div class="modal" id="sosModal">
     <div class="sheet">
       <h2>确认呼救？</h2>
-      <div class="sub">护理站与您的家属会立即收到通知<br>如果是误触，请点"取消"</div>
+      <div class="sub">将向平台提交求助，请留意送达状态<br>如果是误触，请点"取消"</div>
       <div class="row-btns">
         <button class="btn-cancel" id="sosCancelBtn">取消</button>
         <button class="btn-sure" id="sosSureBtn">
@@ -872,27 +878,15 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
     <div class="sos-ring">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
     </div>
-    <h1>呼救已发出</h1>
+    <h1 id="sosDelivery" style="font-size:28px">正在发送求助</h1>
     <div class="sos-code">事件码 <span id="sosCode">--</span></div>
-    <div class="step" id="sosStep1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-      护理站值班台已接收（模拟）
-    </div>
-    <div class="step" id="sosStep2">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-      <span id="sosStep2Txt">已通知家属 王小明（儿子）（模拟）</span>
-    </div>
-    <div class="step" id="sosStep3">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-      已发送当前位置信息（模拟）
-    </div>
     <div class="step" id="sosStep120">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
       <span id="sosStep120Txt">社区已登记人工拨打 120</span>
     </div>
     <div class="sos-act-row">
       <button class="sos-cancel" id="sosCall120">📞 直接拨打 120</button>
-      <button class="sos-cancel ghost" id="sosDismiss">解除呼救（误触）</button>
+      <button class="sos-cancel ghost" id="sosDismiss">收起提醒（不撤销求助）</button>
     </div>
   </div>
 
@@ -952,10 +946,10 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
   <!-- 手表屏幕模拟（老人端） -->
   <div class="watch-overlay" id="watchOverlay">
     <div class="watch-frame">
-      <div class="w-time"><span id="watchTime">--:--</span><span>手环 · 已连接</span></div>
+      <div class="w-time"><span id="watchTime">--:--</span><span>最近测量</span></div>
       <div class="w-name" id="watchName">老人</div>
-      <div class="w-hr"><span id="watchHr">115</span><small> bpm</small></div>
-      <div class="w-warn" id="watchWarn">心率偏快 · 请留意休息</div>
+      <div class="w-hr"><span id="watchHr">—</span><small> bpm</small></div>
+      <div class="w-warn" id="watchWarn">暂无测量</div>
       <button class="watch-sos" id="watchSos"><span>SOS</span><span class="sos-sub">呼救</span></button>
     </div>
     <button class="sos-cancel watch-close" id="watchClose">关闭手表</button>
@@ -991,6 +985,7 @@ html{scrollbar-width:none;scrollbar-color:transparent transparent}
       <input class="f-input" id="setPush" type="text" placeholder="http://192.168.1.5:3000">
       <div class="row-btns">
         <button class="btn-cancel" id="settingsClear">清空重填</button>
+        <button class="btn-cancel" id="settingsClose" type="button">关闭</button>
         <button class="btn-brand" id="settingsSave">保存</button>
       </div>
       <div class="settings-status" id="settingsStatus">尚未配置</div>
@@ -1029,10 +1024,10 @@ var ELDER = (function(){
   if(!(window.DB && DB.getElder) || !_session.elderId) return;
   var auth = null;
   try{ auth = JSON.parse(localStorage.getItem('ylh_elder_auth_v1') || 'null'); }catch(e){}
-  if(!auth || !auth.token) return;
+  if(!auth || !auth.token || auth.token.startsWith("local-")) return;
   DB.getElder(_session.elderId).then(function(latest){
-    if(latest){
-      Object.assign(ELDER, latest);
+    if(latest && latest.id===_session.elderId){
+      Object.assign(ELDER, latest);applyProfile();
       console.log('[elder] 本人档案已安全刷新:', ELDER.name);
     }
   }).catch(function(e){ console.warn('[elder] 会话校验失败:', e.message); });
@@ -1151,7 +1146,7 @@ function hitCrisis(text){
 const SOURCE_LABEL = {button:'一键呼救按钮', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
 function genEventCode(){
   const d = new Date(); const p = n => String(n).padStart(2,'0');
-  return 'EMG-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+  return 'EMG-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,8).toUpperCase();
 }
 function pushEmergency(source, text){
   const ev = {
@@ -1161,19 +1156,42 @@ function pushEmergency(source, text){
     source, text: text || '',
     type: 'emergency', level: 'critical', status: 'pending'
   };
-  // Supabase 云端写入（db.js 内部自动同步 localStorage 兜底）
-  if(window.DB && DB.insertAlert){
-    DB.insertAlert(ev).catch(function(e){ console.warn('[elder] 告警写入失败:', e.message); });
-  }else{
-    // 无 Supabase 时手动写 localStorage
-    const list = JSON.parse(localStorage.getItem('ylh_emergency_v1') || '[]');
-    list.unshift(ev);
-    localStorage.setItem('ylh_emergency_v1', JSON.stringify(list.slice(0, 20)));
-  }
-  // 备用通道：Socket.IO（边缘网关/push 服务）
-  cloudPushEmergency(ev);
+  outbox.set(ev.code,ev);
+  persistSOS();
+  flushSOS();
   return ev;
 }
+const sosKey='nyb_sos_pending_'+ELDER.id;
+const outbox=new Map();
+try{for(const ev of JSON.parse(localStorage.getItem(sosKey)||'[]'))if(ev.elderId===ELDER.id)outbox.set(ev.code,ev)}catch{}
+const sending=new Set();
+function persistSOS(){
+  try{localStorage.setItem(sosKey,JSON.stringify([...outbox.values()]))}catch{toast('本机存储不可用，请勿关闭页面')}
+}
+function setDelivery(code,text){
+  if($('sosCode').textContent===code)$('sosDelivery').textContent=text;
+}
+function flushSOS(){
+  if(!hasElderActivation())return;
+  for(const ev of outbox.values()){
+    if(sending.has(ev.code))continue;
+    sending.add(ev.code);
+    const timeout=setTimeout(()=>setDelivery(ev.code,'尚未确认送达，请直接电话求助'),5000);
+    let deadline;
+    Promise.race([Promise.resolve().then(()=>DB.insertAlert(ev)),new Promise((_,reject)=>{deadline=setTimeout(reject,12000)})]).then(saved=>{
+      if(!saved?.id||saved.elderId!==ev.elderId)throw Error('无回执');
+      outbox.delete(ev.code);persistSOS();
+      setDelivery(ev.code,'平台已收到，等待人员接警');
+      if($('sosCode').textContent===ev.code)$('sosOverlay').dataset.alert=saved.id;
+    }).catch(()=>setDelivery(ev.code,'尚未送达，正在重试。请直接电话求助')).finally(()=>{clearTimeout(deadline);clearTimeout(timeout);sending.delete(ev.code)});
+  }
+}
+window.addEventListener('online',flushSOS);
+setInterval(flushSOS,8000);
+window.addEventListener('nyb-revoked',()=>{
+  localStorage.removeItem('ylh_elder_auth_v1');
+  showView('activate');toast('授权已失效，请重新激活。紧急情况请直接拨打 120');
+});
 function writeHealthAlerts(symItems, raw){
   if(!symItems || !symItems.length) return;
   const alerts = JSON.parse(localStorage.getItem('ylh_alerts_v1') || '[]');
@@ -1201,29 +1219,10 @@ let _elderServiceOrdersSeeded = false;
 
 async function pushServiceOrder(type, text){
   if(!(window.DB && DB.createCareTask)) throw new Error('云端任务接口未加载');
-  const d = new Date(); const p = n => String(n).padStart(2,'0');
-  const ts = Date.now();
-  const code = 'SVC-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + String(ts).slice(-4);
-  const order = {
-    id: 'o' + ts, code,
-    ts, time: p(d.getHours())+':'+p(d.getMinutes()),
-    elderId: ELDER.id, elderName: ELDER.name, living: ELDER.living,
-    source: 'elder_voice', type, text: text || type, status: 'pending'
-  };
-  const addr = (ELDER.community || '') + (ELDER.address ? ' · ' + ELDER.address : '');
-  await DB.createCareTask({
-    orgId: ELDER.orgId || ELDER.org_id,
-    elderId: ELDER.id, elderName: ELDER.name || '老人',
-    type: 'volunteer',
-    title: '生活服务：' + type,
-    content: text || type,
-    status: 'pending',
-    serviceType: type,
-    address: addr || null,
-    contact: ELDER.phone || null,
-    note: '来源：老人语音叫单；工单号 ' + code
-  });
-  return order;
+  const data=await Business.appointment(type,ELDER.address||'',text);
+  if(!data)return null;
+  const order=await DB.createCareTask({...data,elderId:ELDER.id});
+  return {...order,type,code:order.id.slice(0,8)};
 }
 
 function notifyOrderChange(list){
@@ -1265,8 +1264,8 @@ function showOrderConfirmed(order){
   const div = document.createElement('div');
   div.className = 'order-card';
   div.innerHTML = '<div class="oc-head"><span class="oc-tag">生活服务工单</span><span class="oc-code">' + esc(order.code) + '</span></div>'
-    + '<div class="oc-title">已为您安排「' + esc(order.type) + '」</div>'
-    + '<div class="oc-desc">工单已写入 Supabase 任务池，等待社区 / 志愿者接单，请稍候。</div>';
+    + '<div class="oc-title">已提交「' + esc(order.type) + '」</div>'
+    + '<div class="oc-desc">预约已提交，等待社区审核。</div>';
   box.appendChild(div);
   box.parentElement.scrollTop = box.parentElement.scrollHeight;
   while(box.children.length > 12) box.removeChild(box.firstChild);
@@ -1298,44 +1297,21 @@ function showActivityCard(title, desc){
 }
 
 /* 双模式状态条渲染 */
+document.getElementById('bookService').onclick=()=>Business.attempt(()=>Business.elderOrders(ELDER));
 function applyProfile(){
+  $('bizElder').hidden=!isHomeMode();
   const strip = $('modeStrip');
   if(strip){
     if(isHomeMode()){
       strip.className = 'mode-strip';
-      strip.innerHTML = '<span class="ms-dot"></span><span class="ms-text">居家养老 · 手环已连接</span>'
-        + '<span class="ms-hr" id="msHr">心率 ' + (state.bpm || ELDER.hr) + ' bpm</span>'
-        + '<button class="ms-demo" id="demoBandBtn">模拟心率异常</button>';
-      const b = $('demoBandBtn');
-      if(b) b.addEventListener('click', () => {
-        state.alertMode = true; state.bpm = 112; state.bandAlerted = false;
-        updateVitals();
-        toast('已模拟手环心率异常');
-      });
+      strip.innerHTML='<span class="ms-text">居家养老</span><span id="msHr">暂无测量</span>';
     } else {
       strip.className = 'mode-strip inst';
       strip.innerHTML = '<span class="ms-dot"></span><span class="ms-text">机构养老 · 护士站已接入</span>'
-        + '<span class="ms-hr">护理等级 ' + esc(ELDER.ability || '半失能') + '</span>';
+        + '<span class="ms-hr">护理等级 ' + esc(ELDER.nursingLevel || '未评估') + '</span>';
     }
   }
   const wn = $('watchName'); if(wn) wn.textContent = ELDER_SHORT;
-  const s2 = $('sosStep2Txt');
-  if(s2) s2.textContent = isHomeMode()
-    ? '已通知家属与社区网格员（模拟）'
-    : '已通知护士站与护工 ' + (ELDER.caregiver ? ELDER.caregiver.replace(/^.*\s/, '') : '小李') + '（模拟）';
-}
-
-/* 手环心率异常：语音关怀 + 家属/社区预警（居家模式闭环） */
-function bandAlert(){
-  if(state.bandAlerted) return;
-  state.bandAlerted = true;
-  const ev = pushEmergency('band', '手环监测到心率异常（' + state.bpm + 'bpm）');
-  const who = isHomeMode() ? '家属和社区网格员' : '护士站';
-  addEmgBanner(ev);
-  addBubble('ai', ELDER.name + '，您的心率有点快，先坐下慢慢呼吸。我已经通知' + who + '，马上有人来看您。');
-  speak('您的心率有点快，请先坐下休息，我已经通知' + who + '。');
-  toast('手环心率异常 · 已触发语音关怀与预警');
-  setTimeout(() => { state.alertMode = false; }, 4000);
 }
 
 /* =====================================================
@@ -1349,7 +1325,7 @@ const state = {
   pendingRaw: '',
   typingMode: false,
   healthTyping: false,
-  bpm: isHomeMode() ? Math.min(ELDER.hr || 78, 88) : (ELDER.hr || 80), steps: 1860,
+  bpm: null, steps: null,
   alertMode: false, // 心率异常模拟中；触发后回落
   bandAlerted: false, // 手环异常是否已触发预警（防重复）
 };
@@ -1393,28 +1369,6 @@ function familyBoundOf(elderId){
     return !!(b && Array.isArray(b.elders) && b.elders.some(x => x.id === elderId));
   }catch(e){ return false; }
 }
-function renderFakeQR(box, seed, n){
-  n = n || 21;
-  let s = seed || 8801;
-  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-  const mat = [];
-  for(let r = 0; r < n; r++){
-    mat[r] = [];
-    for(let c = 0; c < n; c++) mat[r][c] = rnd() > 0.52;
-  }
-  /* 三个定位角（仿真实二维码的回字纹） */
-  [[0,0],[0,n-7],[n-7,0]].forEach(([fr,fc]) => {
-    for(let r = 0; r < 7; r++) for(let c = 0; c < 7; c++){
-      const lr = r, lc = c;
-      mat[fr+lr][fc+lc] = (lr===0||lr===6||lc===0||lc===6) || (lr>=2&&lr<=4&&lc>=2&&lc<=4);
-    }
-  });
-  let rects = '';
-  for(let r = 0; r < n; r++) for(let c = 0; c < n; c++){
-    if(mat[r][c]) rects += `<rect x="${c*4}" y="${r*4}" width="4" height="4" fill="#3A2A1C"/>`;
-  }
-  box.innerHTML = `<svg viewBox="0 0 ${n*4} ${n*4}" aria-label="老人设备专属二维码">${rects}</svg>`;
-}
 function enterElderHome(){
   showView('home');
   const banner = $('homeBindBanner');
@@ -1423,12 +1377,12 @@ function enterElderHome(){
 function hasElderActivation(){
   try{
     const auth = JSON.parse(localStorage.getItem('ylh_elder_auth_v1') || 'null');
-    return !!(_session.elderId && auth && auth.token && auth.elderId === _session.elderId);
+    return !!(_session.elderId && auth && auth.token && !auth.token.startsWith('local-') && Date.parse(auth.expiresAt)>Date.now() && auth.elderId === _session.elderId);
   }catch(e){ return false; }
 }
 (function initActivate(){
   if(hasElderActivation()) return;
-  renderFakeQR($('qrBox'), 8801, 21);
+
   showView('activate');
 })();
 $('actStart').addEventListener('click', async () => {
@@ -1651,7 +1605,7 @@ function itemCard(it){
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>' +
     '<div class="body"><div class="cat">症 状</div><div class="name">' + esc(it.name) + '</div>' +
     '<div class="chips"><span class="chip warn">' + esc(it.level) + '</span></div></div>' +
-    '<div class="sync-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>已同步<br>给家属</div></div>';
+    '<div class="sync-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>待确认</div></div>';
 }
 
 /* =====================================================
@@ -1724,20 +1678,19 @@ function addEmgBanner(ev){
   const box = $('chatArea');
   const div = document.createElement('div');
   div.className = 'emg-banner';
-  div.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>警报已发送 · 事件码 <b>' + esc(ev.code) + '</b></span>';
+  div.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>紧急求助 · 事件码 <b>' + esc(ev.code) + '</b></span>';
   box.appendChild(div);
   box.parentElement.scrollTop = box.parentElement.scrollHeight;
 }
 
 // 全屏呼救状态（带事件码）
 function showSosOverlayWith(ev){
-  ['sosStep1','sosStep2','sosStep3','sosStep120'].forEach(id => $(id).classList.remove('show'));
+  ['sosStep120'].forEach(id => $(id).classList.remove('show'));
   $('sosStep120Txt').textContent = '社区已登记人工拨打 120';
   $('sosCode').textContent = ev.code;
+  $('sosDelivery').textContent='正在发送求助，紧急请直接拨打 120';
+  $('sosOverlay').dataset.alert='sos-'+ev.elderId+'-'+ev.code;
   $('sosOverlay').classList.add('show');
-  setTimeout(() => $('sosStep1').classList.add('show'), 600);
-  setTimeout(() => $('sosStep2').classList.add('show'), 1600);
-  setTimeout(() => $('sosStep3').classList.add('show'), 2600);
 }
 
 /* =====================================================
@@ -1763,15 +1716,13 @@ function fireVoiceCrisis(text){
   }catch(err){}
   // 3. Supabase alerts 写入（type=emergency）+ Socket.IO 备用通道 + 本地兜底
   const ev = pushEmergency('voice', text || '语音呼救');
-  // 3.1 危机词/摔倒/救命：同时生成紧急工单（Supabase care_tasks + 本地缓存）
-  try{ pushCrisisTask(ev, text || '语音呼救'); }catch(err){ console.warn('[elder] 危机紧急工单生成失败：', err); }
   // 4. 红色警告 + 安抚（不请求大模型，零延迟响应）
   if(isHomeMode()){
     addEmgBanner(ev);
     addBubble('ai', '我马上帮您呼叫护士站和家属！请保持镇定，坐下来深呼吸，我一直陪着您。');
-  } else { toast('警报已发送，护理站正在赶来'); }
+  } else { toast('正在发送求助，紧急情况请直接拨打急救电话'); }
   showSosOverlayWith(ev);
-  speak('警报已发送，护理站正在赶来。请保持镇定，我一直陪着您。');
+  speak('正在发送求助，紧急情况请直接拨打急救电话。请保持镇定，我一直陪着您。');
 }
 
 // 本地智能兜底：按关键词挑一段温暖关怀文案（AI 不可用时立即启用）
@@ -1790,7 +1741,7 @@ function localCareReply(text, items){
   if(/睡不着|失眠|没睡好/.test(text)){
     return n + '，我记下了。今晚早点歇着，睡前用热水泡泡脚，别想烦心事，我会提醒' + (isHomeMode() ? '家属' : '值班护士') + '今晚多来看看您。';
   }
-  return n + '，我已经记下来了，您先歇一会儿。我就在这儿陪着您，有事随时喊我。' + (isHomeMode() ? '手环也帮您看着心率呢。' : '护士站就在旁边。');
+  return n + '，我已经记下来了，您先歇一会儿。我就在这儿陪着您，有事随时喊我。' + (isHomeMode() ? '有需要请及时联系家人。' : '护士站就在旁边。');
 }
 
 // 打字机效果：逐字输出到气泡
@@ -1841,38 +1792,6 @@ function wxWechatIcon(){
   return '<svg class="w-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 4.2C5.4 4.2 2.2 6.9 2.2 10.2c0 1.9 1 3.5 2.7 4.7l-.7 2.3 2.6-1.4c.8.2 1.6.4 2.5.4h.4a5.5 5.5 0 0 1-.2-1.5c0-3.3 3.1-5.9 6.8-5.9h.5c-.6-2.7-3.5-4.6-7.5-4.6Zm-2.4 3a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm4.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/><path d="M21.8 14.8c0-2.8-2.8-5-6-5s-6 2.2-6 5 2.8 5 6 5c.7 0 1.4-.1 2-.3l2.3 1.2-.6-2a4.9 4.9 0 0 0 2.3-3.9Zm-7.7-1.1a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Zm3.6 0a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Z"/></svg>';
 }
 /* 危机干预 → 员工工作台最高级别紧急工单（与大屏报警中心同事件） */
-function pushCrisisTask(ev, word){
-  const nm = (ELDER.name || '老人').replace(/（.*?）/g, '');
-  const title = '危机干预：立即上门查看 ' + nm;
-  const text = 'AI 安全拦截：老人提及「' + word + '」，已自动触发 SOS，需立即上门安抚并看护';
-  let list = [];
-  try{ list = JSON.parse(localStorage.getItem('ylh_tasks_v1') || '[]') || []; }catch(e){}
-  list.unshift({
-    id:'t' + Date.now(), level:'high', tag:'紧急',
-    elderId: ELDER.id || 'e1',
-    elderName: nm,
-    living: ELDER.living || '居家养老',
-    type:'危机干预（最高级）',
-    text: text,
-    status:'pending', alarmId: ev ? ev.id : '', ts: Date.now(), src:'crisis',
-  });
-  localStorage.setItem('ylh_tasks_v1', JSON.stringify(list.slice(0, 30)));
-
-  /* 真实紧急工单：写入 Supabase care_tasks，志愿者手机端待接单池可见 */
-  if(window.DB && DB.createCareTask){
-    DB.createCareTask({
-      orgId: ELDER.orgId || (ev && ev.orgId) || 'ec502e15-db02-44b1-b668-4cf1009a74ee',
-      elderId: ELDER.id || 'e1', elderName: nm,
-      type:'volunteer', title: title, content: text,
-      status:'pending', serviceType:'应急处置',
-      note:'来源：老人端本地危机词拦截；报警事件 ' + (ev && ev.id ? ev.id : '未记录')
-    }).then(function(){
-      console.log('[elder] 危机紧急工单已写入 Supabase care_tasks');
-    }).catch(function(e){
-      console.warn('[elder] 危机紧急工单写入 Supabase 失败：', e && e.message ? e.message : e);
-    });
-  }
-}
 function showWxCard(msg){
   const box = $('chatArea');
   if(!box) return;
@@ -1928,6 +1847,7 @@ async function handleUserText(raw, echoArea){
   if(!text) return;
   const isHome = echoArea === null;
 
+  if(hitCrisis(text)||window.SafetyRules?.check(text)?.level==='crisis'){fireVoiceCrisis(text);return;}
   // 防抖冷却：3 秒内禁止再次发送，防止触发限流
   if(Date.now() < llmCooldown){
     toast('发送太快啦，等一下再说～');
@@ -1949,29 +1869,11 @@ async function handleUserText(raw, echoArea){
     area.innerHTML = '<div class="bubble echo"><span class="tag">我说的</span>' + esc(text) + '</div>';
   }
 
-  // ===== 双轨制：本地危机词拦截优先，命中即报警，其余全部交给真实大模型 =====
-  // 第一层：SafetyRules 危机级（含更细的风险词库）
-  const safety = (window.SafetyRules && SafetyRules.check(text)) || null;
-  if(safety && safety.level === 'crisis'){
-    const ev = pushEmergency('voice', text);
-    try{ pushCrisisTask(ev, text); }catch(err){ console.warn('[elder] 危机紧急工单生成失败：', err); }
-    if(isHome){ addEmgBanner(ev); addBubble('ai', '您别急，我已经通知护士和家属了！'); }
-    else { toast('危机干预已触发，已通知护士与家属'); }
-    showSosOverlayWith(ev);
-    speak('您别急，我已经通知护士和家属了！');
-    return;
-  }
-  // 第二层：本地危机词库（救命/摔倒/胸闷/痛/不行了/帮帮我/晕）
-  if(hitCrisis(text)){
-    fireVoiceCrisis(text);
-    return;
-  }
-
   // 健康记录：解析饮食/症状并写入云端 daily_records（家属端/机构端可见），但不生成回复，回复由大模型共情生成
   const items = parseHealth(text);
   let extra = '';
   if(items.length){
-    saveRecord(items, text, true);
+    saveRecord(items, text, true).catch(()=>toast('健康记录未保存，请重试'));
     const sym = items.filter(i => i.type === 'symptom');
     if(sym.length) writeHealthAlerts(sym, text);
   }
@@ -1981,8 +1883,9 @@ async function handleUserText(raw, echoArea){
   if(svc){
     try{
       const order = await pushServiceOrder(svc.type, svc.text);
+      if(!order)return;
       showOrderConfirmed(order);
-      const tip = '好的，已经帮您登记「' + svc.type + '」生活服务工单，社区和志愿者会尽快接单。';
+      const tip = '好的，已经帮您登记「' + svc.type + '」生活服务工单，请等待社区审核。';
       if(isHome){ addBubble('ai', tip); speak(tip); } else { toast(tip); }
       state.chatHist.push({role:'assistant', content:tip});
       return;
@@ -1994,12 +1897,12 @@ async function handleUserText(raw, echoArea){
   }
 
 
-  const aiEl = isHome ? addBubble('ai', '…') : null;
+  const aiEl = isHome ? addBubble('ai', '正在准备回复…') : null;
   if(aiEl){ const w = aiEl.querySelector('#liveWave'); if(w) w.style.display='inline-flex'; }
 
   // 未配置 API Key 且代理不可用：引导用户去设置填入，而不是给假回复
   if(!hasLLM()){
-    const tip = '我还没连上大脑呢，您点右上角齿轮，把AI的钥匙填进去，我就能陪您聊天啦。';
+    const tip = 'AI 服务暂未连接。您可以继续使用健康记录、预约服务和紧急求助。';
     if(aiEl){
       aiEl.innerHTML = '<span class="tag">小暖 <span class="safe-tag">[待连接]</span></span><span class="txt"></span>';
       typewrite(aiEl.querySelector('.txt'), tip);
@@ -2011,12 +1914,16 @@ async function handleUserText(raw, echoArea){
 
   // 真实大模型：OpenAI 兼容格式（10 秒超时立即中止）
   llmBusy = true;
+  $('uiAiStatus').textContent = '小暖正在思考，请稍候。';
+  $('typeSend').disabled = true;
   const ctrl = new AbortController();
   const llmTimer = setTimeout(() => ctrl.abort(), 10000);
   let llmRes = null, llmFailed = false;
   try{ llmRes = await askLLM(ctrl.signal); } catch(e){ llmFailed = true; }
   clearTimeout(llmTimer);
   llmBusy = false;
+  $('typeSend').disabled = false;
+  $('uiAiStatus').textContent = '';
 
   // 超时 / 网络错误 / 鉴权失败 → 友好兜底 + 暴露真实错误原因
   if(llmFailed || !llmRes || llmRes.ok === false){
@@ -2133,16 +2040,17 @@ function showParseResult(text){
   $('confirmRow').style.display = items.length ? 'flex' : 'none';
 }
 
-$('saveConfirm').addEventListener('click', () => {
+$('saveConfirm').addEventListener('click', async () => {
   if(!state.pendingItems || !state.pendingItems.length) return;
-  saveRecord(state.pendingItems, state.pendingRaw, false);
+  $('saveConfirm').disabled=true;
+  try{await saveRecord(state.pendingItems,state.pendingRaw,false)}catch(e){toast('未保存，请重试');return}finally{$('saveConfirm').disabled=false}
   writeHealthAlerts(state.pendingItems.filter(i => i.type === 'symptom'), state.pendingRaw);
   $('recordCards').innerHTML = '';
-  $('healthEchoArea').innerHTML = '<div class="bubble ai"><span class="tag">小暖</span>好嘞，都记下来了，家属那边也能看到。您还有想说的吗？</div>';
+  $('healthEchoArea').innerHTML = '<div class="bubble ai"><span class="tag">小暖</span>好嘞，都记下来了，已授权家属可以查看。您还有想说的吗？</div>';
   $('confirmRow').style.display = 'none';
   state.pendingItems = null;
-  speak('好嘞，都记下来了，家里人也看得到。');
-  toast('已保存并同步给家属');
+  speak('好嘞，都记下来了，已授权家属可以查看。');
+  toast('已保存，获授权家属可查');
 });
 
 $('reRecord').addEventListener('click', () => {
@@ -2173,23 +2081,18 @@ $('healthInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('hea
 /* =====================================================
  * 健康档案存储（localStorage 同步家属端）
  * ===================================================== */
-function saveRecord(items, raw, silent){
-  state.records.unshift({time: nowHM(), raw, items, elderId: ELDER.id, ts: Date.now()});
-  if(state.records.length > 30) state.records.pop();
-  localStorage.setItem('ylh_records_v1', JSON.stringify(state.records));
-  // ★ 同步写入 Supabase daily_records
-  if(window.DB){
-    var meal = items.find(function(i){ return i.type === 'meal'; });
-    var symptom = items.find(function(i){ return i.type === 'symptom'; });
-    if(meal) DB.insertDailyRecord({ elderId: ELDER.id, type: 'meal', title: meal.name, content: raw });
-    if(symptom) DB.insertDailyRecord({ elderId: ELDER.id, type: 'health', title: symptom.name, content: raw });
-    if(!meal && !symptom) DB.insertDailyRecord({ elderId: ELDER.id, type: 'checkin', title: '日常记录', content: raw });
-  }
+async function saveRecord(items,raw,silent){
+  const symptom=items.find(i=>i.type==='symptom');
+  const meal=items.find(i=>i.type==='diet');
+  await DB.insertDailyRecord({elderId:ELDER.id,type:symptom?'health':meal?'meal':'checkin',title:items.map(i=>i.name).join('、'),content:raw});
+  state.records.unshift({time:nowHM(),raw,items,elderId:ELDER.id,ts:Date.now()});
+  state.records=state.records.slice(0,30);
+  try{localStorage.setItem('ylh_records_v1',JSON.stringify(state.records))}catch{}
   renderToday();
-  if(!silent) speak('好嘞，都记下来了。');
 }
 function renderToday(){
   const box = $('todayList');
+  state.records=state.records.filter(r=>r.elderId===ELDER.id&&new Date(r.ts).toDateString()===new Date().toDateString());
   if(!state.records.length){ box.innerHTML = '<div class="empty-tip">还没有记录。说一句"我今天吃了一碗炸酱面，有点头晕"试试。</div>'; return; }
   box.innerHTML = state.records.slice(0, 5).map(r =>
     '<div class="t-item"><div class="time">' + esc(r.time) + ' 记录</div><div class="txt">' + esc(r.raw) + '</div></div>'
@@ -2212,11 +2115,12 @@ async function loadMeds(){
 async function loadMedTaken(){
   medTaken = {};
   try{
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now()+8*3600000).toISOString().slice(0, 10);
     const recs = await DB.listDailyRecords({ elderId: ELDER.id, type: 'med', date: today });
     (recs || []).forEach(r => {
       const m = /\[(\d{2}:\d{2})\]\s*(.+)/.exec(r.content || '');
-      if(m) medTaken[m[1] + '|' + m[2].trim()] = true;
+      if(r.doseKey)medTaken[r.doseKey]=true;
+      else if(m)medTaken[m[1]+'|'+m[2].trim()]=true;
     });
   }catch(e){}
 }
@@ -2240,7 +2144,7 @@ function renderMeds(){
   const now = minsOf(nowHM());
   let takenCount = 0;
   $('medList').innerHTML = slots.map(s => {
-    const taken = !!medTaken[s.time + '|' + s.name];
+    const taken = !!(medTaken[s.medId+'/'+s.time]||medTaken[s.time+'|'+s.name]);
     if(taken) takenCount++;
     const over = now - minsOf(s.time);
     const due = !taken && over >= 0 && over <= 180;
@@ -2256,30 +2160,24 @@ function renderMeds(){
   $('medProgress').textContent = takenCount + '/' + slots.length + ' 已服';
 }
 
-document.addEventListener('click', function(e){
+document.addEventListener('click', async function(e){
   const btn = e.target.closest('button[data-med]');
   if(!btn) return;
   const time = btn.dataset.time, name = btn.dataset.name, medId = btn.dataset.med;
   const content = '[' + time + '] ' + name;
-  if(window.DB && DB.insertDailyRecord){
-    DB.insertDailyRecord({ elderId: ELDER.id, type: 'med', title: '服药打卡', content: content });
-  }
-  // 库存 -1
-  const med = (medList || []).find(m => m.id === medId);
-  if(med && window.DB && DB.updateMedication){
-    const next = Math.max(0, (Number(med.stock) || 0) - 1);
-    med.stock = next;
-    DB.updateMedication(medId, { stock: next });
-  }
-  medTaken[time + '|' + name] = true;
+  btn.disabled=true;
+  try{
+    const saved=await DB.publicData('medication.take',{elderId:ELDER.id,id:medId,time});
+    const med=medList.find(m=>m.id===medId);if(med)med.stock=saved.stock;
+  }catch(err){toast(err.code==='23505'?'本次已打卡':err.message);btn.disabled=false;return;}
+  medTaken[medId+'/'+time] = true;
   renderMeds();
   toast('已记录：' + time + ' ' + name);
   speak('好，' + name + ' 帮您记上了。');
 });
 
 setInterval(function(){
-  if(!medList.length) return;
-  loadMedTaken().then(renderMeds);
+  if(hasElderActivation()&&!document.hidden)loadMeds();
 }, 60000);
 
 /* ============ 小暖主动关怀：基于今日真实数据给建议 ============ */
@@ -2306,7 +2204,7 @@ function careContext(){
   (medList || []).forEach(m => {
     String(m.times || '').split(',').map(s => s.trim()).filter(Boolean).forEach(t => {
       total++;
-      if(medTaken[t + '|' + m.name]) { taken++; return; }
+      if(medTaken[m.id+'/'+t]||medTaken[t + '|' + m.name]) { taken++; return; }
       const over = now - minsOf(t);
       if(over > 180) miss = miss || (t + ' ' + m.name);
       else if(over >= 0) due = due || (t + ' ' + m.name);
@@ -2373,7 +2271,7 @@ async function renderCareTip(force){
     + '今日服药 ' + ctx.medTaken + '/' + ctx.medTotal
     + (ctx.medDue ? ('，到点未服：' + ctx.medDue) : '')
     + (ctx.medMiss ? ('，已漏服：' + ctx.medMiss) : '')
-    + '。心率 ' + ctx.bpm + '。请围绕「' + cat.name + '」说一句话。';
+    + '。最近心率（bpm） ' + (ctx.bpm??"暂无记录") + '。请围绕「' + cat.name + '」说一句话。';
 
   let text = await askLLMText(sys, user);
   if(!text) text = localCareTip(cat.k, ctx);
@@ -2403,20 +2301,19 @@ function maybeAnnounceMeds(){
 $('careNext').addEventListener('click', () => { careManual++; renderCareTip(true); });
 $('careSpeak').addEventListener('click', () => { speak($('careText').textContent); });
 
-function updateVitals(){
-  // 心率向目标值平滑靠拢：报警时维持高位，语音关怀下发后逐渐回落
-  const target = state.alertMode ? 112 : (isHomeMode() ? 76 : 80);
-  state.bpm = Math.min(125, Math.max(58, state.bpm + Math.round((target - state.bpm) * 0.3) + Math.round(Math.random() * 6 - 3)));
-  $('watchHr').textContent = state.bpm;
-  $('watchWarn').textContent = state.bpm > 90 ? '心率偏快 · 请留意休息' : (state.bpm < 60 ? '心率偏慢 · 请留意休息' : '心率正常 · 状态平稳');
-  const msHr = $('msHr');
-  if(msHr) msHr.textContent = '心率 ' + state.bpm + ' bpm';
-  // 居家：手环监测到异常立即触发语音关怀与家属/社区预警
-  if(isHomeMode() && state.bpm >= 100){ bandAlert(); }
-  if(state.bpm < 95){ state.bandAlerted = false; }
+async function updateVitals(){
+  if(!ELDER.id)return;
+  let value=null, label='暂无心率测量';
+  try{
+    const v=(await DB.listVitalSigns({elderId:ELDER.id,metric:'hr',limit:10})).find(Business.valid);
+    if(v){value=+v.value;label=new Date(v.recordedAt).toLocaleString('zh-CN')}
+  }catch(err){label='心率读取失败'}
+  state.bpm=value;
+  $('watchHr').textContent=value??'—';
+  $('watchWarn').textContent=label;
+  if($('msHr'))$('msHr').textContent=(value==null?'':value+' bpm · ')+label;
 }
-
-setInterval(updateVitals, 2000);
+setInterval(updateVitals,30000);
 
 /* =====================================================
  * 一键呼救（两步确认，防误触）
@@ -2428,19 +2325,18 @@ $('sosSureBtn').addEventListener('click', () => {
   $('sosModal').classList.remove('show');
   const ev = pushEmergency('button', '一键呼救按钮');
   showSosOverlayWith(ev);
-  speak('呼救已发出，护理站正在赶来。您别怕，我陪着你。');
+  speak('正在发送求助，紧急情况请直接拨打急救电话。您别怕，我陪着你。');
 });
 $('sosDismiss').addEventListener('click', () => {
   $('sosOverlay').classList.remove('show');
-  toast('呼救已解除');
+  toast('提醒已收起，请电话说明误触');
 });
 
 /* ===== 120 一键直拨 + 社区应急联动（视频远程指导） ===== */
 function eldercall120(){
   toast('正在拨打 120 急救电话…');
   speak('正在为您拨打一二零急救电话，请保持镇定，不要移动身体。');
-  const ev = pushEmergency('button', '老人端主动拨打 120 急救电话');
-  showSosOverlayWith(ev);
+  if(!$('sosOverlay').classList.contains('show'))showSosOverlayWith(pushEmergency('button','老人端打开急救拨号'));
   try{ location.href = 'tel:120'; }catch(e){}
 }
 $('sosCall120').addEventListener('click', eldercall120);
@@ -2459,10 +2355,10 @@ $('emgVideoHangup').addEventListener('click', () => {
 if(window.DB && DB.subscribeEmergencyEvents){
   DB.subscribeEmergencyEvents(function(p){
     const d = p.data || {};
-    if(!d.id) return;
-    if(d.elderId && ELDER.id && d.elderId !== ELDER.id) return;
+    if(!d.id || d.elderId!==ELDER.id || d.alertId!==$('sosOverlay').dataset.alert)return;
+    $('sosDelivery').textContent=d.status==='closed'?'已完成处置':'工作人员已接警';
     if(d.status === 'closed'){
-      $('sosOverlay').classList.remove('show');
+      toast('本次求助已完成处置');$('sosOverlay').classList.remove('show');
       $('emgVideoOverlay').classList.remove('show');
       return;
     }
@@ -2525,14 +2421,11 @@ $('watchOverlay').addEventListener('click', e => { if(e.target === $('watchOverl
 $('watchSos').addEventListener('click', () => {
   $('watchOverlay').classList.remove('show');
   const ev = pushEmergency('watch', '手表 SOS 呼救');
-  $('wsosAck').classList.remove('show');
-  $('wsosCode').textContent = ev.code;
-  $('watchSosOverlay').classList.add('show');
-  setTimeout(() => $('wsosAck').classList.add('show'), 1800);
+  showSosOverlayWith(ev);
   // 手机振动（若支持）
   if(navigator.vibrate){ try{ navigator.vibrate([300,150,300,150,600]); }catch(e){} }
   // TTS 朗读呼救提醒，模拟真实呼救
-  speak('正在呼叫护士站及家属，请保持镇定，我们马上到');
+  speak('正在发送求助，请保持镇定，紧急情况请直接拨打急救电话');
 });
 $('watchSosDismiss').addEventListener('click', () => {
   $('watchSosOverlay').classList.remove('show');
@@ -2572,6 +2465,7 @@ $('settingsClear').addEventListener('click', () => {
   $('setModel').value = DEFAULT_SETTINGS.model;
   $('setPush').value = DEFAULT_SETTINGS.pushUrl;
 });
+$('settingsClose').onclick = () => $('settingsModal').classList.remove('show');
 $('settingsModal').addEventListener('click', e => { if(e.target === $('settingsModal')) $('settingsModal').classList.remove('show'); });
 
 /* =====================================================
@@ -2639,7 +2533,7 @@ function cloudPushEmergency(ev){
 // 老人端：收到语音关怀（云端 Socket 与本地 storage 通道共用此入口）
 function receiveCare(p){
   state.alertMode = false;
-  toast('已收到护士站语音关怀，心率正在回落');
+  toast('已收到护士站语音关怀');
   if(p && p.text) speak(p.text);
 }
 
@@ -2661,18 +2555,16 @@ window.addEventListener('storage', e => {
  * ===================================================== */
 initGreeting();
 applyProfile();
+if(outbox.size&&hasElderActivation()){showSosOverlayWith([...outbox.values()].at(-1));flushSOS()}
 setSwitchUI();
 renderToday();
 updateVitals();
 initCloud();
 loadMeds();
-if(window.DB && DB.migrateLegacyOrders){
-  try{ DB.migrateLegacyOrders(ELDER.orgId || ELDER.org_id).catch(function(e){ console.warn('[elder] 旧叫单迁移失败：', e && e.message); }); }catch(e){}
-}
 loadElderServiceTasks();
 initElderServiceRealtime();
 addBubble('ai', isHomeMode()
-  ? (ELDER.name + '您好，我是小暖。手环已经连好啦，今天想聊点什么？使用下方的话筒跟我说就行。')
+  ? (ELDER.name + '您好，我是小暖。今天想聊点什么？使用下方的话筒跟我说就行。')
   : (ELDER.name + '您好，我是小暖。护士站已经接入，身体哪里不舒服随时喊我，使用话筒说话就行。'));
 
 // 进入页面时若已有最近下发的语音关怀（3 分钟内），补一次反馈兜底

@@ -40,6 +40,11 @@ test('static service serves the web entry and vendor SDK from its publication li
   const home = await fetch(base + '/');
   assert.equal(home.status, 200);
   assert.match(await home.text(), /暖阳伴/);
+  assert.equal((await fetch(base+'/business.js')).status,200);
+  const styles = await fetch(base+'/ui.css');
+  assert.equal(styles.status, 200);
+  assert.match(styles.headers.get('content-type'), /^text\/css/);
+  assert.equal((await fetch(base+'/ui.js')).status, 200);
   const vendor = await fetch(base + '/vendor/supabase-js.min.js?v=test', { method: 'HEAD' });
   assert.equal(vendor.status, 200);
   assert.match(vendor.headers.get('content-type'), /javascript/);
@@ -57,6 +62,13 @@ test('API starts and returns a JSON validation error with CORS for malformed sub
   assert.equal(response.status, 400);
   assert.equal(response.headers.get('access-control-allow-origin'), '*');
   assert.equal(typeof (await response.json()).error.message, 'string');
+});
+
+test('employee API denies missing login and V20 retires legacy public endpoints', async t => {
+  const base = await start(t, 'server/index.js', 'PORT', '推送服务已启动');
+  assert.equal((await fetch(base + '/api/staff')).status, 401);
+  assert.equal((await fetch(base + '/api/staff', {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status, 401);
+  assert.equal((await fetch(base + '/api/public/data')).status, 410);
 });
 
 test('archive writes surface cloud errors and cache only confirmed rows', async () => {

@@ -1,8 +1,8 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(f,'utf8').replace(/\r/g,'');
 const family=read('family.html'),elder=read('elder.html');
-for(const page of [family,elder,read('admin.html')]) for(const match of page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi))new vm.Script(match[1]);
-new vm.Script(read('db.js'));
+for(const page of [family,elder,read('admin.html'),read('index.html'),read('staff.html'),read('nurse.html')]) for(const match of page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi))new vm.Script(match[1]);
+new vm.Script(read('db.js'));new vm.Script(read('business.js'));
 const noop=()=>{}, controls={}, $=id=>controls[id]??={classList:{contains:()=>id==='emgDetail',remove:()=>controls[id].hidden=true,add:noop}};
 async function test(){
  const alert={elderId:'one',id:'cloud',code:'c1',ts:Date.now(),type:'emergency',createdAt:'now'};

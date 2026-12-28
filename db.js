@@ -36,6 +36,9 @@
     var volunteerAuth = safeLS('ylh_volunteer_auth_v1', null);
     if(onVolunteerPage) return { role: 'volunteer', token: volunteerAuth && volunteerAuth.token || '' };
     var session = safeLS('ylh_session_v1', null);
+    if(/\/(admin|nurse|pda)\.html$/i.test(location.pathname)) return null;
+    if(location.pathname.endsWith('/family.html')) session={role:'family'};
+    if(location.pathname.endsWith('/elder.html')) session={role:'elder'};
     if(session && session.role === 'elder'){
       var elderAuth = safeLS('ylh_elder_auth_v1', null);
       return { role: 'elder', token: elderAuth && elderAuth.token || '' };
@@ -48,223 +51,79 @@
     }
     return null;
   }
-  function publicApi(path, options, token){
-    var base = publicBase();
-    if(!base) return Promise.reject(new Error('未配置公共服务地址'));
-    var opts = Object.assign({}, options || {});
-    opts.headers = Object.assign({}, opts.headers || {}, { 'Content-Type': 'application/json' });
-    if(token) opts.headers.Authorization = 'Bearer ' + token;
-    return fetch(base + path, opts).then(function(resp){
-      return resp.text().then(function(text){
-        var data = {};
-        try{ data = text ? JSON.parse(text) : {}; }catch(e){ data = { error: { message: text } }; }
-        if(!resp.ok){
-          var err = new Error(data && data.error && data.error.message || ('公共端请求失败（HTTP ' + resp.status + '）'));
-          err.status = resp.status;
-          throw err;
-        }
-        return data;
-      });
-    });
+  async function rpc20(name, args){
+    const client=await requireCloud();
+    const {data,error}=await client.rpc(name,args);
+    if(error) throw Object.assign(new Error(error.message),{code:error.code});
+    return data;
   }
-  /* ============================================================
-   * V19 公共端：直连 Supabase 公网 REST（不再依赖自建 Express 服务）
-   * 背景：Render 已下线、局域网服务需同 WiFi → 改为 anon key 直连
-   * 会话保存在 localStorage.ylh_public_ctx_v1
-   * ============================================================ */
-  var LS_PUBLIC_CTX = 'ylh_public_ctx_v1';
-  function sbClient(){ return window.SUPABASE || null; }
-  function setPublicCtx(ctx){ try{ localStorage.setItem(LS_PUBLIC_CTX, JSON.stringify(ctx)); }catch(e){} }
-  function getPublicCtx(){ return safeLS(LS_PUBLIC_CTX, null); }
-  function clearPublicCtx(){ try{ localStorage.removeItem(LS_PUBLIC_CTX); }catch(e){} }
-  function publicErr(msg, code){
-    var e = new Error(msg); if(code) e.code = code; return e;
-  }
-  function sbOkay(r, what){
-    if(r && r.error) throw publicErr('云端' + (what || '查询') + '失败：' + (r.error.message || '未知错误'));
-    return r && r.data;
-  }
-  function mkId(prefix){
-    return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  }
-  /* 净化查询关键字：只保留数字/字母/下划线/@/点/短横，避免破坏 PostgREST or() 语法 */
-  function safeKw(s){ return String(s == null ? '' : s).trim().replace(/[^0-9A-Za-z_@.\-]/g, ''); }
-  /* 确保云端 SDK 就绪（App 冷启动时需要短暂等待） */
-  function ensureSdk(){
-    if(sbClient() && window.SUPABASE_READY) return Promise.resolve();
-    return waitReady(6000).then(function(){
-      if(!sbClient()) throw publicErr('云端客户端未就绪（请检查网络或刷新页面）', 'NO_SUPABASE');
-    });
-  }
-  /* 公共端数据分派：语义与原 /api/public/data 保持一致，返回 snake_case 原始行 */
-  function publicData(action, params){
-    var ctx = getPublicCtx();
-    if(!ctx) return Promise.reject(publicErr('请先完成老人激活、家属绑定或志愿者登录', 'PUBLIC_AUTH_REQUIRED'));
-    if(sbClient() && window.SUPABASE_READY) return runPublicData(action, params, ctx);
-    /* App 冷启动时 SDK 可能还没就绪 → 先等待，避免误判成"网络不通" */
-    return waitReady(6000).then(function(){
-      if(!sbClient()) throw publicErr('云端客户端未就绪（请检查网络或刷新页面）', 'NO_SUPABASE');
-      return runPublicData(action, params, ctx);
-    });
-  }
-  function runPublicData(action, params, ctx){
-    var sb = sbClient();
-    if(!sb) return Promise.reject(publicErr('云端客户端未就绪（请检查网络或刷新页面）', 'NO_SUPABASE'));
-    var p = params || {};
-    var orgId = ctx.orgId, elderId = ctx.elderId, volId = ctx.volunteerId;
-    var lim = Math.max(1, Math.min(500, Number(p.limit) || 100));
+  async function dashboardCounts(orgId){
+    const client = window.SUPABASE;
+    if(!client || !isReady() || !orgId) throw new Error('机构数据尚未连接');
 
-    try{
-      if(action === 'elder.get'){
-        return sb.from('elders').select('*').eq('id', elderId).limit(1)
-          .then(function(r){ var rows = sbOkay(r, '读取老人档案') || []; if(!rows.length) throw publicErr('老人档案不存在'); return rows[0]; });
-
-      }else if(action === 'alert.list'){
-        var aq = sb.from('alerts').select('*').eq('org_id', orgId).eq('elder_id', elderId);
-        if(p.status) aq = aq.eq('status', String(p.status));
-        return aq.order('created_at', { ascending: false }).limit(lim)
-          .then(function(r){ return sbOkay(r, '读取告警') || []; });
-
-      }else if(action === 'alert.insert'){
-        var arow = {
-          id: mkId('a'), org_id: orgId, elder_id: elderId, elder_name: ctx.elderName || ctx.name || null,
-          type: p.type || 'emergency', source: p.source || null,
-          level: p.level || 'critical', status: 'pending',
-          text: p.text || null, code: p.code || null, ts: Number(p.ts) || Date.now()
-        };
-        return sb.from('alerts').insert(arow).select()
-          .then(function(r){ var rows = sbOkay(r, '提交告警') || []; return rows[0] || arow; });
-
-      }else if(action === 'daily.insert'){
-        var drow = {
-          org_id: orgId, elder_id: elderId,
-          type: p.type || 'checkin', title: p.title || null, content: p.content || null,
-          value: (p.value == null || p.value === '') ? null : Number(p.value),
-          unit: p.unit || null,
-          record_date: p.recordDate || new Date().toISOString().slice(0, 10)
-        };
-        return sb.from('daily_records').insert(drow).select()
-          .then(function(r){ var rows = sbOkay(r, '写入日常记录') || []; return rows[0] || drow; });
-
-      }else if(action === 'daily.list'){
-        var dq = sb.from('daily_records').select('*').eq('org_id', orgId).eq('elder_id', elderId);
-        if(p.type) dq = dq.eq('type', String(p.type));
-        if(p.date) dq = dq.eq('record_date', String(p.date));
-        return dq.order('created_at', { ascending: false }).limit(lim)
-          .then(function(r){ return sbOkay(r, '读取日常记录') || []; });
-
-      }else if(action === 'medication.list'){
-        var mq = sb.from('medications').select('*').eq('org_id', orgId).eq('elder_id', elderId);
-        if(p.active === true) mq = mq.eq('active', true);
-        return mq.order('created_at', { ascending: true }).limit(100)
-          .then(function(r){ return sbOkay(r, '读取用药') || []; });
-
-      }else if(action === 'medication.take'){
-        return sb.from('medications').select('*').eq('id', String(p.id)).eq('org_id', orgId).eq('elder_id', elderId).limit(1)
-          .then(function(r){
-            var rows = sbOkay(r, '读取药品') || [];
-            if(!rows.length) throw publicErr('药品不存在或不属于当前老人');
-            var med = rows[0];
-            var stock = Math.max(0, (Number(med.stock) || 0) - 1);
-            return sb.from('medications').update({ stock: stock }).eq('id', med.id).select()
-              .then(function(r2){ var u = sbOkay(r2, '更新库存') || []; return u[0] || null; });
-          });
-
-      }else if(action === 'volunteer.me'){
-        return sb.from('volunteers').select('*').eq('id', volId).limit(1)
-          .then(function(r){ var rows = sbOkay(r, '读取志愿者档案') || []; if(!rows.length) throw publicErr('志愿者档案不存在'); return rows[0]; });
-
-      }else if(action === 'care_task.list'){
-        return sb.from('care_tasks').select('*').eq('org_id', orgId).eq('type', 'volunteer')
-          .or('volunteer_id.eq.' + volId + ',and(status.eq.pending,volunteer_id.is.null)')
-          .order('created_at', { ascending: false }).limit(100)
-          .then(function(r){ return sbOkay(r, '读取任务') || []; });
-
-      }else if(action === 'care_task.accept'){
-        return sb.from('care_tasks').update({
-          status: 'accepted', volunteer_id: volId, volunteer_name: ctx.volunteerName || null,
-          accepted_at: new Date().toISOString()
-        }).eq('id', String(p.id)).eq('org_id', orgId).eq('type', 'volunteer').eq('status', 'pending')
-          .or('volunteer_id.is.null,volunteer_id.eq.' + volId).select()
-          .then(function(r){
-            var rows = sbOkay(r, '接单') || [];
-            if(!rows.length) throw publicErr('任务已被接取、已处理或不属于当前机构');
-            return rows[0];
-          });
-
-      }else if(action === 'care_task.update'){
-        var urow = {};
-        if(p.status === 'done'){
-          urow.status = 'done'; urow.completed_at = new Date().toISOString();
-          urow.completed_by = p.completedBy || null;
-          urow.record_content = p.recordContent || null;
-          urow.record_photos = p.recordPhotos || null;
-          urow.duration_min = Math.max(1, Math.min(1440, Number(p.durationMin) || 1));
-        }else if(p.exception){
-          urow.exception = String(p.exception).slice(0, 1000);
-        }else{
-          return Promise.reject(publicErr('不支持的任务更新操作'));
-        }
-        return sb.from('care_tasks').update(urow)
-          .eq('id', String(p.id)).eq('org_id', orgId).eq('volunteer_id', volId).eq('status', 'accepted').select()
-          .then(function(r){
-            var rows = sbOkay(r, '更新任务') || [];
-            if(!rows.length) throw publicErr('任务不存在、未接单或已完成');
-            return rows[0];
-          });
-
-      }else if(action === 'work_order.list'){
-        var wq = sb.from('work_orders').select('*').eq('org_id', orgId).eq('volunteer_id', volId);
-        if(p.period) wq = wq.eq('period', String(p.period));
-        if(p.status) wq = wq.eq('status', String(p.status));
-        return wq.order('created_at', { ascending: false }).limit(100)
-          .then(function(r){ return sbOkay(r, '读取工单') || []; });
-
-      }else if(action === 'work_order.insert'){
-        return sb.from('care_tasks').select('*').eq('id', String(p.taskId)).eq('org_id', orgId)
-          .eq('volunteer_id', volId).eq('status', 'done').limit(1)
-          .then(function(r){
-            var rows = sbOkay(r, '读取任务') || [];
-            if(!rows.length) throw publicErr('仅已完成的本人的任务可以生成收益工单');
-            var task = rows[0];
-            var duration = Math.max(1, Math.min(1440, Number(task.duration_min) || 1));
-            var unitPrice = 30, subsidy = 10;
-            var wrow = {
-              id: 'WO' + Date.now().toString(36), org_id: orgId, volunteer_id: volId,
-              volunteer_name: ctx.volunteerName || null,
-              task_id: task.id, elder_name: task.elder_name || '社区老人',
-              service_type: task.service_type || task.title || '志愿服务',
-              duration_min: duration, unit_price: unitPrice, subsidy: subsidy,
-              amount: Math.round(unitPrice * duration / 60 + subsidy),
-              status: 'unsettled', period: new Date().toISOString().slice(0, 7)
-            };
-            return sb.from('work_orders').insert(wrow).select()
-              .then(function(r2){ var ins = sbOkay(r2, '生成工单') || []; return ins[0] || wrow; });
-          });
-
-      }else if(action === 'volunteer.incrementOrders'){
-        return sb.from('volunteers').select('*').eq('id', volId).eq('org_id', orgId).limit(1)
-          .then(function(r){
-            var rows = sbOkay(r, '读取志愿者') || [];
-            if(!rows.length) throw publicErr('志愿者档案不存在');
-            var v = rows[0];
-            return sb.from('volunteers').update({ total_orders: (Number(v.total_orders) || 0) + 1 })
-              .eq('id', v.id).eq('org_id', orgId).select()
-              .then(function(r2){ var u = sbOkay(r2, '更新服务次数') || []; return u[0] || v; });
-          });
-
-      }else if(action === 'emergency.list'){
-        var eq = sb.from('emergency_events').select('*').eq('org_id', orgId);
-        if(ctx.role === 'volunteer'){ if(volId) eq = eq.eq('volunteer_id', volId); }
-        else if(elderId){ eq = eq.eq('elder_id', elderId); }
-        if(p.status) eq = eq.eq('status', String(p.status));
-        return eq.order('created_at', { ascending: false }).limit(lim)
-          .then(function(r){ return sbOkay(r, '读取应急事件') || []; });
-      }
-      return Promise.reject(publicErr('不支持的数据操作：' + action, 'UNSUPPORTED_ACTION'));
-    }catch(err){
-      return Promise.reject(err);
+    const count = async (table, filter = query => query) => {
+      const { count, error } = await filter(client.from(table)
+        .select('org_id', {count:'exact',head:true}).eq('org_id',orgId))
+        .abortSignal(AbortSignal.timeout(12000));
+      if(error || !Number.isInteger(count)) throw error || new Error('未返回统计数量');
+      return {value:count};
+    };
+    const communityOrders = query => query.eq('workflow',true).eq('type','volunteer');
+    const queries = {
+      elders: count('elders'),
+      orders: count('care_tasks', communityOrders),
+      residents: count('admissions', query=>query.eq('state','active')),
+      enabledBeds: count('facility_beds', query=>query.eq('enabled',true)),
+      nursing: count('care_tasks', query=>query.in('type',['turnover','medication','vital_check','round']).in('status',['pending','accepted'])),
+      risks: count('alerts', query=>query.eq('is_simulated',false)),
+      completed: count('care_tasks', query=>communityOrders(query).eq('status','done')),
+      eligible: count('care_tasks', query=>communityOrders(query).not('status','in','(cancelled,rejected)'))
+    };
+    const settled = await Promise.allSettled(Object.values(queries));
+    const values = Object.fromEntries(Object.keys(queries).map((key,index)=>[
+      key,settled[index].status==='fulfilled' ? settled[index].value : {error:true}
+    ]));
+    function ratio(numerator,denominator,emptyNote){
+      if(numerator.error || denominator.error) return {error:true};
+      if(!denominator.value) return {note:emptyNote};
+      return {value:(100*numerator.value/denominator.value).toFixed(1)+'%',
+        note:numerator.value+' / '+denominator.value};
     }
+    const {elders,orders,residents,nursing,risks,enabledBeds,completed,eligible} = values;
+    return {elders,orders,residents,nursing,risks,
+      beds:ratio(residents,enabledBeds,'暂无启用床位'),
+      completion:ratio(completed,eligible,'暂无可计入的预约')};
+  }
+  function manage(op,p={}){return rpc20('manage20',{op,p});}
+  async function publicData(op,p={}){
+    const ctx=publicContext();
+    if(!ctx?.token) throw new Error('请先激活或绑定');
+    try{
+      const result=await rpc20('portal20',{ticket:ctx.token,op,p});
+      if(publicContext()?.token!==ctx.token) throw new Error('已切换授权');
+      return result;
+    }catch(err){
+      if(err.code==='28000' && publicContext()?.token===ctx.token)
+        window.dispatchEvent(new CustomEvent('nyb-revoked',{detail:ctx.role}));
+      throw err;
+    }
+  }
+  async function issueSession(kind,code,identity=''){
+    const session=await rpc20('session20',{kind,credential:String(code||'').trim(),identity_key:identity});
+    const op=kind==='volunteer'?'volunteer.me':'elder.get';
+    const row=await rpc20('portal20',{ticket:session.token,op,p:{}});
+    if(kind==='volunteer'){
+      safeSetLS('ylh_volunteer_auth_v1',{...session,volunteerId:row.id});
+      safeSetLS('ylh_vol_id',row.id);
+      return camelRow(row);
+    }
+    const elder=camelRow(row);
+    if(kind==='elder'){
+      safeSetLS('ylh_elder_auth_v1',{...session,elderId:elder.id});
+      safeSetLS('ylh_session_v1',{role:'elder',elderId:elder.id,name:elder.name,ts:Date.now()});
+      cacheElder(elder);
+    }
+    return {...session,elder};
   }
   function cacheElder(elder){
     if(!elder || !elder.id) return;
@@ -273,89 +132,17 @@
     if(idx >= 0) list[idx] = Object.assign({}, list[idx], elder); else list.push(elder);
     safeSetLS(LS_KEY_ELDERS, list);
   }
-  function activateElder(code){
-    var kw = safeKw(code);
-    if(!kw) return Promise.reject(publicErr('请输入老人手机号或授权码'));
-    return ensureSdk().then(function(){
-    var sb = sbClient();
-    return sb.from('elders').select('*').or('invite_code.eq.' + kw + ',phone.eq.' + kw).limit(1)
-      .then(function(r){
-        var rows = sbOkay(r, '查询老人') || [];
-        if(!rows.length) throw publicErr('未找到匹配的老人，请核对授权码或手机号', 'ELDER_NOT_FOUND');
-        var elder = camelRow(rows[0]);
-        var exp = Date.now() + 7 * 864e5;
-        setPublicCtx({ role:'elder', elderId: elder.id, elderName: elder.name, orgId: elder.orgId, ts: Date.now() });
-        safeSetLS('ylh_elder_auth_v1', { token: 'local-' + elder.id, expiresAt: exp, elderId: elder.id });
-        safeSetLS('ylh_session_v1', { role: 'elder', elderId: elder.id, name: elder.name + '（老人端）', ts: Date.now() });
-        cacheElder(elder);
-        return { elder: elder, expiresAt: exp };
-      });
-    });
+  function activateElder(code){return issueSession('elder',code);}
+  function bindFamily(code){return issueSession('family',code);}
+  function loginVolunteer(id,code){return issueSession('volunteer',code,id);}
+  async function getPublicSession(){
+    const role=publicContext()?.role;
+    if(role==='volunteer') return {role,volunteer:await publicData('volunteer.me')};
+    return {role,elder:camelRow(await publicData('elder.get'))};
   }
-  function bindFamily(credential){
-    var kw = safeKw(credential);
-    if(!kw) return Promise.reject(publicErr('请输入老人手机号或授权码'));
-    return ensureSdk().then(function(){
-    var sb = sbClient();
-    return sb.from('elders').select('*').or('invite_code.eq.' + kw + ',phone.eq.' + kw).limit(1)
-      .then(function(r){
-        var rows = sbOkay(r, '查询老人') || [];
-        if(!rows.length) throw publicErr('未找到匹配的老人，请核对手机号或授权码', 'ELDER_NOT_FOUND');
-        var elder = camelRow(rows[0]);
-        var exp = Date.now() + 7 * 864e5;
-        setPublicCtx({ role:'family', elderId: elder.id, elderName: elder.name, orgId: elder.orgId, ts: Date.now() });
-        cacheElder(elder);
-        return { elder: elder, token: 'local-' + elder.id, expiresAt: exp };
-      });
-    });
-  }
-  /* 志愿者登录：手机号/编号 + 口令
-   * 口令规则（V19）：手机号后 6 位即口令；同时兼容云端 access_code 旧口令 */
-  function loginVolunteer(identity, accessCode){
-    var kw = safeKw(identity);
-    var code = String(accessCode || '').trim();
-    if(!kw) return Promise.reject(publicErr('请输入手机号或志愿者编号'));
-    if(!code) return Promise.reject(publicErr('请输入登录口令'));
-    return ensureSdk().then(function(){
-    var sb = sbClient();
-    return sb.from('volunteers').select('*').or('phone.eq.' + kw + ',id.eq.' + kw).limit(1)
-      .then(function(r){
-        var rows = sbOkay(r, '查询志愿者') || [];
-        if(!rows.length) throw publicErr('未找到该志愿者，请核对手机号或编号', 'VOLUNTEER_NOT_FOUND');
-        var row = rows[0];
-        var phone = String(row.phone || '');
-        var byTail = phone.length >= 6 && phone.slice(-6) === code;
-        var byStored = !!(row.access_code && String(row.access_code).toUpperCase() === code.toUpperCase());
-        if(!byTail && !byStored){
-          throw publicErr('登录口令不正确（默认口令是手机号后 6 位）', 'BAD_ACCESS_CODE');
-        }
-        var volunteer = camelRow(row);
-        var exp = Date.now() + 7 * 864e5;
-        setPublicCtx({ role:'volunteer', volunteerId: volunteer.id, volunteerName: volunteer.name,
-          orgId: volunteer.orgId, ts: Date.now() });
-        safeSetLS('ylh_volunteer_auth_v1', { token: 'local-' + volunteer.id, expiresAt: exp, volunteerId: volunteer.id });
-        safeSetLS('ylh_vol_id', volunteer.id);
-        return volunteer;
-      });
-    });
-  }
-  function getPublicSession(){
-    var ctx = getPublicCtx();
-    if(!ctx) return Promise.reject(publicErr('公共端登录已过期，请重新登录'));
-    if(ctx.role === 'elder' || ctx.role === 'family'){
-      return publicData('elder.get').then(function(row){
-        if(row) cacheElder(camelRow(row));
-        return { role: ctx.role, elder: row ? camelRow(row) : null };
-      });
-    }
-    return publicData('volunteer.me').then(function(row){
-      return { role: 'volunteer', volunteer: camelRow(row) };
-    });
-  }
-  function revokePublicToken(token){
-    clearPublicCtx();
-    try{ localStorage.removeItem('ylh_volunteer_auth_v1'); }catch(e){}
-    return Promise.resolve();
+  async function revokePublicToken(token){
+    if(!token || token.startsWith('local-')) return;
+    await rpc20('portal20',{ticket:token,op:'logout',p:{}}).catch(e=>console.warn('远程注销未确认',e.message));
   }
   function withStaffOrg(row){
     if(_staffOrgId) row.org_id = _staffOrgId;
@@ -450,6 +237,7 @@
     return {
       id: row.id,
       orgId: row.org_id,
+      archiveState:row.archive_state,careNeeds:row.care_needs,scopes:row.scopes,handler:row.handler,workflow:row.workflow,steps:row.steps,score:row.score,review:row.review,
       name: row.name,
       age: row.age,
       gender: row.gender,
@@ -471,7 +259,7 @@
       content: row.content,
       value: row.value,
       unit: row.unit,
-      recordDate: row.record_date,
+      recordDate: row.record_date, doseKey:row.dose_key,
       // care_tasks
       assignee: row.assignee,
       shift: row.shift,
@@ -1002,20 +790,21 @@
   function listAlerts(filter){
     var f = filter || {};
     if(publicContext()) return publicData('alert.list', f).then(camelRows);
+    if(f.cloudOnly && !isReady()) return Promise.reject(new Error('云端数据库未连接'));
     if(!isReady()){
       var all = safeLS(LS_KEY_EMERGENCY, []);
       if(f.elderId) all = all.filter(function(x){ return x.elderId === f.elderId; });
       if(f.status) all = all.filter(function(x){ return x.status === f.status; });
       return Promise.resolve(all);
     }
-    var q = window.SUPABASE.from('alerts').select('*').order('created_at', { ascending: false });
+    var q = withOrg(window.SUPABASE.from('alerts').select('*'),_staffOrgId).order('created_at', { ascending: false });
     if(f.elderId) q = q.eq('elder_id', f.elderId);
     if(f.status) q = q.eq('status', f.status);
     if(f.limit) q = q.limit(f.limit);
     return q.then(function(r){
       if(r.error) throw r.error;
       return camelRows(r.data);
-    }).catch(function(){ return safeLS(LS_KEY_EMERGENCY, []); });
+    });
   }
 
   function updateAlertStatus(id, status){
@@ -1060,6 +849,7 @@
   function listDailyRecords(filter){
     var f = filter || {};
     if(publicContext()) return publicData('daily.list', f).then(camelRows);
+    if(f.cloudOnly && !isReady()) return Promise.reject(new Error('云端数据库未连接'));
     if(!isReady()){
       var all = safeLS(LS_KEY_DAILY, []);
       if(f.elderId) all = all.filter(function(x){ return x.elder_id === f.elderId; });
@@ -1075,7 +865,7 @@
     return q.then(function(r){
       if(r.error) throw r.error;
       return camelRows(r.data);
-    }).catch(function(){ return safeLS(LS_KEY_DAILY, []); });
+    }).catch(function(error){ if(f.cloudOnly) throw error; return safeLS(LS_KEY_DAILY, []); });
   }
 
   // ======================================================
@@ -1109,6 +899,7 @@
 
   /* 机构护理任务：返回真实插入结果，失败会 throw（给 admin 生成任务用） */
   function createCareTask(data){
+    if(publicContext())return publicData('order.create',data).then(camelRow);
     var row = {
       org_id: data.orgId || _staffOrgId || null,
       elder_id: data.elderId || null,
@@ -1166,6 +957,7 @@
 
   /* 公共端：按老人读取非应急处置的生活服务任务（老人/家属“我的订单”） */
   function listServiceTasksByElder(elderId, orgId){
+    if(publicContext())return publicData('care_task.list',{elderId}).then(camelRows);
     if(!elderId) return Promise.resolve([]);
     return requireCloud().then(function(sb){
       var q = sb.from('care_tasks').select('*')
@@ -1181,6 +973,7 @@
 
   /* 公共端：直接订阅 care_tasks，页面自行按 elderId 过滤；不使用服务端轮询 */
   function subscribeServiceTasks(cb){
+    if(publicContext())return subscribePublicTable('care_tasks',cb);
     return waitReady(8000).then(function(ready){
       if(!ready) throw new Error('Supabase 未就绪');
       var chName = 'rt-service-tasks-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
@@ -1255,9 +1048,7 @@
     var random = new Uint8Array(8);
     if(window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(random);
     else for(var i = 0; i < random.length; i++) random[i] = Math.floor(Math.random() * 256);
-    /* V19：口令规则改为手机号后 6 位（注册无需管理员分发） */
-    var tail = data.phone ? String(data.phone).replace(/\D/g, '').slice(-6) : '';
-    var accessCode = data.accessCode || tail || Array.prototype.map.call(random, function(n){
+    var accessCode = data.accessCode || Array.prototype.map.call(random, function(n){
       return ('0' + n.toString(16)).slice(-2);
     }).join('').slice(0, 10).toUpperCase();
     var row = {
@@ -1351,6 +1142,7 @@
   function listMedications(filter){
     var f = filter || {};
     if(publicContext()) return publicData('medication.list', f).then(camelRows);
+    if(f.cloudOnly && !isReady()) return Promise.reject(new Error('云端数据库未连接'));
     if(!isReady()) return Promise.resolve(safeLS('ylh_meds_v1', []));
     var q = window.SUPABASE.from('medications').select('*').order('created_at', { ascending: true });
     if(f.elderId) q = q.eq('elder_id', f.elderId);
@@ -1360,7 +1152,7 @@
       var rows = camelRows(r.data);
       safeSetLS('ylh_meds_v1', rows);
       return rows;
-    }).catch(function(){ return safeLS('ylh_meds_v1', []); });
+    });
   }
 
   function insertMedication(data){
@@ -1378,18 +1170,17 @@
       expiry_date: data.expiryDate || null,
       active: data.active !== false
     };
-    if(isReady()){
+    return requireCloud().then(async sb=>{
       withStaffOrg(row);
-      window.SUPABASE.from('medications').insert(row).then(function(r){
-        if(r.error) console.warn('[DB.insertMedication]', r.error.message);
-      });
-    }
-    return Promise.resolve(row.id);
+      const {error}=await sb.from('medications').insert(row);
+      if(error)throw error;
+      return row.id;
+    });
   }
 
   function updateMedication(id, patch){
-    if(publicContext()) return publicData('medication.take', { id: id }).then(camelRow);
-    if(!isReady()) return Promise.resolve();
+    if(publicContext()) return publicData('medication.take', { id: id,time:patch.time }).then(camelRow);
+    if(!isReady())return Promise.reject(new Error('云端未连接'));
     var row = {};
     if(patch.stock !== undefined) row.stock = patch.stock;
     if(patch.active !== undefined) row.active = patch.active;
@@ -1398,7 +1189,7 @@
     if(patch.note !== undefined) row.note = patch.note;
     if(patch.expiryDate !== undefined) row.expiry_date = patch.expiryDate || null;
     return window.SUPABASE.from('medications').update(row).eq('id', id).then(function(r){
-      if(r.error) console.warn('[DB.updateMedication]', r.error.message);
+      if(r.error)throw r.error;
     });
   }
 
@@ -1427,10 +1218,11 @@
       var rows = camelRows(r.data);
       safeSetLS(LS_KEY_EMG_EVENTS, rows, 50);
       return rows;
-    }).catch(function(){ return safeLS(LS_KEY_EMG_EVENTS, []); });
+    });
   }
 
   function insertEmergencyEvent(data){
+    if(!isReady())return Promise.reject(new Error('接警需要连接云端'));
     var now = new Date().toISOString();
     var row = {
       id: data.id || ('ee' + Date.now() + Math.random().toString(36).slice(2,6)),
@@ -1451,10 +1243,6 @@
       created_at: now,
       updated_at: now
     };
-    // 本地缓存
-    var ls = safeLS(LS_KEY_EMG_EVENTS, []);
-    ls.unshift(camelRow(row));
-    safeSetLS(LS_KEY_EMG_EVENTS, ls, 50);
     if(isReady()){
       withStaffOrg(row);
       return window.SUPABASE.from('emergency_events').insert(row).then(function(r){
@@ -1466,6 +1254,7 @@
   }
 
   function updateEmergencyEvent(id, patch){
+    if(!isReady())return Promise.reject(new Error('处置需要连接云端'));
     var row = { updated_at: new Date().toISOString() };
     if(patch.status !== undefined)        row.status = patch.status;
     if(patch.called120 !== undefined)     row.called_120 = !!patch.called120;
@@ -1475,18 +1264,8 @@
     if(patch.videoRoom !== undefined)     row.video_room = patch.videoRoom;
     if(patch.timeline !== undefined)      row.timeline = patch.timeline;
     if(patch.address !== undefined)       row.address = patch.address;
-    // 本地
-    var ls = safeLS(LS_KEY_EMG_EVENTS, []);
-    var idx = ls.findIndex(function(x){ return x.id === id; });
-    if(idx >= 0){
-      var changes = camelRow(row);
-      Object.keys(changes).forEach(function(key){
-        if(changes[key] !== undefined) ls[idx][key] = changes[key];
-      });
-      safeSetLS(LS_KEY_EMG_EVENTS, ls, 50);
-    }
     if(isReady()){
-      return window.SUPABASE.from('emergency_events').update(row).eq('id', id).then(function(r){
+      return window.SUPABASE.from('emergency_events').update(row).eq('id', id).select('id').single().then(function(r){
         if(r.error) throw r.error;
       });
     }
@@ -1512,20 +1291,12 @@
   }
 
   /* 家属绑定真实会话（只读视图，不含 token_hash） */
-  function listFamilyBindings(filter){
-    var f = filter || {};
-    return requireCloud().then(function(sb){
-      var q = sb.from('family_bindings_safe').select('*').order('created_at', { ascending: false });
-      q = withOrg(q, f.orgId || _staffOrgId);
-      if(f.elderId) q = q.eq('elder_id', f.elderId);
-      return q;
-    }).then(function(r){
-      if(r.error) throw r.error;
-      return camelRows(r.data);
-    });
+  async function listFamilyBindings(){
+    return (await manage('grants')).map(r=>({...camelRow(r),revokedAt:r.revoked_at}));
   }
 
   function listVitalSigns(filter){
+    if(publicContext())return publicData('vital.list',filter||{}).then(camelRows);
     var f = filter || {};
     return requireCloud().then(function(sb){
       var q = sb.from('vital_signs').select('*').order('recorded_at', { ascending: false });
@@ -1564,6 +1335,7 @@
   }
 
   function listCareRecords(filter){
+    if(publicContext())return publicData('care.list',filter||{}).then(camelRows);
     var f = filter || {};
     return requireCloud().then(function(sb){
       var q = sb.from('care_records').select('*').order('recorded_at', { ascending: false });
@@ -1604,6 +1376,7 @@
   }
 
   function listDailyBriefs(filter){
+    if(publicContext())return publicData('brief.list',filter||{}).then(camelRows);
     var f = filter || {};
     return requireCloud().then(function(sb){
       var q = sb.from('daily_briefs').select('*').order('created_at', { ascending: false });
@@ -1806,6 +1579,7 @@
     if(_channels[chName]){ try{ _channels[chName].unsubscribe(); }catch(e){} }
     var previous = {}, first = true, stopped = false, timer = null;
     function loadRows(){
+      if(table === 'daily_briefs') return listDailyBriefs();
       if(table === 'elders') return listElders();
       if(table === 'alerts') return listAlerts({ limit: 50 });
       if(table === 'daily_records') return listDailyRecords({ limit: 50 });
@@ -1841,7 +1615,7 @@
     }
     var channel = { unsubscribe: function(){ stopped = true; if(timer) clearInterval(timer); } };
     _channels[chName] = channel;
-    poll(); timer = setInterval(poll, table === 'emergency_events' ? 2500 : 10000);
+    poll(); timer = setInterval(poll, ['care_tasks','emergency_events'].includes(table) ? 2500 : 10000);
     return channel;
   }
 
@@ -1902,6 +1676,7 @@
 
   /* 家属端读取 AI 每日简报：直接订阅 daily_briefs（V17 已加入 publication） */
   function subscribeDailyBriefs(cb){
+    if(publicContext())return subscribePublicTable('daily_briefs',cb);
     return waitReady(8000).then(function(ready){
       if(!ready) throw new Error('Supabase 未就绪');
       var chName = 'rt-daily_briefs-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
@@ -1921,10 +1696,12 @@
   // 导出全局 API
   // ======================================================
   window.DB = {
+    manage, publicData,
     ready: isReady,
     waitReady: waitReady,
     camelRow: camelRow,
     // 云端强校验查询（机构端用，失败会 throw，不静默回退）
+    dashboardCounts: dashboardCounts,
     listEldersCloud: listEldersCloud,
     listVolunteersCloud: listVolunteersCloud,
     listCareTasksCloud: listCareTasksCloud,

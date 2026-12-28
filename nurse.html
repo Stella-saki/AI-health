@@ -216,9 +216,12 @@
 </style>
 <script src="deploy-config.js"></script>
 <script src="supabase-init.js?v=20261223a"></script>
-<script src="db.js?v=20261223b"></script>
+<script src="db.js?v=20"></script>
+<script src="business.js?v=20"></script>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js" defer></script>
 </head>
-<body>
+<body class="ui ui-field">
 
 <!-- 手机端访问：优雅提示，避免大屏表格错乱 -->
 <div class="mobile-guard" role="alert">
@@ -289,6 +292,7 @@
     <div class="content">
       <!-- 总览 -->
       <section id="page-overview" class="page on">
+<section class="warm-field-intro"><h2>护士站安全概览</h2><p>从床位态势查看在住老人、设备与实时告警</p></section>
         <div class="kpis" id="kpis"></div>
         <div class="ov-grid">
           <div class="panel">
@@ -543,7 +547,7 @@
       const a = alarms.find(x => x.residentId === r.id && isActive(x) && (x.level === 'critical' || x.level === 'important'))
              || alarms.find(x => x.residentId === r.id && isActive(x));
       const cls = st === 'normal' ? '' : st;
-      const alarmTxt = a ? ((LV[a.level]||'') + ' · ' + (a.typeLabel || a.type)) : (st === 'offline' ? '设备离线' : '体征平稳');
+      const alarmTxt = a ? ((LV[a.level]||'') + ' · ' + (a.typeLabel || a.type)) : (st === 'offline' ? '设备离线' : '暂无活动告警');
       return '<div class="room ' + cls + '" data-resident="' + esc(r.id) + '">'
         + '<div class="r-no">' + esc(r.roomId) + ' 房 · ' + esc(String(r.bedId).split('-')[1]) + ' 床</div>'
         + '<div class="r-name">' + esc(r.name) + '</div>'
@@ -610,7 +614,7 @@
       + '<div class="info-line"><span class="k">年龄/性别</span><span class="v">' + r.age + ' 岁 · ' + esc(r.gender||'') + '</span></div>'
       + '<div class="info-line"><span class="k">护理等级</span><span class="v">' + esc(r.careLevel||'') + '</span></div>'
       + '<div class="info-line"><span class="k">责任护理员</span><span class="v">' + esc(r.responsibleNurseId||'') + '</span></div>'
-      + '<div class="info-line"><span class="k">生命基线</span><span class="v">心率 ' + (r.baseline?r.baseline.hr:'--') + ' bpm · 呼吸 ' + (r.baseline?r.baseline.rr:'--') + ' 次/分</span></div>'
+      + '<div class="info-line"><span class="k">生命基线</span><span class="v">心率 ' + (r.baseline?.hr??'--') + ' bpm · 呼吸 ' + (r.baseline?.rr??'--') + ' 次/分</span></div>'
       + '<div class="info-line"><span class="k">风险标签</span><span class="v"><div class="chips">' + ((r.riskTags&&r.riskTags.length)?r.riskTags.map(t=>'<span class="chip">'+esc(t)+'</span>').join(''):'<span class="chip">无</span>') + '</div></span></div>'
       + '</div>';
     const right = '<div class="panel">'

@@ -5,11 +5,11 @@ const path = require('path');
 const publicFiles = new Set([
   'index.html', 'elder.html', 'family.html', 'admin.html', 'staff.html',
   'pda.html', 'nurse.html', 'care-pda.html', 'handover.html', 'consumables.html',
-  'safetyRules.js', 'echarts.min.js', 'deploy-config.js', 'db.js',
+  'safetyRules.js', 'echarts.min.js', 'deploy-config.js', 'db.js', 'business.js','ui.css','ui.js',
   'supabase-init.js', 'institution-monitor.js', 'app-type.js',
   'vendor/supabase-js.min.js',
 ]);
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8' };
+const mime = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8' };
 const port = Number(process.env.STATIC_PORT || 8123);
 
 const server = http.createServer((req, res) => {

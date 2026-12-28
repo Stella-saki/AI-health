@@ -85,8 +85,10 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 <script src="deploy-config.js"></script>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js" defer></script>
 </head>
-<body>
+<body class="ui ui-field">
 
 <header class="topbar">
   <button id="backBtn" aria-label="返回角色选择" onclick="location.href='index.html'" style="width:36px;height:36px;flex:0 0 auto;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center">‹</button>
@@ -104,6 +106,7 @@
 </div>
 
 <main>
+<section class="warm-field-intro"><h2>护理打卡</h2><p>查看分配任务并记录执行结果</p></section>
   <div class="sec-h">今日任务<span class="cnt" id="taskCount">0</span></div>
   <div class="tasks" id="taskList"></div>
 

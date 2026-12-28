@@ -585,9 +585,12 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
 </style>
 <script src="deploy-config.js"></script>
 <script src="supabase-init.js?v=20261223a"></script>
-<script src="db.js?v=20261223b"></script>
+<script src="db.js?v=20"></script>
+<script src="business.js?v=20"></script>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js" defer></script>
 </head>
-<body>
+<body class="ui ui-family">
 
 <!-- ========== 家属绑定视图（前端路由 #/bind） ========== -->
 <section class="bind-view" id="bindView">
@@ -599,14 +602,12 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
     </header>
 
     <div class="bind-form">
-      <label class="bind-label" for="bindInput">请输入老人手机号或授权码</label>
+      <label class="bind-label" for="bindInput">请输入家属一次性授权码</label>
       <div class="bind-field">
-        <input id="bindInput" type="text" autocomplete="off" placeholder="请输入老人手机号或授权码">
+        <input id="bindInput" type="text" autocomplete="off" placeholder="请输入家属一次性授权码">
       </div>
       <button class="bind-primary" id="bindBtn">确认绑定</button>
-      <div class="bind-hint">* 演示环境，请直接点击【快捷绑定演示老人】</div>
-      <button class="bind-demo" id="demoBind">快捷绑定演示老人</button>
-      <div class="bind-sub">同步绑定另一位演示老人，便于演示多老人切换<br>演示授权码：2026121 / 2026122</div>
+      <div class="bind-hint">请使用机构为您签发的家属一次性码，30 分钟内有效。</div>
     </div>
 
     <div class="bind-bound" id="boundCard" hidden>
@@ -670,18 +671,27 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
 
     <!-- ===== 数据概览 ===== -->
     <section class="tabpage active" id="tab-overview">
+      <section class="ui-family-summary" aria-label="当前授权">
+        <header class="family-care-head"><div><h2>亲情照护</h2><p>看健康记录、护理动态与异常通知</p></div><strong>照护信息授权</strong></header>
+        <p id="uiFamilyScopes" role="status">正在核验授权…</p>
+        <p id="uiFamilyExpiry"></p>
+        <div class="ui-family-actions">
+          <button id="uiFamilyAlerts" type="button" hidden>异常通知</button>
+          <button id="uiFamilyRecords" type="button" hidden>健康与护理记录</button>
+        </div>
+      </section>
       <div class="grid">
         <!-- 心率 -->
         <div class="card hr-card danger" id="hrCard">
           <div class="card-head">
-            <span class="card-title">实时心率</span>
-            <span class="chip chip-danger" id="hrChip">偏高</span>
+            <span class="card-title">最近心率</span>
+            <span class="chip chip-danger" id="hrChip">--</span>
           </div>
-          <div class="hr-num"><b class="num" id="hrVal">116</b><small>bpm</small></div>
+          <div class="hr-num"><b class="num" id="hrVal">--</b><small>bpm</small></div>
           <svg class="spark" viewBox="0 0 200 44" preserveAspectRatio="none">
-            <polyline id="hrSpark" points="3,22 40,18 77,26 114,14 151,24 197,20"/>
+            <polyline id="hrSpark" points=""/>
           </svg>
-          <div class="hr-foot"><span>静息参考 60–100 bpm</span><span class="up" id="hrTrend">↑ 较昨日同期偏高</span></div>
+          <div class="hr-foot"><span>测量时间</span><span class="up" id="hrTrend">--</span></div>
         </div>
 
         <!-- 步数 -->
@@ -692,9 +702,9 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
               <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
               <circle class="ring-fg" id="stepRing" cx="50" cy="50" r="42"></circle>
             </svg>
-            <div class="ring-num"><b class="num" id="stepVal">2222</b><small>步</small></div>
+            <div class="ring-num"><b class="num" id="stepVal">--</b><small>步</small></div>
           </div>
-          <div class="steps-foot">目标 6000 步 · 完成 37%</div>
+          <div class="steps-foot">尚无测量</div>
         </div>
 
         <!-- 情绪 -->
@@ -706,11 +716,11 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
               <circle class="mood-ring-calm" id="moodRingCalm" cx="50" cy="50" r="42"></circle>
               <circle class="mood-ring-anx" id="moodRingAnx" cx="50" cy="50" r="42"></circle>
             </svg>
-            <div class="mood-ring-center"><b id="moodRingPct">80%</b><small id="moodRingLabel">状态平稳</small></div>
+            <div class="mood-ring-center"><b id="moodRingPct">—</b><small id="moodRingLabel">暂无记录</small></div>
           </div>
           <div class="mood-legend">
-            <span><i class="dot calm"></i>平稳<b id="moodCalmVal">80%</b></span>
-            <span><i class="dot anx"></i>焦虑<b id="moodAnxVal">20%</b></span>
+            <span><i class="dot calm"></i>平稳<b id="moodCalmVal">—</b></span>
+            <span><i class="dot anx"></i>焦虑<b id="moodAnxVal">—</b></span>
           </div>
         </div>
       </div>
@@ -720,12 +730,13 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
         <div class="card-head"><span class="card-title">近 7 天心率趋势</span><span class="muted" id="hr7Stats">--</span></div>
         <div id="hr7Chart" class="hr7-chart"></div>
         <div class="profile-box">
-          <div class="profile-row"><span class="p-label">护理等级</span><b class="p-care" id="pCare">二级护理</b></div>
+          <div class="profile-row"><span class="p-label">护理等级</span><b class="p-care" id="pCare">未填写</b></div>
           <div class="profile-row"><span class="p-label">既往病史</span><span id="pHistory">暂无记录</span></div>
-          <div class="profile-row"><span class="p-label">过敏史</span><span id="pAllergy" class="p-allergy">无已知过敏</span></div>
+          <div class="profile-row"><span class="p-label">过敏史</span><span id="pAllergy" class="p-allergy">未填写</span></div>
         </div>
       </div>
 
+      <section id="bizFamily"></section>
       <!-- 代办服务：居家老人可由家属代下单 → 流转到联合后台工单池 -->
       <div class="section-title">代办服务</div>
       <div class="card" id="serviceCard">
@@ -752,7 +763,7 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
         <div class="insight-head">
           <div class="ai-ava">AI</div>
           <div style="flex:1">
-            <div class="insight-title">小暖 · AI 洞察</div>
+            <div class="insight-title">小暖 · AI 辅助建议（非诊断）</div>
             <div class="insight-sub" id="insightTime">正在分析今日数据…</div>
           </div>
         </div>
@@ -801,7 +812,7 @@ body{background:#F5F7FA;font-size:13px;color:#1F2329}
             <div class="insight-sub">基于今日体征与记录生成</div>
           </div>
         </div>
-        <div class="insight-text" id="aiInsightFull">正在生成关怀建议…</div>
+        <div class="insight-text" id="aiInsightFull" role="status">正在生成关怀建议…</div>
         <div class="insight-foot">
           <span class="badge-local" id="insightBadge2">本地安全模式</span>
           <button class="link-btn" id="refreshInsight2">重新生成 →</button>
@@ -947,7 +958,7 @@ const BIND_KEY = 'ylh_family_bind_v1';
 function getBinding(){
   const b = load(BIND_KEY, null);
   if(!b || !Array.isArray(b.elders)) return null;
-  b.elders = b.elders.filter(x => x && x.id && x.token);
+  b.elders = b.elders.filter(x => x && x.id && x.elder && x.token && !x.token.startsWith('local-') && Date.parse(x.expiresAt)>Date.now());
   if(!b.elders.length) return null;
   if(!b.elders.some(x => x.id === b.activeId)) b.activeId = b.elders[0].id;
   return b;
@@ -981,7 +992,7 @@ const elderShort = () => {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROOM_ID = 'wangyeye_001';
-const SOURCE_LABEL = {button:'一键呼救', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
+const SOURCE_LABEL = {manual:'健康异常',button:'一键呼救', watch:'手表 SOS', voice:'语音求助', band:'手环心率异常'};
 
 const DEFAULT_SETTINGS = {
   pushUrl: (window.NYB_CONFIG && NYB_CONFIG.push) || 'http://localhost:3000',
@@ -1019,14 +1030,14 @@ function agoText(ts){ if(!ts) return '时间不详'; const m = Math.max(0, Math.
 /* =====================================================
  * 本地数据
  * ===================================================== */
-let emgList = load('ylh_emergency_v1', []);
-let careMsgs = load('ylh_care_family_v1', []);
+let emgList = [];
+let careMsgs = [];
 let detailEv = null, syncingElder = null;
 let currentEv = null;
 let lastCareTs = 0, currentCare = null, careBannerTimer = null;
 
 /* ===== 全景家属看板：老人居住状态 / 今日动态 / 代办服务 / SOS 红弹窗 ===== */
-const ORDER_STATUS_TEXT = {pending:'待派单', accepted:'处理中', done:'已完成'};
+const ORDER_STATUS_TEXT=Business.statuses;
 const myEmgs = () => emgList.filter(ev => ev.elderId === elderInfo.id);
 let familyServiceTasks = [];
 let familyServiceError = '';
@@ -1083,7 +1094,7 @@ async function loadFamilyVitals(){
   }
   try{
     const rows = await DB.listVitalSigns({ orgId: elderInfo.orgId || elderInfo.org_id, elderId: elderInfo.id, limit: 300 });
-    familyVitals = rows || [];
+    familyVitals = (rows||[]).filter(v=>v.elderId===elderInfo.id && !v.isSimulated && v.source!=='simulator' && v.recordedAt && v.value!=null && (Business.valid(v)||v.metric==='steps'));
     familyVitalsError = '';
     const latest = {};
     familyVitals.forEach(v => { if(!latest[v.metric]) latest[v.metric] = v; });
@@ -1103,7 +1114,7 @@ async function loadFamilyDailyRecords(){
   }
   try{
     const rows = await DB.listDailyRecords({ elderId: elderInfo.id, limit: 100 });
-    familyDailyRecords = rows || [];
+    familyDailyRecords = (rows||[]).filter(r=>r.elderId===elderInfo.id);
     familyDailyError = '';
   }catch(e){
     console.error('[family.loadFamilyDailyRecords] 读取 daily_records 失败：', e);
@@ -1124,7 +1135,7 @@ function getVitals(){
     return { hr:null, high:false, noData:true };
   }
   const hr = Number(hrRow.value);
-  return { hr, high: hr > 100 || hr < 60, noData:false };
+  return { hr, high: false, noData:false };
 }
 
 function drawSpark(){
@@ -1147,11 +1158,11 @@ function updateVitals(){
   card.classList.toggle('danger', v.high);
   $('hrVal').textContent = v.noData ? '--' : v.hr;
   const chip = $('hrChip');
-  chip.textContent = v.noData ? '暂无数据' : (v.high ? '异常' : '正常');
+  chip.textContent = v.noData ? '暂无数据' : '最近测量';
   chip.className = 'chip ' + (v.noData ? '' : (v.high ? 'chip-danger' : 'chip-ok'));
   $('hrTrend').textContent = v.noData
     ? (familyVitalsError ? '设备数据读取失败' : '尚无设备体征数据')
-    : (v.high ? '超出参考范围' : '处于参考范围');
+    : new Date(familyLatestVitals.hr.recordedAt).toLocaleString('zh-CN');
   $('hrTrend').style.color = v.noData ? 'var(--sub)' : (v.high ? 'var(--danger)' : 'var(--ok)');
   renderMoodRing();
   drawSpark();
@@ -1173,7 +1184,9 @@ function renderMoodRing(){
 }
 
 function renderSteps(){
-  const row = familyLatestVitals.steps;
+  const last=familyLatestVitals.steps;
+  const row=last&&new Date(last.recordedAt).toDateString()===new Date().toDateString()?last:null;
+  document.querySelector('.steps-foot').textContent=row?new Date(row.recordedAt).toLocaleString():'今日无记录';
   const steps = row && row.value != null ? Number(row.value) : null;
   const goal = 6000;
   const r = 42, C = 2 * Math.PI * r;
@@ -1249,18 +1262,25 @@ function typeInsight(text, local){
 }
 
 async function refreshInsight(){
+  if(!elderInfo.scopes?.includes('health')){$('aiInsight').textContent=$('aiInsightFull').textContent='未授权健康信息';return;}
   if(insightBusy){ return; }
   insightBusy = true;
+  const refreshButtons = [$('refreshInsight'), $('refreshInsight2')].filter(Boolean);
+  refreshButtons.forEach(button=>button.disabled=true);
+  const finish = () => {
+    insightBusy = false;
+    refreshButtons.forEach(button=>button.disabled=false);
+  };
   const box = $('aiInsight');
   box.classList.remove('typing');
   box.innerHTML = '<div class="skel" style="width:88%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:92%"></div>';
-  $('aiInsightFull').innerHTML = '<div class="skel" style="width:86%"></div><div class="skel" style="width:66%"></div><div class="skel" style="width:90%"></div>';
+  $('aiInsightFull').innerHTML = '正在分析已授权的健康记录…';
 
   const todayStr = new Date().toDateString();
   const records = (familyDailyRecords || []).filter(r => new Date(r.createdAt || r.recordDate || 0).toDateString() === todayStr);
   const emg = myEmgs()[0];
   const v = getVitals();
-  const ctx = '今日心率: ' + (v.noData ? '暂无设备数据' : v.hr + 'bpm') + '\n今日记录: ' +
+  const ctx = '最近测量心率: ' + (v.noData ? '暂无设备数据' : v.hr + 'bpm '+familyLatestVitals.hr.recordedAt) + '\n今日记录: ' +
     (records.slice(0, 10).map(r => (r.title || r.type || '健康记录') + (r.content ? '：' + r.content : '')).join('; ') || '暂无记录') +
     '\n' + (emg ? '最近警报: ' + (emg.text || SOURCE_LABEL[emg.source] || '未知') : '今日暂无紧急事件');
 
@@ -1268,7 +1288,7 @@ async function refreshInsight(){
   // P4：强制走服务端代理，前端永不直连任何模型供应商，彻底消除 401
   if(!LLM_PROXY){
     typeInsight('AI 服务端未配置，无法生成个性化洞察。请检查推送 / LLM 代理地址后重试。', true);
-    insightBusy = false;
+    finish();
     return;
   }
 
@@ -1306,7 +1326,7 @@ async function refreshInsight(){
     typeInsight('AI 服务暂时不可用（' + (err && err.message ? err.message : '超时或网络错误')
       + '），本次未生成个性化洞察。页面数据仍来自 Supabase 记录，请稍后重试。', true);
   }
-  insightBusy = false;
+  finish();
 }
 
 /* =====================================================
@@ -1315,6 +1335,7 @@ async function refreshInsight(){
 function renderEmgList(){
   const el = $('emgList');
   const list = myEmgs();
+  if(!elderInfo.scopes?.includes('risk')){el.textContent='未授权风险信息';return;}
   if(!list.length){ el.innerHTML = '<div class="empty-tip">暂无紧急报警记录</div>'; return; }
   el.innerHTML = list.slice(0, 8).map(ev => `
     <div class="emg-item" role="button" tabindex="0">
@@ -1370,6 +1391,7 @@ function handleCare(care){
 const WXMSG_KEY = 'ylh_wxmsg_v1';
 const WX_AVA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 4.2C5.4 4.2 2.2 6.9 2.2 10.2c0 1.9 1 3.5 2.7 4.7l-.7 2.3 2.6-1.4c.8.2 1.6.4 2.5.4h.4a5.5 5.5 0 0 1-.2-1.5c0-3.3 3.1-5.9 6.8-5.9h.5c-.6-2.7-3.5-4.6-7.5-4.6Zm-2.4 3a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm4.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/><path d="M21.8 14.8c0-2.8-2.8-5-6-5s-6 2.2-6 5 2.8 5 6 5c.7 0 1.4-.1 2-.3l2.3 1.2-.6-2a4.9 4.9 0 0 0 2.3-3.9Zm-7.7-1.1a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Zm3.6 0a.8.8 0 1 1 0-1.6.8.8 0 1 1 0 1.6Z"/></svg>';
 function loadWxMsgs(){
+  if(location.pathname.endsWith('/family.html'))return [];
   let list = [];
   try{ list = JSON.parse(localStorage.getItem(WXMSG_KEY) || '[]') || []; }catch(e){}
   return Array.isArray(list) ? list : [];
@@ -1508,7 +1530,7 @@ $('detailCall').addEventListener('click', () => {
 $('emgDetail').addEventListener('click', e => { if(e.target === $('emgDetail')) $('emgDetail').classList.remove('show'); });
 
 function completed(ev){
-  return ['resolved','handled','closed'].includes(ev.status) || ev.process?.status === 'closed';
+  return ['resolved','handled','closed','false_alarm'].includes(ev.status) || ev.process?.status === 'closed';
 }
 function progressText(ev){
   const p = ev.process;
@@ -1533,7 +1555,7 @@ async function syncEmergencies(){
     const processes = new Map();
     for(const p of events) if(p.elderId === id && !processes.has(p.alertId)) processes.set(p.alertId,p);
     for(const row of alerts.slice().reverse()){
-      if(row.elderId !== id || row.type !== 'emergency') continue;
+      if(row.elderId !== id || row.isSimulated || !['emergency','health','fall','vital_deviation','vital_sign','leave_bed'].includes(row.type)) continue;
       const ev = {...row, ts:Number(row.ts) || Date.parse(row.createdAt)};
       ev.time = new Date(ev.ts).toLocaleTimeString();
       if(processes.has(row.id)) ev.process = processes.get(row.id);
@@ -1552,7 +1574,7 @@ function onEmergency(ev, fromCloud){
   else emgList.push(ev);
   emgList.sort((a,b)=>b.ts-a.ts);
   emgList = emgList.slice(0,50);
-  localStorage.setItem('ylh_emergency_v1', JSON.stringify(emgList));
+
   if(sameAlert(detailEv,ev) && $('emgDetail').classList.contains('show')) openEmgDetail(ev);
   if(sameAlert(currentEv,ev)){
     currentEv = ev;
@@ -1563,7 +1585,7 @@ function onEmergency(ev, fromCloud){
       $('sosPopup').classList.remove('show');
     }
   }
-  if(!old && !completed(ev) && Date.now()-ev.ts < 600000){
+  if(!old && !completed(ev) && ev.level!=='info' && Date.now()-ev.ts < 600000){
     showBanner(ev);
     showSosPopup(ev);
     toast('🚨 收到紧急警报');
@@ -1580,7 +1602,7 @@ function onEmergency(ev, fromCloud){
 function renderHealthAlerts(){
   const el = $('healthAlertList'); if(!el) return;
   const today = new Date().toDateString();
-  const alerts = (familyDailyRecords || []).filter(r => r.type === 'symptom'
+  const alerts = (familyDailyRecords || []).filter(r => ['symptom','health'].includes(r.type)
     && new Date(r.createdAt || r.recordDate || 0).toDateString() === today);
   if(!alerts.length){
     el.innerHTML = '<div class="empty-tip">' + (familyDailyError ? '读取健康记录失败：' + esc(familyDailyError) : '今日暂无症状记录') + '</div>';
@@ -1601,7 +1623,7 @@ function renderHealthAlerts(){
  * 机构关怀
  * ===================================================== */
 function renderCare(){
-  const care = load('ylh_care_v1', null);
+  const care = null;
   if(care && care.text){
     const exists = careMsgs.some(c => c.text === care.text);
     if(!exists){
@@ -1628,12 +1650,11 @@ function updateCloud(){
   const line = $('cloudLine');
   if(line) line.classList.toggle('on', cloudConnected);
   const t = $('cloudText');
-  if(t) t.textContent = cloudConnected
-    ? '云端推送：已连接（房间 ' + ROOM_ID + '）'
-    : '云端推送：未连接 · 本地模式';
+  if(t)t.textContent='授权同步 · 前台每 2.5 秒核对风险事件';
 }
 
 function initCloud(retry){
+  if(location.pathname.endsWith('/family.html'))return;
   if(typeof io === 'undefined'){
     if(retry !== true){
       const s = document.createElement('script');
@@ -1671,9 +1692,9 @@ function initCloud(retry){
 /* ===== 全景家属看板：今日动态 / 代办服务 / SOS 红弹窗 ===== */
 function renderServiceMode(){
   elderInfo = getElder();
-  const home = isHome();
+  const home = isHome() && elderInfo.scopes?.includes('service');
   $('serviceHome').style.display = home ? 'block' : 'none';
-  $('serviceInst').style.display = home ? 'none' : 'block';
+  $('serviceInst').style.display = isHome() ? 'none' : 'block';
   const tag = $('todayLivingTag');
   if(tag){ tag.textContent = elderInfo.living || '居家养老'; tag.style.color = home ? '#1A9B5C' : 'var(--sub)'; }
   renderMyOrders();
@@ -1686,47 +1707,18 @@ async function placeOrder(type, text){
     toast('云端任务接口未加载，无法下单');
     return;
   }
-  const addr = (e.community || '') + (e.address ? ' · ' + e.address : '');
   try{
-    await DB.createCareTask({
-      orgId: e.orgId || e.org_id,
-      elderId: e.id, elderName: e.name || '老人',
-      type: 'volunteer',
-      title: '生活服务：' + type,
-      content: text || type,
-      status: 'pending',
-      serviceType: type,
-      address: addr || null,
-      contact: e.phone || null,
-      note: '来源：家属代下单'
-    });
-    toast('已为老人下单「' + type + '」，已写入 Supabase 任务池');
-    await loadFamilyServiceOrders();
-  }catch(err){
-    console.error('[family.placeOrder] 写入 care_tasks 失败：', err);
-    toast('下单失败：' + (err.message || err));
-  }
+    const data=await Business.appointment(type,e.address||'',text);
+    if(!data)return;
+    await DB.createCareTask({...data,elderId:e.id});
+    toast('已提交，等待审核');await loadFamilyServiceOrders();
+  }catch(err){toast(err.message)}
 }
-
 function renderMyOrders(){
-  const el = $('myOrders');
-  if(!el) return;
-  const list = myOrders();
-  if(!list.length){
-    el.innerHTML = '<div class="empty-tip">' + (familyServiceError
-      ? '读取服务工单失败：' + esc(familyServiceError)
-      : '暂无工单') + '</div>';
-    return;
-  }
-  el.innerHTML = list.slice(0, 6).map(o => {
-    const src = o.source === 'family' ? '家属代下单'
-      : (o.source === 'elder_voice' ? '老人语音叫单' : '社区派单');
-    return `<div class="my-order"><div style="flex:1">
-      <div class="t">${esc(o.type||'生活服务')}<span class="o-st st-${o.status}">${ORDER_STATUS_TEXT[o.status]||o.status}</span></div>
-      <div class="m">${esc(src)} · ${esc(o.time||'')} · ${esc(o.code||'')}</div></div>
-      <div class="muted" style="max-width:42%;text-align:right">${esc(o.text||'')}</div>
-    </div>`;
-  }).join('');
+  const box=$('myOrders');
+  if(!elderInfo.scopes?.includes('service')){box.textContent='未授权服务订单';return}
+  if(familyServiceError){box.textContent=familyServiceError;return}
+  Business.orders(box,myOrders(),loadFamilyServiceOrders);
 }
 
 function renderTodayActivity(){
@@ -1737,14 +1729,9 @@ function renderTodayActivity(){
   const items = [];
   myEmgs().forEach(ev => { if(isToday(ev.ts)) items.push({ts:ev.ts,time:ev.time,type:'sos',text:(ev.elderName||elderInfo.name||'老人')+' 触发'+(SOURCE_LABEL[ev.source]||'紧急求助')+(ev.text?'：'+ev.text:'')}); });
   myOrders().forEach(o => { if(isToday(o.ts)) items.push({ts:o.ts,time:o.time,type:'svc',text:'服务工单「'+(o.type||'生活服务')+'」'+(ORDER_STATUS_TEXT[o.status]||o.status)}); });
-  load('ylh_nursing_v1', []).forEach(n => { if(isToday(n.ts) && (!n.elderId || n.elderId === elderInfo.id)) items.push({ts:n.ts,time:n.time,type:'care',text:(n.type||'护理')+' 已派单 · '+(n.note||'护士站已响应')}); });
-  load('ylh_checkups_v1', []).forEach(c => { if(!c.elderId || c.elderId === elderInfo.id) items.push({ts:c.ts||today.getTime(),time:c.time||'',type:'care',text:'体检安排 · '+(c.date?c.date+' ':'')+(c.text||'请准时参加')}); });
-  (load('ylh_care_family_v1', [])).forEach(c => { if(isToday(c.ts)) items.push({ts:c.ts,time:new Date(c.ts).toTimeString().slice(0,5),type:'care',text:'收到机构语音关怀'}); });
-  // 真实健康记录：来自 Supabase daily_records
-  (familyDailyRecords || []).forEach(r => {
-    const ts = r.createdAt ? new Date(r.createdAt).getTime() : null;
-    if(!isToday(ts)) return;
-    const catMap = { food:'饮食', symptom:'症状', mood:'情绪', activity:'活动', sleep:'睡眠', medication:'用药' };
+  familyDailyRecords.forEach(r=>{
+    const ts=Date.parse(r.createdAt);if(!isToday(ts))return;
+    const catMap = { meal:'饮食',med:'用药',health:'症状',food:'饮食', symptom:'症状', mood:'情绪', activity:'活动', sleep:'睡眠', medication:'用药' };
     items.push({
       ts,
       time: r.createdAt ? new Date(r.createdAt).toLocaleTimeString('zh-CN', { hour12:false }).slice(0,5) : '',
@@ -1766,12 +1753,12 @@ function renderTodayActivity(){
 /* 近 7 天心率趋势（内联 SVG 折线）+ 健康档案字段 */
 function renderHr7Chart(){
   const box = $('hr7Chart'); if(!box) return;
-  const rows = (familyVitals || []).filter(v => v.metric === 'hr' && v.value != null && v.recordedAt);
+  const rows = (familyVitals || []).filter(v => v.metric === 'hr' && Business.valid(v) && Date.parse(v.recordedAt)>Date.now()-7*86400000);
   if(!rows.length){
     box.innerHTML = '<div class="empty-tip">' + (familyVitalsError
       ? '读取设备心率失败：' + esc(familyVitalsError)
-      : '近7天暂无设备心率数据；启动设备模拟器后会显示真实写入的 vital_signs。') + '</div>';
-    if($('hr7Stats')) $('hr7Stats').textContent = '暂无设备数据';
+      : '近 7 天暂无有效心率测量。') + '</div>';
+    if($('hr7Stats')) $('hr7Stats').textContent = familyVitalsError ? '读取失败' : '暂无测量';
     if($('pCare')) $('pCare').textContent = elderInfo.careLevel || '未评估';
     if($('pHistory')) $('pHistory').textContent = elderInfo.history || '暂无记录';
     if($('pAllergy')) $('pAllergy').textContent = elderInfo.allergy || '未填写';
@@ -1790,13 +1777,13 @@ function renderHr7Chart(){
   }));
   const vals = series.map(s => s.value), n = vals.length;
   const W = 420, H = 140, padL = 30, padR = 12, padT = 16, padB = 26;
-  const min = 55, max = 125;
+  const min = Math.min(...vals)-5, max=Math.max(...vals)+5;
   const x = i => padL + (W - padL - padR) * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => padT + (H - padT - padB) * (1 - (v - min) / (max - min));
   const pts = vals.map((v, i) => [x(i), y(v)]);
   const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
   const area = line + ' L ' + pts[n-1][0].toFixed(1) + ' ' + (H - padB) + ' L ' + pts[0][0].toFixed(1) + ' ' + (H - padB) + ' Z';
-  const grids = [60, 80, 100, 120].map(g =>
+  const grids = [min, Math.round((min+max)/2),max].map(g =>
     `<line x1="${padL}" y1="${y(g).toFixed(1)}" x2="${W - padR}" y2="${y(g).toFixed(1)}" stroke="#F0F1F3" stroke-width="1"/>` +
     `<text x="${padL - 6}" y="${(y(g) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#B0B8C4">${g}</text>`
   ).join('');
@@ -1822,6 +1809,7 @@ function renderHr7Chart(){
 /* 健康简报：直接读取 Supabase daily_briefs.family_version，不再读本地 ylh_reports_v1 */
 let familyBriefSeq = 0;
 async function renderFamilyBrief(){
+  if(!elderInfo.scopes?.includes("health")||!elderInfo.scopes?.includes("care")||!elderInfo.scopes?.includes("risk")||!elderInfo.scopes?.includes("service")){ $("familyBrief").textContent="综合简报需健康、护理、服务与风险授权";return; }
   const box = $('familyBrief'); if(!box) return;
   if(!elderInfo || !elderInfo.id) return;
   if(!(window.DB && DB.listDailyBriefs)){
@@ -1894,7 +1882,7 @@ function initFamilyDataRealtime(){
 function showSosPopup(ev){
   if(!ev) return;
   const living = ev.living || getElder().living || '居家养老';
-  $('sosPopTitle').textContent = (ev.elderName||'老人') + '（' + living + '）触发紧急求助';
+  $('sosPopTitle').textContent = (ev.elderName||'老人') + '（' + living + '）'+(ev.type==='emergency'?'触发紧急求助':'有新的风险提醒');
   $('sosPopText').textContent = ev.text || '老人发起紧急呼救，请立即响应';
   $('sosPopAdvice').textContent = living === '居家养老'
     ? '建议：立即回拨电话联系老人，并同步通知家属与社区网格员上门'
@@ -1919,6 +1907,7 @@ $('sosPopup').addEventListener('click', e => { if(e.target.id === 'sosPopup') $(
  * 本地降级通道：storage 事件
  * ===================================================== */
 window.addEventListener('storage', e => {
+  if(e.key!=='ylh_settings_v1')return;
   if(e.key === 'ylh_emergency_v1'){
     const list = JSON.parse(e.newValue || '[]') || [];
     if(list[0]) onEmergency(list[0], false);
@@ -1982,7 +1971,7 @@ function getBoundElders(){
   const b = getBinding(); if(!b) return [];
   const list = load('ylh_elders_v1', []);
   return b.elders.map(x => {
-    const e = x.elder || list.find(y => y.id === x.id);
+    const e = x.elder;
     return e ? Object.assign({}, e, {relation: x.relation || relOf(e.id)}) : null;
   }).filter(Boolean);
 }
@@ -2017,7 +2006,7 @@ function switchElder(id){
   $('emgBanner').classList.remove('show');
   $('careBanner').classList.remove('show');
   $('sosPopup').classList.remove('show');
-  refreshDashboard();
+  location.reload();return;
   const content = document.querySelector('.content');
   if(content){ content.scrollTop = 0; content.classList.remove('view-flash'); void content.offsetWidth; content.classList.add('view-flash'); }
   toast('已切换到 ' + (e.name || '该老人'));
@@ -2059,14 +2048,13 @@ $('cfOk').addEventListener('click', () => {
     localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', name:'家属端', ts:Date.now() }));
     toast('已解除绑定');
     history.replaceState(null, '', '#/bind');
-    showBindView();
+    location.reload();
     return;
   }
   b.activeId = b.elders[0].id; b.ts = Date.now(); saveBinding(b);
   const next = load('ylh_elders_v1', []).find(x => x.id === b.activeId) || {};
   setFamilySession(next);
-  toast('已解除绑定');
-  refreshDashboard();
+  location.reload();
 });
 
 /* =====================================================
@@ -2103,6 +2091,20 @@ function updateHeader(){
   $('whoFamily').textContent = (s.name || '家属').replace(/（.*?）/g, '');
 }
 function renderDashboardBlocks(){
+  const permissions=elderInfo.scopes||[];
+  const scopeNames={health:'健康与用药',care:'护理记录',service:'服务订单',risk:'异常通知'};
+  $('uiFamilyScopes').textContent = permissions.map(scope=>scopeNames[scope]).filter(Boolean).join(' · ') || '当前没有可查看的数据权限';
+  const active = getBinding()?.elders.find(entry=>entry.id===elderInfo.id);
+  $('uiFamilyExpiry').textContent = active ? '有效至 '+new Date(active.expiresAt).toLocaleString('zh-CN') : '';
+  $('uiFamilyAlerts').hidden = !permissions.includes('risk');
+  $('uiFamilyRecords').hidden = !permissions.includes('health') && !permissions.includes('care');
+  $('uiFamilyRecords').textContent = permissions.includes('health') && permissions.includes('care')
+    ? '健康与护理记录' : permissions.includes('health') ? '健康趋势与报告' : '护理记录';
+  $('bizFamily').className='biz';
+  $('bizFamily').innerHTML='<button id="refreshRecords">更新授权记录</button><div></div>';
+  $('refreshRecords').onclick=()=>Business.detail($('bizFamily').querySelector('div'),elderInfo);
+  $('refreshRecords').click();
+  if(!permissions.includes('health'))$('bizFamily').insertAdjacentHTML('afterbegin','<p>未授权健康信息</p>');
   renderEmgList();
   renderHealthAlerts();
   renderCare();
@@ -2135,11 +2137,7 @@ function initDashboard(){
   initDailyBriefRealtime();
   initFamilyDataRealtime();
   updateCloud();
-  const migrateOrders = (window.DB && DB.migrateLegacyOrders)
-    ? DB.migrateLegacyOrders(elderInfo.orgId || elderInfo.org_id).catch(function(e){
-        console.warn('[family] 旧生活叫单迁移失败：', e && e.message);
-      })
-    : Promise.resolve();
+  const migrateOrders=Promise.resolve();
   Promise.all([
     loadFamilyVitals(),
     loadFamilyDailyRecords(),
@@ -2149,7 +2147,7 @@ function initDashboard(){
   setInterval(syncEmergencies,2500);
   document.addEventListener('visibilitychange',syncEmergencies);
   window.addEventListener('online',syncEmergencies);
-  const firstAlert = myEmgs().find(ev=>!completed(ev));
+  const firstAlert = myEmgs().find(ev=>!completed(ev)&&ev.level!=='info');
   if(firstAlert && firstAlert.ts && (Date.now() - firstAlert.ts) < 10 * 60 * 1000){
     showBanner(firstAlert);
     showSosPopup(firstAlert);
@@ -2166,16 +2164,13 @@ function setFamilySession(e){
     localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', name:'家属端', ts:Date.now() }));
     return;
   }
-  if(e.orgId || e.org_id) localStorage.setItem('ylh_public_ctx_v1',JSON.stringify({
-    role:'family', elderId:e.id, elderName:e.name, orgId:e.orgId || e.org_id, ts:Date.now()
-  }));
   const family = (e.family && e.family !== '家属（待绑定）') ? e.family.replace(/（.*?）/g, '') : '家属';
   localStorage.setItem('ylh_session_v1', JSON.stringify({ role:'family', elderId:e.id, name:family + '（家属端）', ts:Date.now() }));
 }
 /** 授权码/手机号只提交服务端校验，不再匿名查询老人表 */
 async function findElderByAuth(q){
   const raw = String(q || '').trim();
-  if(!raw) throw new Error('请输入老人手机号或授权码');
+  if(!raw) throw new Error('请输入家属一次性授权码');
   return DB.bindFamily(raw);
 }
 function bindOne(e, auth){
@@ -2224,12 +2219,33 @@ function showBindView(){
   renderBindBound();
   const inp = $('bindInput'); if(inp) inp.value = '';
 }
-function showDashboardView(){
-  setFamilySession(getElder());
-  $('bindView').classList.remove('show');
-  $('app').classList.remove('app-hidden');
-  initDashboard();
+async function showDashboardView(){
+  const b=getBinding();if(!b)return showBindView();
+  $('app').classList.add('app-hidden');
+  try{
+    const {elder}=await DB.getPublicSession();
+    if(!elder || elder.id!==b.activeId || getBinding()?.activeId!==b.activeId)throw Error('授权对象已改变');
+    const item=b.elders.find(x=>x.id===elder.id);
+    function checkExpiry(){
+      const left=Date.parse(item.expiresAt)-Date.now();
+      if(left>0)return setTimeout(checkExpiry,Math.min(2147483647,left+100));
+      document.body.textContent='授权到期，请重新验证';location.reload();
+    }
+    checkExpiry();
+    item.elder=elder;saveBinding(b);elderInfo=elder;
+    setFamilySession(elder);
+    $('bindView').classList.remove('show');
+    $('app').classList.remove('app-hidden');
+    initDashboard();
+  }catch(err){showBindView();toast(err.message)}
 }
+window.addEventListener('nyb-revoked',()=>{
+ const b=load(BIND_KEY,null);if(!b)return location.reload();
+ b.elders=b.elders.filter(x=>x.id!==b.activeId);saveBinding(b);
+ document.body.textContent='授权已失效，正在返回绑定页';
+ location.replace('family.html?reauth=1#/bind');
+ setTimeout(()=>location.reload(),100);
+});
 function applyRoute(){
   const bound = !!getBinding();
   const h = location.hash;
@@ -2247,27 +2263,13 @@ window.addEventListener('hashchange', applyRoute);
 
 function bindSuccess(e){
   renderBindBound();
+  if(dashboardReady){location.replace("family.html?bound="+Date.now()+"#/dashboard");return;}
   toast('绑定成功');
   setTimeout(() => {
     if(location.hash !== '#/dashboard') history.replaceState(null, '', '#/dashboard');
     showDashboardView();
   }, 420);
 }
-$('demoBind').addEventListener('click', async () => {
-  const btn = $('demoBind'); btn.disabled = true;
-  try{
-    const fatherAuth = await findElderByAuth('2026121');
-    const father = fatherAuth.elder;
-    bindOne(father, fatherAuth);
-    try{
-      const motherAuth = await findElderByAuth('2026122');
-      bindOne(motherAuth.elder, motherAuth);
-    }catch(e){ /* 未录入第二位老人时仍可完成主绑定 */ }
-    const b = getBinding(); b.activeId = father.id; b.ts = Date.now(); saveBinding(b); setFamilySession(father);
-    bindSuccess(father);
-  }catch(e){ toast(e.message || '快捷绑定失败，请核对机构端授权码'); }
-  finally{ btn.disabled = false; }
-});
 async function doBind(){
   var input = $('bindInput');
   const btn = $('bindBtn'); btn.disabled = true;

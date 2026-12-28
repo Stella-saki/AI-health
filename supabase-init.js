@@ -60,11 +60,12 @@
       return;
     }
     try{
+      const publicPage=/\/(elder|family|staff)\.html$/i.test(location.pathname);
       window.SUPABASE = window.supabase.createClient(url, key, {
         auth: {
-          persistSession: true,       // 员工会话保存在浏览器，刷新后自动恢复
-          autoRefreshToken: true,     // access token 到期前自动刷新
-          detectSessionInUrl: true
+          persistSession: !publicPage,       // 员工会话保存在浏览器，刷新后自动恢复
+          autoRefreshToken: !publicPage,     // access token 到期前自动刷新
+          detectSessionInUrl: !publicPage
         },
         realtime: { params: { eventsPerSecond: 2 } }  // 限流防抖，弱网下防超时
       });

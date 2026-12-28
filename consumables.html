@@ -88,8 +88,10 @@
   .mobile-guard p{font-size:14px;line-height:1.7;opacity:.78;margin:0;max-width:280px}
 </style>
 <script src="deploy-config.js"></script>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js" defer></script>
 </head>
-<body>
+<body class="ui ui-field">
 <!-- 移动端拦截：该管理后台包含大量数据看板，请在电脑端浏览器访问 -->
 <div class="mobile-guard" role="alert">
   <div class="mg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
@@ -129,6 +131,7 @@
     </header>
 
     <div class="content">
+<section class="warm-field-intro"><h2>耗材对账</h2><p>对照月度偏差趋势和业务明细</p></section>
       <div class="kpis" id="kpis"></div>
       <div class="grid">
         <div class="panel">
