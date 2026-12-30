@@ -10,9 +10,13 @@ const sdk=()=>{
    select(fields,options){head=!!options?.head;return proxy;},
    eq(field,value){filters[field]=value;return proxy;},
    not(field){filters.exclude=field;return proxy;},
+   insert(row){if(table==='alerts')window.insertedAlert=row;return proxy;},
    catch(){return proxy;},
    then(resolve){
-    if(!head)return Promise.resolve({data:[],error:null}).then(resolve);
+    if(!head){
+     const data=table==='vital_signs'&&filters.elder_id==='demo'?[{id:'measurement-demo',metric:'hr',value:72,unit:'bpm',recorded_at:new Date().toISOString(),is_simulated:false}]:[];
+     return Promise.resolve({data,error:null}).then(resolve);
+    }
     if(window.failStats && table==='alerts')return resolve({count:null,error:{message:'test read failure'}});
     const counts={elders:8,admissions:3,facility_beds:6,alerts:2};
     const count=table==='care_tasks' ? (filters.status==='done'?3:filters.exclude?4:filters.type==='volunteer'?5:2) : counts[table];
@@ -119,6 +123,13 @@ async function run(){
    await page.fill('#archiveQuery','demo');
    await page.click('[data-profile]');
    await page.waitForSelector('#bizReport');
+   await page.getByText('查看逐次测量').click();
+   await page.click('[data-op="risk:measurement-demo"]');
+   await page.fill('dialog input[name=text]','测试异常描述');
+   await page.fill('dialog input[name=basis]','测试核实依据');
+   await page.click('dialog button[type=submit]');
+   await page.waitForFunction(()=>window.insertedAlert?.measurement_id==='measurement-demo');
+   assert.equal(await page.evaluate(()=>window.insertedAlert.text),'测试异常描述 · 测试核实依据');
    await page.click('[data-op=measure]');
    await page.waitForSelector('dialog input[name=value]');
    await page.keyboard.press('Escape');
@@ -152,6 +163,7 @@ async function run(){
     await preview(page,'warm-ai.png');
    }
    const snapshot=JSON.parse(modelInputs.at(-1).messages[1].content);
+   for(const field of ['name','room','history','allergy'])assert.equal(Object.hasOwn(snapshot.elder,field),false);
    assert.deepEqual(snapshot.vitals.map(v=>[v.metric,v.last,v.count]),[['hr',72,2]]);
    modelMode='invalid';
    await page.click('#genBriefBtn');

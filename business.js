@@ -132,7 +132,7 @@ window.Business=(()=>{
    <text x="16" y="128" font-size="12">${time(values.at(-1).recordedAt)}</text><text x="454" y="128" font-size="12" text-anchor="end">${time(values[0].recordedAt)}</text></svg>`;
  }
 
- async function detail(box,e,admin=false,refresh=()=>{}){
+ async function detail(box,e,admin=false,refresh=()=>{},measurementId=null){
   const token=Symbol();box.live=token;box.classList.add('biz');
   const yes=k=>admin||e.scopes?.includes(k);
   box.textContent='正在读取授权范围内的记录…';
@@ -168,9 +168,19 @@ window.Business=(()=>{
      const selected=subset.filter(r=>r.metric===metric.value);
      box.querySelector('#bizReport').innerHTML='<div class="health-metrics">'+Object.entries(metrics).map(([k,[label]])=>`<div class="health-metric" aria-current="${k===metric.value}"><strong>${label}</strong><small>${escape(summary(subset.filter(r=>r.metric===k)))}</small></div>`).join('')+'</div>'+
        plot(selected)+`<small>${metrics[metric.value][0]} · ${selected.length} 次有效测量</small>`+
-       (selected.length?`<details><summary>查看逐次测量</summary>${rows(selected,r=>time(r.recordedAt)+'　'+escape(r.value+' '+r.unit)+' · '+escape(r.source==='manual'?'人工录入':r.source||'来源未填'))}</details>`:'');
+       (selected.length?`<details data-readings><summary>查看逐次测量</summary>${rows(selected,r=>'<span data-reading-id="'+escape(r.id)+'">'+time(r.recordedAt)+'　'+escape(r.value+' '+r.unit)+' · '+escape(r.source==='manual'?'人工录入':r.source||'来源未填')+'</span>'+(admin&&r.id?btn('risk:'+r.id,'关联异常'):''))}</details>`:'');
     }
-    days.onchange=metric.onchange=draw;draw();
+    days.onchange=metric.onchange=draw;
+    const linked=admin&&measurementId?results.find(row=>row.id===measurementId):null;
+    if(linked){days.value='0';metric.value=linked.metric;}
+    draw();
+    if(linked){
+     box.querySelector('[data-readings]').open=true;
+     const reading=[...box.querySelectorAll('[data-reading-id]')].find(node=>node.dataset.readingId===measurementId);
+     if(reading){reading.tabIndex=-1;reading.focus();}
+    }else if(admin&&measurementId){
+     box.querySelector('#bizReport').insertAdjacentHTML('afterbegin','<p role="status">关联测量未包含在当前加载的记录中。</p>');
+    }
    }
    if(!admin)return;
    box.onclick=event=>attempt(async()=>{
@@ -193,10 +203,14 @@ window.Business=(()=>{
      if(!data)return;
      delete data.scopes;
      Object.assign(e,await DB.updateElder(e.id,data));
-    }else if(op==='risk'){
-     const data=await form('健康异常登记','<small>仅按已审核的机构标准或医护人员确认结果登记，不自动推断异常。</small>'+select('处置优先级','level',options({important:'重点跟进',critical:'紧急',info:'提醒'}))+field('异常说明（含测量时间及单位）','text')+field('核实人员与依据或标准编号','basis'));
+    }else if(op==='risk'||op?.startsWith('risk:')){
+     const measurement=op==='risk'?null:results.find(row=>String(row.id)===op.slice(5));
+     if(op!=='risk'&&!measurement)throw Error('测量记录已变化，请刷新档案');
+     const evidence=measurement?metrics[measurement.metric][0]+' '+measurement.value+' '+measurement.unit+' · '+time(measurement.recordedAt):'';
+     const data=await form('健康异常登记','<small>仅按已审核的机构标准或医护人员确认结果登记，不自动推断异常。</small>'+(evidence?'<p>关联实测：'+escape(evidence)+'</p>':'')+select('处置优先级','level',options({important:'重点跟进',critical:'紧急',info:'提醒'}))+field(measurement?'异常说明（授权家属可见）':'异常说明（授权家属可见）','text')+field('核实人员与依据或标准编号','basis'));
      if(!data)return;
-     const {error}=await SUPABASE.from('alerts').insert({id:crypto.randomUUID(),elder_id:e.id,elder_name:e.name,org_id:e.orgId,type:'health',level:data.level,source:'manual',text:data.text+' · '+data.basis,ts:Date.now(),status:'pending',is_simulated:false});
+     const {error}=await SUPABASE.from('alerts').insert({id:crypto.randomUUID(),elder_id:e.id,elder_name:e.name,org_id:e.orgId,type:'health',level:data.level,source:'manual',text:[data.text,data.basis].filter(Boolean).join(' · '),ts:Date.now(),status:'pending',is_simulated:false,...(measurement?{measurement_id:measurement.id}:{})});
+     if(error?.code==='23505'&&measurement)throw Error('这条测量已有未结案异常，请在风险中心继续处理');
      if(error)throw error;
     }else if(op==='plan'){
      const data=await form('新增护理计划',select('护理项目','type',options({round:'巡房',turnover:'翻身',medication:'用药协助',vital_check:'体征测量'}))+field('护理要求','content',e.careNeeds)+field('责任人','assignee')+field('计划时间','scheduledAt','','datetime-local','required min="'+local(new Date())+'"'));

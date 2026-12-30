@@ -1493,7 +1493,7 @@
 
   /* ===== 老人健康详情：只展示真实字段；vital_signs 接入后再做真实趋势图 ===== */
   let hrChart = null;
-  function openDetail(id){
+  function openDetail(id,measurementId=null){
     const e = state.elders.find(x => x.id == id);
     if(!e) return;
     state.detailId = id;
@@ -1504,7 +1504,7 @@
       : (e.community || '未填') + (e.address ? ' · ' + e.address : ''))
       + ' · '+(e.exitDate?'已退住':e.archiveState||'在管');
     $('detailModal').classList.add('show');
-    Business.detail($('residentDetails'),e,true,async()=>{renderArchives();renderCards();await syncAlertsFromCloud();await loadNursingData()});
+    Business.detail($('residentDetails'),e,true,async()=>{renderArchives();renderCards();await syncAlertsFromCloud();await loadNursingData()},measurementId);
   }
   function closeDetail(){
     $('detailModal').classList.remove('show');
@@ -1870,6 +1870,17 @@
     $('emgModal').classList.add('show');
   }
 
+  async function renderResponseTask(record,box){
+    if(!record.responseTaskId){box.textContent='此事件暂无可核对的关联派单';return;}
+    box.textContent='正在读取关联任务…';
+    try{
+      const task=await DB.getResponseTask(record.orgId,record.elderId,record.responseTaskId);
+      if(!box.isConnected)return;
+      if(!task){box.textContent='关联任务不存在或不可查看';return;}
+      const status={pending:'待签到',accepted:'服务中',done:'已完成',exception:'待处理异常',cancelled:'已取消'};
+      box.textContent=[status[task.status]||task.status,task.volunteerName,task.recordContent||'暂无执行记录',task.exception].filter(Boolean).join(' · ');
+    }catch(error){box.textContent='关联任务读取失败：'+(error.message||error);}
+  }
   function renderEmgModal(){
     const r = curEmg; if(!r) return;
     $('emgSub').textContent = (r.id || '—') + ' · ' + (EMG_TYPE_LABEL[r.type] || '紧急呼救')
@@ -1879,9 +1890,16 @@
       '<div><b>地址：</b>' + esc(r.address || '地址待补充') + '</div>' +
       '<div><b>联系：</b>' + esc(r.contact || '未登记') + '</div>' +
       '<div><b>主诉：</b>' + esc(r.triggerText || '触发紧急呼救') + '</div>' +
+      (curEmgAlert?.measurementId ? '<div><b>关联测量编号：</b>'+esc(curEmgAlert.measurementId)+' <button class="sm-btn" type="button" id="viewCaseMeasurement">查看测量</button></div>' : '') +
       '<div><b>120：</b>' + (r.called120 ? '已人工拨打登记 · ' + esc(r.ambulanceNo || '未填') : '未登记') + '</div>' +
-      '<div><b>志愿者：</b>' + (r.volunteerName ? esc(r.volunteerName) + '（赶赴中）' : '未调度') + '</div>' +
+      '<div><b>志愿者：</b>' + (r.volunteerName ? esc(r.volunteerName) + '' : '未调度') + '</div>' +
+      '<div><b>关联任务：</b><span id="emgResponseTask" role="status"></span> <button class="sm-btn" type="button" id="refreshEmgResponse">刷新任务</button></div>' +
       '<div><b>视频指导：</b>尚未接入（当前使用电话 / 现场指导）</div>';
+    $('refreshEmgResponse').hidden=!r.responseTaskId;
+    $('refreshEmgResponse').onclick=()=>renderResponseTask(r,$('emgResponseTask'));
+    renderResponseTask(r,$('emgResponseTask'));
+    const measurementButton=$('viewCaseMeasurement');
+    if(measurementButton)measurementButton.onclick=()=>{ $('emgCloseBtn').click();openDetail(r.elderId,curEmgAlert?.measurementId); };
     const closed = r.status === 'closed';
     $('emgCall120').disabled = !!r.called120 || closed;
     $('emgDispatchVol').disabled = !!r.volunteerId || closed;
@@ -1897,8 +1915,8 @@
   async function saveEmergencyStep(record, patch, text){
     const timeline = [...(record.timeline || []), {ts:Date.now(), text, by:staffAuth.profile.name||staffAuth.user.id}];
     try{
-      await DB.updateEmergencyEvent(record.id, {...patch,timeline});
-      Object.assign(record,patch,{timeline});
+      const saved=await DB.updateEmergencyEvent(record.id,{...patch,timeline});
+      Object.assign(record,patch,{timeline},saved);
       return true;
     }catch(err){
       toast('处置记录同步失败，请检查网络并核对记录');
@@ -2224,6 +2242,15 @@
     ].join('\n');
     return { doctor: doctor, family: family };
   }
+  function modelBriefContext(snapshot){
+    const {living,careLevel,ability}=snapshot.elder;
+    return {
+      ...snapshot,
+      elder:{living,careLevel,ability},
+      careTasks:snapshot.careTasks.map(({type,status,shift})=>({type,status,shift})),
+      careRecords:snapshot.careRecords.map(({recordedBy,...record})=>record)
+    };
+  }
   async function generateDailyBrief(e, progress=()=>{}){
     const data = await collectBriefData(e,progress);
     if(data.errors.length) throw new Error('部分业务记录读取失败，本次未生成简报：'+data.errors.join('、'));
@@ -2238,7 +2265,7 @@
       progress('模型请求','等待响应');
       const resp = await adminLLMChat([
         { role:'system', content: briefSystemPrompt() },
-        { role:'user', content: JSON.stringify(snapshot) }
+        { role:'user', content: JSON.stringify(modelBriefContext(snapshot)) }
       ]);
       const parsed = parseBriefJSON(resp.content);
       if(!parsed){

@@ -24,6 +24,8 @@ async function run(){
  insert into volunteers(org_id,id,name,access_code) values('${org}','V','丙','unit-test');`);
  await db.exec("insert into orgs(name) values('二院')");
  for(let i=0;i<2;i++)await db.exec(read('migrate-v20-'));
+ for(let i=0;i<2;i++)await db.exec(read('migrate-v21-'));
+ for(let i=0;i<2;i++)await db.exec(read('migrate-v22-'));
  await db.exec('set role authenticated');
  assert.equal((await query('select id from orgs')).length,1);
  assert.equal((await query('select id from profiles')).length,1);
@@ -66,6 +68,17 @@ async function run(){
  assert.equal((await query("select id from care_tasks where volunteer_id='V' and service_type='应急处置'")).length,1);
  await query("update emergency_events set status='closed',timeline='[{},{},{}]' where id='EV'");
  assert.equal((await portal(f,'alert.list'))[0].status,'handled');
+ const responseTask=(await query("select response_task_id from emergency_events where id='EV'"))[0].response_task_id;
+ assert.ok(responseTask);
+ assert.equal((await query("select service_type from care_tasks where id=$1",[responseTask]))[0].service_type,'应急处置');
+ await assert.rejects(query("update emergency_events set response_task_id=null where id='EV'"),/不可修改/);
+ const measurement=(await query("insert into vital_signs(org_id,elder_id,metric,value,unit,is_simulated) values($1,'X','hr',72,'bpm',false) returning id",[org]))[0].id;
+ const linked=(id,elderId)=>query("insert into alerts(id,org_id,elder_id,type,status,is_simulated,measurement_id) values($1,$2,$3,'health','pending',false,$4)",[id,org,elderId,measurement]);
+ await assert.rejects(linked('invalid-measurement','Y'),/测量记录不存在或不属于当前老人/);
+ await linked('linked-measurement','X');
+ await assert.rejects(linked('duplicate-measurement','X'),/alerts_one_active_measurement/);
+ await query("update alerts set status='handled' where id='linked-measurement'");
+ await linked('followup-measurement','X');
  const task=(await query("insert into care_tasks(org_id,elder_id,type) values($1,'Y','round') returning id",[org]))[0];
  await rpc("nursing20($1,'已巡查',null,'day')",[task.id]);
  await assert.rejects(rpc("nursing20($1,'重复打卡',null,'day')",[task.id]));
@@ -84,6 +97,9 @@ async function run(){
  assert.deepEqual(await portal(f,'care.list'),[]);
  await db.exec('set role anon');
  const v=(await session('volunteer','unit-test','V')).token;
+ await portal(v,'care_task.accept',{id:responseTask});
+ await portal(v,'care_task.update',{id:responseTask,status:'done',recordContent:'测试现场结果',durationMin:15});
+ assert.equal((await portal(v,'care_task.list')).find(task=>task.id===responseTask).record_content,'测试现场结果');
  const data={address:'地址',serviceType:'上门理发',scheduledAt:new Date(Date.now()+86400000).toISOString()};
  await assert.rejects(portal(f,'order.create',{}),/未来时间/);
  await assert.rejects(portal(f,'order.create',{...data,scheduledAt:'invalid'}),/timestamp/);

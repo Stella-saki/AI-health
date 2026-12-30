@@ -199,6 +199,14 @@
       return rows;
     });
   }
+  async function getResponseTask(orgId,elderId,taskId){
+    const client=await requireCloud();
+    const {data,error}=await client.from('care_tasks')
+      .select('id,status,volunteer_name,record_content,exception')
+      .eq('org_id',orgId).eq('elder_id',elderId).eq('id',taskId).maybeSingle();
+    if(error)throw error;
+    return data ? camelRow(data) : null;
+  }
   function listCareTasksCloud(orgId){
     return requireCloud().then(function(sb){
       var q = sb.from('care_tasks').select('*').order('created_at', { ascending: false });
@@ -285,6 +293,7 @@
       joinedAt: row.joined_at,
       // work_orders
       taskId: row.task_id,
+      responseTaskId: row.response_task_id,
       unitPrice: row.unit_price,
       subsidy: row.subsidy,
       amount: row.amount,
@@ -301,6 +310,7 @@
       deviceId: row.device_id,
       deviceType: row.device_type,
       metric: row.metric,
+      measurementId: row.measurement_id,
       isSimulated: row.is_simulated,
       recordedAt: row.recorded_at,
       recordedBy: row.recorded_by,
@@ -1265,8 +1275,9 @@
     if(patch.timeline !== undefined)      row.timeline = patch.timeline;
     if(patch.address !== undefined)       row.address = patch.address;
     if(isReady()){
-      return window.SUPABASE.from('emergency_events').update(row).eq('id', id).select('id').single().then(function(r){
+      return window.SUPABASE.from('emergency_events').update(row).eq('id', id).select('*').single().then(function(r){
         if(r.error) throw r.error;
+        return camelRow(r.data);
       });
     }
     return Promise.resolve();
@@ -1705,6 +1716,7 @@
     listEldersCloud: listEldersCloud,
     listVolunteersCloud: listVolunteersCloud,
     listCareTasksCloud: listCareTasksCloud,
+    getResponseTask: getResponseTask,
     listMedicationsCloud: listMedicationsCloud,
     migrateLocalData: migrateLocalData,
     migrateLegacyOrders: migrateLegacyOrders,
